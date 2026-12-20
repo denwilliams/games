@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Cinder Keep</title>
+<meta name="description" content="A side-on, one-on-one martial arts game. Rin, the last lantern-keeper, climbs the Cinder Keep and duels its guards one at a time to relight the stolen Dawn Lantern. Timing and spacing beat button mashing. Touch gestures on phones and tablets, or a keyboard.">
+<meta name="theme-color" content="#120d1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito+Sans:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120d1c;--ink:#f6ead8;--ember:#ff8a3d;--gold:#e8b45a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:'Nunito Sans',system-ui,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;flex:1 1 auto;min-height:0}
+#game{position:absolute;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font:800 18px 'Nunito Sans',system-ui,sans-serif;color:var(--gold);letter-spacing:.06em}
+#ctl{display:none}
+body.touch:not(.ingame) #ctl{display:none!important}
+@media (orientation:portrait){
+  body.touch #stage{flex:0 0 auto;height:min(56.25vw,58dvh);margin-top:8px}
+  body.touch.ingame #ctl{position:relative;display:flex;flex:1;gap:10px;padding:10px clamp(10px,3vw,40px) max(20px,3vh)}
+  body.touch.ingame #lzone,body.touch.ingame #rzone{position:relative;flex:1;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  body.touch.ingame #rzone{flex:1.4}
+}
+@media (orientation:landscape){
+  body.touch.ingame #ctl{display:block;position:absolute;inset:0;pointer-events:none}
+  body.touch.ingame #ctl>*{pointer-events:auto}
+  body.touch.ingame #lzone{position:absolute;left:0;bottom:0;width:38%;height:78%}
+  body.touch.ingame #rzone{position:absolute;right:0;bottom:0;width:62%;height:78%}
+}
+#lzone,#rzone{touch-action:none;overflow:hidden}
+body.menu #ctl,body.menu #ctl *{pointer-events:none!important}
+.zlabel{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:800 13px 'Nunito Sans',sans-serif;letter-spacing:.12em;color:rgba(246,234,216,.35);pointer-events:none;text-transform:uppercase}
+#knob{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:2px solid rgba(255,138,61,.7);background:radial-gradient(circle,rgba(255,138,61,.35),rgba(255,138,61,.05));display:none;pointer-events:none}
+#knob.on{display:block}
+.rip{position:absolute;min-width:96px;height:96px;margin:-48px 0 0 -48px;padding:0 10px;border-radius:48px;border:3px solid var(--ember);display:grid;place-items:center;font:800 14px 'Nunito Sans',sans-serif;color:#fff;letter-spacing:.06em;pointer-events:none;animation:rip .42s ease-out forwards;text-shadow:0 0 8px var(--ember);white-space:nowrap}
+.rip.blk{border-color:#8fd3ff;text-shadow:0 0 8px #8fd3ff}
+.rip.stc{border-color:var(--gold);text-shadow:0 0 8px var(--gold)}
+@keyframes rip{from{transform:scale(.55);opacity:1}to{transform:scale(1.25);opacity:0}}
+#guide{position:absolute;inset:0;display:none;pointer-events:none!important;z-index:3}
+body.ingame.touch.showguide #guide{display:flex}
+#guide span{display:flex;align-items:center;justify-content:center;text-align:center;font:800 clamp(13px,2.2vmin,18px)/1.55 'Nunito Sans',sans-serif;color:#fff;text-shadow:0 0 10px #000,0 0 4px #000;padding:12px}
+@media (orientation:landscape){#guide span:first-child{width:38%}#guide span:last-child{width:62%}#guide{top:22%}}
+@media (orientation:portrait){#guide{padding:10px clamp(10px,3vw,40px) max(20px,3vh);gap:10px}#guide span{flex:1}#guide span:last-child{flex:1.4}}
+#guide b{color:var(--ember)}
+#top{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:10px;z-index:5}
+body.ingame #top{display:flex}
+#top button{width:46px;height:46px;border-radius:50%;border:2px solid rgba(246,234,216,.45);background:rgba(18,13,28,.6);color:#fff;font:800 16px system-ui,sans-serif;padding:0}
+#tip{position:absolute;left:50%;top:24%;transform:translateX(-50%);z-index:6;background:#fff3e0;color:#2a1710;font:800 clamp(16px,2.6vmin,22px)/1.3 'Nunito Sans',sans-serif;padding:12px 20px;border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.35);text-align:center;max-width:90%;display:none;pointer-events:none}
+#tip.show{display:block}
+.veil{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,7,16,.78);z-index:10;padding:16px}
+.veil.show{display:grid}
+.card{text-align:center;max-width:520px}
+.card h2{font:800 clamp(30px,6vmin,54px)/1.1 Cinzel,serif;margin:0 0 10px;color:var(--gold);text-shadow:0 0 18px rgba(232,180,90,.5)}
+.card p{margin:6px 0;font-size:clamp(15px,2.4vmin,19px);color:#e9dcc8}
+.card button{display:block;margin:14px auto 0;min-width:240px;min-height:54px;border-radius:27px;border:2px solid var(--ember);background:rgba(255,138,61,.2);color:#fff;font:800 18px 'Nunito Sans',sans-serif;letter-spacing:.04em}
+.card button.pri{background:var(--ember);color:#2a1710}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="game"><div id="load">Climbing the stairs…</div></div>
+    <div id="tip"></div>
+    <div id="top"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+  </div>
+  <div id="ctl">
+    <div id="lzone" aria-label="Movement: drag to walk, tap to switch stance"><div id="knob"></div><div class="zlabel">move · stance</div></div>
+    <div id="rzone" aria-label="Attacks: tap to punch, swipe for other strikes, hold to block"><div class="zlabel">strike · block</div></div>
+    <div id="guide"><span><div>Drag to <b>walk</b><br>Tap to switch <b>run / fight</b> stance</div></span><span><div><b>Tap</b>: punch · <b>Swipe ↑ / ↓</b>: high / low punch<br><b>Swipe → or ←</b>: kick · <b>Swipe ↗</b>: high kick · <b>Swipe ↘</b>: sweep<br><b>Hold</b>: block (not sweeps)</div></span></div>
+  </div>
+  <div class="veil" id="pause"><div class="card"><h2>Paused</h2><button class="pri" id="pResume" type="button">Resume</button><button id="pRestart" type="button">Start over</button></div></div>
+  <div class="veil" id="over"><div class="card"><h2 id="oTitle"></h2><p id="oText"></p><p id="oStats"></p><button class="pri" id="oA" type="button"></button><button id="oB" type="button"></button></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const W = 960, H = 540, FLOOR = 470, WORLD = 7400;
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+function mix(c1, c2, t) { const r = (c1 >> 16 & 255) + (((c2 >> 16 & 255) - (c1 >> 16 & 255)) * t), g = (c1 >> 8 & 255) + (((c2 >> 8 & 255) - (c1 >> 8 & 255)) * t), b = (c1 & 255) + (((c2 & 255) - (c1 & 255)) * t); return (r << 16) | (g << 8) | (b | 0); }
+const shade = (c, t) => mix(c, t < 0 ? 0x000000 : 0xffffff, Math.abs(t));
+const store = { get(k, d) { try { const v = localStorage.getItem('cinderKeep-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('cinderKeep-' + k, JSON.stringify(v)); } catch (e) {} } };
+const S = { muted: store.get('muted', false), best: store.get('best', null) };
+
+/* ================= the story and the cast (all original) ================= */
+const STORY = 'The Masked Warden stole the Dawn Lantern, and the valley has not seen morning since. Rin, the last lantern-keeper, climbs the Cinder Keep alone to light it again.';
+const HERO = { name: 'RIN', skin: 0xe9b58c, gi: 0xe2572b, giD: 0xa83c1b, sash: 0x2a1a12, pants: 0x2d2838, hair: 0x1d1622, band: 0xf4efe6, scale: 1 };
+const FOES = [
+  { name: 'Ash Sentry',    x: 1000, hp: 4,  speed: 70,  wind: 1.7,  aggr: .35, skill: .15, cd: [1.6, 2.6], moves: ['punch:mid', 'kick:mid'],                     tunic: 0x56607a, trim: 0x8a94a8, mask: 0xcfc6b4, scale: 1 },
+  { name: 'Cinder Novice', x: 2050, hp: 5,  speed: 85,  wind: 1.45, aggr: .45, skill: .3,  cd: [1.3, 2.2], moves: ['punch:high', 'punch:mid', 'kick:mid'],         tunic: 0x6b3f3a, trim: 0xd98c4a, mask: 0xd8cfbf, scale: .98 },
+  { name: 'Smoke Dancer',  x: 3150, hp: 5,  speed: 125, wind: 1.25, aggr: .55, skill: .42, cd: [1.0, 1.9], moves: ['punch:high', 'punch:mid', 'kick:high', 'kick:mid'], tunic: 0x5b4a72, trim: 0xb9a6e0, mask: 0xe4dcf0, scale: .95, hops: true },
+  { name: 'Stone Ox',      x: 4250, hp: 8,  speed: 55,  wind: 1.5,  aggr: .4,  skill: .3,  cd: [1.5, 2.4], moves: ['punch:mid', 'kick:mid', 'kick:low'],           tunic: 0x6a5134, trim: 0xb08a52, mask: 0xbfae94, scale: 1.16, heavy: 1 },
+  { name: 'Captain Vey',   x: 5350, hp: 7,  speed: 95,  wind: 1.1,  aggr: .6,  skill: .52, cd: [.9, 1.7],  moves: ['punch:high', 'punch:mid', 'punch:low', 'kick:high', 'kick:mid', 'kick:low'], tunic: 0x2f4a5a, trim: 0x6fc2c9, mask: 0xd6dde0, scale: 1.04 },
+  { name: 'The Masked Warden', x: 6450, hp: 10, speed: 100, wind: 1.0, aggr: .66, skill: .6, cd: [.8, 1.5], moves: ['punch:high', 'punch:mid', 'punch:low', 'kick:high', 'kick:mid', 'kick:low'], tunic: 0x1c1626, trim: 0xd4a64a, mask: 0xd4a64a, scale: 1.12, boss: true, heavy: 1 }
+];
+const LANTERN_X = 7120;
+const SECTIONS = [[0, 'The Outer Court'], [2500, 'The Cloud Bridge'], [4700, 'The Ember Hall'], [6900, 'The Lantern Sanctum']];
+const MOVES = {
+  punch: { wind: .1, act: .07, rec: .17, dmg: 1, reach: { high: 94, mid: 96, low: 90 } },
+  kick:  { wind: .2, act: .08, rec: .27, dmg: 2, reach: { high: 116, mid: 122, low: 130 } }
+};
+const NAMES = { 'punch:high': 'HIGH PUNCH', 'punch:mid': 'PUNCH', 'punch:low': 'LOW PUNCH', 'kick:high': 'HIGH KICK', 'kick:mid': 'KICK', 'kick:low': 'SWEEP' };
+const PLAYER_HP = 10;
+
+/* ================= audio: all synthesized ================= */
+const AU = { ctx: null, master: null, noise: null, timer: null, next: 0, step: 0 };
+function auInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume().catch(() => {}); return; }
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AU.ctx = new C();
+    AU.master = AU.ctx.createGain(); AU.master.gain.value = S.muted ? 0 : .5; AU.master.connect(AU.ctx.destination);
+    const b = AU.ctx.createBuffer(1, AU.ctx.sampleRate, AU.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; AU.noise = b;
+    musicStart();
+  } catch (e) { AU.ctx = null; }
+}
+function env(g, t, a, peak, dec) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + dec); }
+function tone(type, f0, f1, t, dur, vol, filt) { const c = AU.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); let n = o; if (filt) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filt; o.connect(f); n = f; } n.connect(g); g.connect(AU.master); env(g, t, .005, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, type, freq, q) { const c = AU.ctx; if (!c) return; const s = c.createBufferSource(); s.buffer = AU.noise; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q; const g = c.createGain(); s.connect(f); f.connect(g); g.connect(AU.master); env(g, t, .003, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+function sfx(k) {
+  if (!AU.ctx || S.muted) return; const t = AU.ctx.currentTime + .005;
+  switch (k) {
+    case 'whoosh': noise(t, .1, .14, 'bandpass', 1600, 1.2); break;
+    case 'hit': tone('sine', 170, 50, t, .14, .6); noise(t, .06, .3, 'lowpass', 1800); break;
+    case 'big': tone('sine', 140, 40, t, .24, .75); noise(t, .12, .4, 'lowpass', 1400); break;
+    case 'block': tone('square', 900, 500, t, .05, .08, 3000); noise(t, .05, .2, 'highpass', 2500); break;
+    case 'step': noise(t, .04, .05, 'lowpass', 500); break;
+    case 'stance': tone('triangle', 330, 0, t, .08, .08); tone('triangle', 494, 0, t + .05, .1, .07); break;
+    case 'gong': tone('sine', 98, 92, t, 2.2, .35); tone('sine', 196, 190, t, 1.6, .12); tone('sine', 293, 0, t, 1.2, .06); break;
+    case 'down': tone('sine', 90, 40, t, .35, .5); noise(t, .2, .25, 'lowpass', 600); break;
+    case 'light': [62, 66, 69, 74, 78, 81].forEach((n, i) => tone('triangle', NOTE(n), 0, t + i * .12, 1.2, .08)); break;
+    case 'lose': [57, 55, 52, 50].forEach((n, i) => tone('triangle', NOTE(n), 0, t + i * .28, .8, .09)); break;
+  }
+}
+// a quiet pentatonic koto-style loop with a low drone
+const SCALE = [50, 53, 55, 57, 60, 62, 65, 67, 69, 72];
+function playStep(t, s) {
+  if (s % 16 === 0) { tone('sine', NOTE(38), 0, t, 3.6, .07, 400); tone('sine', NOTE(45), 0, t, 3.6, .04, 500); }
+  const pat = [0, -1, 4, -1, 3, -1, -1, 5, 2, -1, 4, -1, 6, -1, 3, -1, 0, -1, 2, -1, 4, -1, -1, 7, 5, -1, 4, -1, 2, -1, 1, -1];
+  const n = pat[s % pat.length]; if (n >= 0) { tone('triangle', NOTE(SCALE[n]), 0, t, .9, .05, 2400); tone('sine', NOTE(SCALE[n] + 12), 0, t, .3, .015); }
+  if (s % 8 === 4) noise(t, .05, .03, 'bandpass', 900, 3);
+}
+function musicStart() { if (!AU.ctx || AU.timer) return; AU.next = AU.ctx.currentTime + .1; AU.step = 0; AU.timer = setInterval(() => { if (!AU.ctx) return; while (AU.next < AU.ctx.currentTime + .2) { if (!S.muted) playStep(AU.next, AU.step); AU.next += .26; AU.step++; } }, 50); }
+
+/* ================= touch input: drag left, gestures right ================= */
+const IN = { move: 0, stance: 0, atk: null, block: false };
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+if (isTouch) document.body.classList.add('touch');
+const lz = $('lzone'), rz = $('rzone'), knob = $('knob');
+let lp = null;
+lz.addEventListener('pointerdown', e => { if (lp) return; e.preventDefault(); auInit(); try { lz.setPointerCapture(e.pointerId); } catch (_) {} const r = lz.getBoundingClientRect(); lp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), drag: false }; knob.style.left = (e.clientX - r.left) + 'px'; knob.style.top = (e.clientY - r.top) + 'px'; knob.classList.add('on'); });
+lz.addEventListener('pointermove', e => { if (!lp || e.pointerId !== lp.id) return; e.preventDefault(); const dx = e.clientX - lp.x; if (Math.abs(dx) > 14) lp.drag = true; if (lp.drag) IN.move = clamp(dx / 55, -1, 1); });
+const lEnd = e => { if (!lp || e.pointerId !== lp.id) return; if (!lp.drag && e.type === 'pointerup' && performance.now() - lp.t < 300) { IN.stance++; ripple(lz, lp.x, lp.y, 'STANCE', 'stc'); } lp = null; IN.move = 0; knob.classList.remove('on'); };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => lz.addEventListener(n, lEnd));
+function ripple(zone, x, y, label, cls) { const r = zone.getBoundingClientRect(), d = document.createElement('div'); d.className = 'rip' + (cls ? ' ' + cls : ''); d.textContent = label; d.style.left = (x - r.left) + 'px'; d.style.top = (y - r.top) + 'px'; zone.appendChild(d); setTimeout(() => d.remove(), 450); }
+const gp = new Map(), SW = 24;
+function strike(s, kind, h) { IN.atk = { kind, h }; ripple(rz, s.x, s.y, NAMES[kind + ':' + h]); }
+rz.addEventListener('pointerdown', e => {
+  e.preventDefault(); auInit(); try { rz.setPointerCapture(e.pointerId); } catch (_) {}
+  const s = { x: e.clientX, y: e.clientY, t: performance.now(), done: false, hold: false }; gp.set(e.pointerId, s);
+  s.timer = setTimeout(() => { if (!s.done) { s.done = true; s.hold = true; IN.block = true; ripple(rz, s.x, s.y, 'BLOCK', 'blk'); } }, 200);
+});
+rz.addEventListener('pointermove', e => {
+  const s = gp.get(e.pointerId); if (!s || s.done) return; e.preventDefault();
+  const dx = e.clientX - s.x, dy = e.clientY - s.y; if (Math.hypot(dx, dy) < SW) return;
+  s.done = true; clearTimeout(s.timer);
+  const ang = Math.atan2(-dy, Math.abs(dx)) * 180 / Math.PI; // 90 = up, -90 = down, 0 = sideways
+  if (ang > 62) strike(s, 'punch', 'high');
+  else if (ang < -62) strike(s, 'punch', 'low');
+  else if (ang > 24) strike(s, 'kick', 'high');
+  else if (ang < -24) strike(s, 'kick', 'low');
+  else strike(s, 'kick', 'mid');
+});
+const rEnd = e => { const s = gp.get(e.pointerId); if (!s) return; clearTimeout(s.timer); if (!s.done && e.type === 'pointerup') strike(s, 'punch', 'mid'); gp.delete(e.pointerId); let h = false; for (const v of gp.values()) if (v.hold) h = true; IN.block = h; };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => rz.addEventListener(n, rEnd));
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('pointerdown', auInit, true); document.addEventListener('keydown', auInit, true);
+function setMute(m) { S.muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (AU.master) AU.master.gain.value = m ? 0 : .5; }
+setMute(S.muted); $('bMute').addEventListener('click', () => setMute(!S.muted));
+
+/* ================= drawing the fighters ================= */
+// angles: 0 points down, PI/2 points forward (facing right), PI points up
+const OL = 0x120d1c;
+const end = (x, y, l, a) => [x + Math.sin(a) * l, y + Math.cos(a) * l];
+function cap(g, a, b, w, col) { g.lineStyle(w, col, 1); g.lineBetween(a[0], a[1], b[0], b[1]); g.fillStyle(col, 1); g.fillCircle(a[0], a[1], w / 2); g.fillCircle(b[0], b[1], w / 2); }
+function limb(g, x, y, a1, a2, l1, l2, w1, w2, c1, c2) { const k = end(x, y, l1, a1), e = end(k[0], k[1], l2, a2); cap(g, [x, y], k, w1 + 4, OL); cap(g, k, e, w2 + 4, OL); cap(g, [x, y], k, w1, c1); cap(g, k, e, w2, c2); return [k, e]; }
+// pose: lean, front arm (upper, lower), back arm, front leg (thigh, shin), back leg, crouch
+const P = (lean, fa1, fa2, ba1, ba2, fl1, fl2, bl1, bl2) => ({ lean, fa: [fa1, fa2], ba: [ba1, ba2], fl: [fl1, fl2], bl: [bl1, bl2] });
+const POSE = {
+  fight:  P(.08, 1.0, 2.35, .7, 2.1, .38, -.08, -.42, -.12),
+  gHigh:  P(.05, 1.55, 2.95, 1.25, 2.85, .38, -.08, -.42, -.12),
+  gLow:   P(.16, .55, 1.25, .3, 1.15, .45, -.2, -.5, -.2),
+  block:  P(-.02, 1.25, 2.95, 1.4, 3.0, .32, -.06, -.48, -.14),
+  stand:  P(.02, .15, .05, -.12, -.05, .08, 0, -.08, 0),
+  pChamber: P(-.02, .3, 2.7, .9, 2.4, .38, -.08, -.45, -.12),
+  pHigh:  P(.18, 2.05, 2.05, .4, 2.5, .45, -.05, -.55, -.12),
+  pMid:   P(.2, 1.57, 1.57, .35, 2.4, .45, -.05, -.55, -.12),
+  pLow:   P(.36, 1.12, 1.12, .3, 2.2, .85, -.45, -.8, -.4),
+  kChamber: P(-.16, 1.1, 2.4, .5, 1.9, 1.55, .15, -.12, -.06),
+  kMid:   P(-.28, 1.2, 2.5, .2, 1.6, 1.6, 1.6, -.15, -.05),
+  kHigh:  P(-.42, 1.4, 2.6, .1, 1.5, 2.3, 2.3, -.1, -.04),
+  sChamber: P(.3, 1.0, 2.2, .4, 1.6, .95, -.25, -.95, -.5),
+  sLow:   P(.42, .9, 1.8, -.4, .6, 1.47, 1.53, -1.05, -.35),
+  hurt:   P(-.38, 2.5, 2.9, 2.7, 3.0, .22, -.05, -.55, -.2),
+  bow:    P(.75, .25, .15, .1, .05, .06, 0, -.06, 0),
+  win:    P(-.05, 3.0, 3.05, .3, 2.1, .2, 0, -.25, -.05)
+};
+const LIMBS = ['fa', 'ba', 'fl', 'bl'];
+function blend(a, b, t) { const o = { lean: lerp(a.lean, b.lean, t) }; for (const k of LIMBS) o[k] = [lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t)]; return o; }
+function walkPose(base, ph, amt, run) {
+  const o = blend(base, base, 0), s = Math.sin(ph), c = Math.cos(ph);
+  if (run) { o.lean = .32; o.fl = [s * .9 + .15, s * .9 - .2 - Math.max(0, -c) * .9]; o.bl = [-s * .9 + .15, -s * .9 - .2 - Math.max(0, c) * .9]; o.fa = [-s * .9 + .6, -s * .9 + 2.1]; o.ba = [s * .9 + .4, s * .9 + 1.9]; return o; }
+  o.fl = [base.fl[0] + s * .22 * amt, base.fl[1] - Math.max(0, c) * .3 * amt]; o.bl = [base.bl[0] - s * .22 * amt, base.bl[1] - Math.max(0, -c) * .3 * amt]; return o;
+}
+function drawFighter(g, L, pose, opt) {
+  g.clear();
+  const th = 34, sh = 34, to = 46, ua = 27, fa = 26;
+  // keep the lower foot on the floor
+  const depth = l => th * Math.cos(l[0]) + sh * Math.cos(l[1]);
+  const hipY = -Math.max(depth(pose.fl), depth(pose.bl), 30);
+  const hx = 0, hy = hipY, sx = hx + Math.sin(Math.PI - pose.lean) * to * 0 + Math.sin(pose.lean) * to, sy = hy - Math.cos(pose.lean) * to;
+  const foe = !!L.tunic, skin = L.skin || 0xd9b08c;
+  const body = foe ? L.tunic : L.gi, bodyD = shade(body, -.3), legC = foe ? shade(L.tunic, -.35) : L.pants, legD = shade(legC, -.3);
+  const flash = opt && opt.flash;
+  const C = c => flash ? 0xffffff : c;
+  // back arm and back leg
+  limb(g, sx - 4, sy + 4, pose.ba[0], pose.ba[1], ua, fa, 11, 9, C(bodyD), C(foe ? shade(L.trim, -.3) : shade(skin, -.2)));
+  const bf = limb(g, hx - 3, hy, pose.bl[0], pose.bl[1], th, sh, 15, 12, C(legD), C(legD));
+  g.fillStyle(C(OL), 1); g.fillEllipse(bf[1][0] + 5, bf[1][1] + 1, 18, 8);
+  // torso
+  cap(g, [hx, hy], [sx, sy], 30, C(OL)); cap(g, [hx, hy], [sx, sy], 25, C(body));
+  if (foe) { cap(g, [lerp(hx, sx, .35), lerp(hy, sy, .35)], [lerp(hx, sx, .8), lerp(hy, sy, .8)], 15, C(L.trim)); }
+  else { g.lineStyle(3, C(L.giD), 1); g.lineBetween(lerp(hx, sx, .9) + 6, lerp(hy, sy, .9), lerp(hx, sx, .2), lerp(hy, sy, .2)); }
+  g.fillStyle(C(foe ? shade(L.trim, -.45) : L.sash), 1); g.fillCircle(hx, hy - 2, 10);
+  if (!foe) { g.lineStyle(4, C(L.sash), 1); g.lineBetween(hx - 2, hy, hx - 12, hy + 12); }
+  // front leg
+  const ff = limb(g, hx + 3, hy, pose.fl[0], pose.fl[1], th, sh, 16, 13, C(legC), C(legC));
+  g.fillStyle(C(foe ? OL : skin), 1); g.fillEllipse(ff[1][0] + 5, ff[1][1] + 1, 18, 8);
+  // head
+  const nx = sx + Math.sin(pose.lean) * 8, ny = sy - Math.cos(pose.lean) * 8, hdx = nx + Math.sin(pose.lean) * 12, hdy = ny - Math.cos(pose.lean) * 12;
+  cap(g, [sx, sy], [nx, ny], 10, C(skin));
+  g.fillStyle(C(OL), 1); g.fillCircle(hdx, hdy, 15); g.fillStyle(C(skin), 1); g.fillCircle(hdx, hdy, 13);
+  if (foe) {
+    g.fillStyle(C(shade(L.tunic, -.25)), 1); g.fillEllipse(hdx - 2, hdy - 7, 30, 18);
+    g.fillStyle(C(L.mask), 1); g.fillRoundedRect(hdx - 3, hdy - 6, 17, 13, 4);
+    g.fillStyle(C(OL), 1); g.fillRect(hdx + 4, hdy - 2, 9, 3);
+    if (L.boss) { g.fillStyle(C(L.trim), 1); g.fillTriangle(hdx - 8, hdy - 12, hdx - 2, hdy - 34, hdx + 2, hdy - 12); g.fillTriangle(hdx + 2, hdy - 12, hdx + 12, hdy - 30, hdx + 10, hdy - 10); }
+    else { g.fillStyle(C(L.trim), 1); g.fillRect(hdx - 13, hdy - 12, 24, 4); }
+  } else {
+    g.fillStyle(C(L.hair), 1); g.fillEllipse(hdx - 3, hdy - 6, 28, 18); g.fillCircle(hdx - 11, hdy - 1, 6);
+    g.fillStyle(C(L.band), 1); g.fillRect(hdx - 13, hdy - 7, 26, 4);
+    g.lineStyle(3, C(L.band), 1); const wave = (opt && opt.t || 0) * 9; g.lineBetween(hdx - 13, hdy - 5, hdx - 26, hdy - 2 + Math.sin(wave) * 3); g.lineBetween(hdx - 13, hdy - 5, hdx - 24, hdy + 4 + Math.cos(wave) * 3);
+    g.fillStyle(C(OL), 1); g.fillCircle(hdx + 7, hdy, 1.8);
+  }
+  // front arm
+  const fa2 = limb(g, sx + 4, sy + 4, pose.fa[0], pose.fa[1], ua, fa, 12, 10, C(body), C(foe ? L.trim : skin));
+  g.fillStyle(C(OL), 1); g.fillCircle(fa2[1][0], fa2[1][1], 7); g.fillStyle(C(foe ? shade(L.trim, -.2) : skin), 1); g.fillCircle(fa2[1][0], fa2[1][1], 5.5);
+  return { fist: fa2[1], foot: ff[1], head: [hdx, hdy] };
+}
+
+/* ================= the keep ================= */
+function buildKeep(sc) {
+  const sky = sc.add.graphics().setScrollFactor(0).setDepth(-100);
+  sky.fillGradientStyle(0x0d0a22, 0x0d0a22, 0x5a2a3a, 0x5a2a3a, 1); sky.fillRect(0, 0, W, FLOOR);
+  for (let i = 0; i < 80; i++) { sky.fillStyle(0xffffff, rnd(.2, .8)); sky.fillCircle(rnd(0, W), rnd(0, FLOOR * .55), rnd(.5, 1.4)); }
+  sc.dawn = sc.add.graphics().setScrollFactor(0).setDepth(-99).setAlpha(0);
+  sc.dawn.fillGradientStyle(0x6fa8e8, 0x6fa8e8, 0xffc27a, 0xffc27a, 1); sc.dawn.fillRect(0, 0, W, FLOOR);
+  const moon = sc.add.graphics().setScrollFactor(.03).setDepth(-98);
+  for (let i = 5; i > 0; i--) { moon.fillStyle(0xf3d9b0, .04); moon.fillCircle(760, 92, 34 + i * 12); }
+  moon.fillStyle(0xf6e7cc, 1); moon.fillCircle(760, 92, 32); moon.fillStyle(0xe0c9a6, 1); moon.fillCircle(750, 84, 6); moon.fillCircle(772, 102, 4);
+  // far mountains, and the keep's tower with its dark lantern window
+  const far = sc.add.graphics().setScrollFactor(.08).setDepth(-90);
+  let x = -40; while (x < W + WORLD * .08 + 200) { const w = rnd(160, 300), h = rnd(120, 220); far.fillStyle(0x2a1d3a, 1); far.fillTriangle(x, FLOOR - 60, x + w / 2, FLOOR - 60 - h, x + w, FLOOR - 60); far.fillStyle(0xd9d3e6, .5); far.fillTriangle(x + w / 2 - 18, FLOOR - 60 - h + 26, x + w / 2, FLOOR - 60 - h, x + w / 2 + 18, FLOOR - 60 - h + 26); x += w * .7; }
+  far.fillStyle(0x1f1630, 1); far.fillRect(0, FLOOR - 70, W + WORLD * .08 + 400, 80);
+  const tower = sc.add.graphics().setScrollFactor(.12).setDepth(-89); const tx = 980;
+  tower.fillStyle(0x181125, 1); tower.fillRect(tx - 36, 120, 72, FLOOR); tower.fillTriangle(tx - 50, 124, tx, 60, tx + 50, 124); tower.fillRect(tx - 50, 120, 100, 10);
+  sc.towerWin = sc.add.graphics().setScrollFactor(.12).setDepth(-88); sc.towerWin.fillStyle(0x2c2238, 1); sc.towerWin.fillRoundedRect(tx - 9, 140, 18, 26, 8);
+  // mid layer: courtyard wall, then cliffs by the bridge, then the hall wall
+  const mid = sc.add.graphics().setScrollFactor(.5).setDepth(-80);
+  const toMid = wx => wx * .5, toHall = wx => (wx - W / 2) * .85 + W / 2;
+  mid.fillStyle(0x2b2236, 1); mid.fillRect(toMid(-200), FLOOR - 190, toMid(2600) + 100, 190);
+  for (let cx = toMid(-200); cx < toMid(2500); cx += 34) mid.fillRect(cx, FLOOR - 206, 20, 18);
+  for (let cx = toMid(200); cx < toMid(2400); cx += 210) { mid.fillStyle(0x8c2f25, 1); mid.fillRect(cx, FLOOR - 176, 40, 96); mid.fillTriangle(cx, FLOOR - 80, cx + 20, FLOOR - 64, cx + 40, FLOOR - 80); mid.lineStyle(3, 0xe8b45a, 1); mid.strokeCircle(cx + 20, FLOOR - 140, 11); mid.fillStyle(0xe8b45a, 1); mid.fillTriangle(cx + 15, FLOOR - 134, cx + 20, FLOOR - 150, cx + 25, FLOOR - 134); }
+  for (let cx = toMid(2600); cx < toMid(4700); cx += rnd(90, 160)) { const h = rnd(80, 200); mid.fillStyle(0x251b32, 1); mid.fillTriangle(cx - 70, FLOOR, cx, FLOOR - h, cx + 70, FLOOR); }
+  const hall = sc.add.graphics().setScrollFactor(.85).setDepth(-78);
+  hall.fillStyle(0x221a2e, 1); hall.fillRect(toHall(4700), 0, toHall(WORLD) - toHall(4700) + 400, FLOOR);
+  sc.winDawn = sc.add.graphics().setScrollFactor(.85).setDepth(-77).setAlpha(0);
+  for (let cx = toHall(4800); cx < toHall(WORLD) + 200; cx += 140) {
+    hall.fillStyle(0x3a2c48, 1); hall.fillRoundedRect(cx, 70, 60, 170, { tl: 30, tr: 30, bl: 0, br: 0 }); hall.fillStyle(0x110c1a, 1); hall.fillRoundedRect(cx + 8, 80, 44, 152, { tl: 22, tr: 22, bl: 0, br: 0 });
+    for (let k = 0; k < 4; k++) { sc.winDawn.fillStyle(mix(0x7fb2ec, 0xffc27a, k / 3), 1); sc.winDawn.fillRect(cx + 8, 80 + 22 + k * 32.5, 44, 33); } sc.winDawn.fillStyle(0x7fb2ec, 1); sc.winDawn.fillRoundedRect(cx + 8, 80, 44, 40, { tl: 22, tr: 22, bl: 0, br: 0 });
+  }
+  sc.warm = sc.add.graphics().setScrollFactor(0).setDepth(400).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+  sc.warm.fillGradientStyle(0x000000, 0x000000, 0x6a3a10, 0x6a3a10, 1); sc.warm.fillRect(0, 0, W, H);
+  // floor: stone court, wooden bridge over the drop, polished hall
+  const fl = sc.add.graphics().setDepth(-60);
+  fl.fillStyle(0x3b3046, 1); fl.fillRect(-100, FLOOR, 2700, H - FLOOR); fl.lineStyle(2, 0x2a2134, 1); for (let i = -100; i < 2600; i += 64) fl.lineBetween(i, FLOOR, i - 24, H); fl.lineBetween(-100, FLOOR + 24, 2600, FLOOR + 24);
+  fl.fillStyle(0x0b0812, 1); fl.fillRect(2600, FLOOR + 14, 2100, H);
+  fl.fillStyle(0x6b4a30, 1); fl.fillRect(2600, FLOOR, 2100, 16); fl.lineStyle(2, 0x4a3020, 1); for (let i = 2600; i < 4700; i += 26) fl.lineBetween(i, FLOOR, i, FLOOR + 16);
+  for (let i = 2600; i < 4720; i += 210) { fl.fillStyle(0x4a3020, 1); fl.fillRect(i - 4, FLOOR - 70, 8, 86); }
+  fl.lineStyle(3, 0x9c7a52, 1); fl.beginPath(); for (let i = 2600; i <= 4700; i += 10) { const k = ((i - 2600) % 210) / 210; fl.lineTo(i, FLOOR - 66 + Math.sin(k * Math.PI) * 14); } fl.strokePath();
+  fl.fillStyle(0x2a1f2a, 1); fl.fillRect(4700, FLOOR, WORLD - 4700 + 400, H - FLOOR); fl.fillStyle(0x5a2a22, 1); fl.fillRect(4700, FLOOR, WORLD - 4700 + 400, 6);
+  fl.lineStyle(1, 0x3d2c36, 1); for (let i = 4700; i < WORLD + 400; i += 90) fl.lineBetween(i, FLOOR + 6, i - 40, H);
+  // torches (they flicker)
+  sc.torches = [];
+  const torchAt = (wx, y) => { const t = sc.add.graphics().setDepth(-55).setBlendMode(Phaser.BlendModes.ADD); sc.add.graphics().setDepth(-56).fillStyle(0x2a1d14, 1).fillRect(wx - 3, y, 6, 30); sc.torches.push({ g: t, x: wx, y, seed: rnd(0, 9) }); };
+  for (let i = 300; i < 2500; i += 420) torchAt(i, FLOOR - 120);
+  for (let i = 4850; i < WORLD; i += 300) torchAt(i, FLOOR - 150);
+  // the lantern pedestal
+  const ped = sc.add.graphics().setDepth(-50);
+  ped.fillStyle(0x3a2c48, 1); ped.fillRect(LANTERN_X - 30, FLOOR - 60, 60, 60); ped.fillRect(LANTERN_X - 40, FLOOR - 66, 80, 10);
+  ped.fillStyle(0x1c1626, 1); ped.fillRoundedRect(LANTERN_X - 22, FLOOR - 130, 44, 60, 10); ped.fillStyle(0xd4a64a, 1); ped.fillRect(LANTERN_X - 26, FLOOR - 134, 52, 8); ped.fillRect(LANTERN_X - 26, FLOOR - 74, 52, 6);
+  sc.lanternGlow = sc.add.graphics().setDepth(-49).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+  for (let i = 8; i > 0; i--) { sc.lanternGlow.fillStyle(0xffb84d, .06); sc.lanternGlow.fillCircle(LANTERN_X, FLOOR - 100, 20 + i * 22); }
+  sc.lanternGlow.fillStyle(0xfff1c4, 1); sc.lanternGlow.fillRoundedRect(LANTERN_X - 16, FLOOR - 124, 32, 48, 8);
+}
+
+/* ================= scenes ================= */
+class Title extends Phaser.Scene {
+  constructor() { super('title'); }
+  create() {
+    document.body.classList.remove('ingame');
+    buildKeep(this); this.cameras.main.scrollX = 0;
+    this.tweens.add({ targets: this.cameras.main, scrollX: 1400, duration: 30000, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const sh = this.add.graphics().setScrollFactor(0).setDepth(50); sh.fillStyle(0x0a0710, .55); sh.fillRect(0, 0, W, H);
+    const T = (y, s, sz, col, f, o) => this.add.text(W / 2, y, s, Object.assign({ fontFamily: f || "'Nunito Sans', sans-serif", fontSize: sz + 'px', fontStyle: f ? '800' : '600', color: col, align: 'center', wordWrap: { width: 760 }, lineSpacing: 6 }, o || {})).setOrigin(.5).setScrollFactor(0).setDepth(60);
+    T(150, 'CINDER KEEP', 84, '#e8b45a', 'Cinzel, serif').setShadow(0, 0, '#ff8a3d', 22, false, true);
+    T(232, STORY, 20, '#eadccb');
+    const go = T(350, isTouch ? 'TAP TO BEGIN THE CLIMB' : 'PRESS ENTER OR CLICK TO BEGIN', 24, '#ff8a3d', "'Nunito Sans', sans-serif");
+    this.tweens.add({ targets: go, alpha: .3, duration: 700, yoyo: true, repeat: -1 });
+    T(420, isTouch ? 'Left side: drag to walk, tap to switch stance.   Right side: tap, swipe or hold to fight.' : 'Move: ← →    Stance: Shift or R    Punch: Q W E (high / mid / low)    Kick: A S D    Block: hold Space', 16, '#c9b8d8');
+    T(456, 'Running is fast, but you cannot fight or block. Take your fighting stance before a guard reaches you.', 16, '#c9b8d8');
+    if (S.best) T(H - 24, 'Lantern relit in ' + fmtTime(S.best), 15, '#b9a6c8');
+    const start = () => { auInit(); this.scene.start('keep', { from: 0 }); };
+    this.input.once('pointerdown', start); this.input.keyboard.once('keydown-ENTER', start); this.input.keyboard.once('keydown-SPACE', start);
+  }
+}
+function fmtTime(s) { return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+
+class Keep extends Phaser.Scene {
+  constructor() { super('keep'); }
+  init(d) { this.from = d && d.from || 0; this.carry = d && d.carry; }
+  create() {
+    document.body.classList.add('ingame');
+    buildKeep(this);
+    this.cameras.main.setBounds(0, 0, WORLD, H);
+    this.fx = this.add.graphics().setDepth(500).setBlendMode(Phaser.BlendModes.ADD);
+    this.parts = [];
+    this.hud = this.add.graphics().setScrollFactor(0).setDepth(900);
+    const T = (x, y, s, sz, col, f) => this.add.text(x, y, s, { fontFamily: f || "'Nunito Sans', sans-serif", fontSize: sz + 'px', fontStyle: '800', color: col }).setScrollFactor(0).setDepth(901);
+    this.tP = T(20, 14, HERO.name, 20, '#ff8a3d', 'Cinzel, serif');
+    this.tStance = T(20, 64, '', 13, '#e8b45a');
+    this.tE = T(W - 20, 14, '', 20, '#cfd6e6', 'Cinzel, serif').setOrigin(1, 0);
+    this.banner = this.add.text(W / 2, 170, '', { fontFamily: 'Cinzel, serif', fontSize: '44px', fontStyle: '800', color: '#e8b45a', align: 'center' }).setOrigin(.5).setScrollFactor(0).setDepth(902).setAlpha(0);
+    this.banner.setShadow(0, 0, '#ff8a3d', 16, false, true);
+    this.sub = this.add.text(W / 2, 214, '', { fontFamily: "'Nunito Sans', sans-serif", fontSize: '18px', fontStyle: '700', color: '#eadccb' }).setOrigin(.5).setScrollFactor(0).setDepth(902).setAlpha(0);
+    // the hero
+    const startX = this.from > 0 ? FOES[this.from].x - 520 : 120;
+    this.p = this.makeFighter(HERO, startX, 1); this.p.hp = PLAYER_HP; this.p.max = PLAYER_HP; this.p.stance = 'run';
+    // the guards still standing
+    this.foes = FOES.map((d, i) => i < this.from ? null : Object.assign(this.makeFighter(d, d.x, -1), { d, idx: i, hp: d.hp, max: d.hp, state: 'waiting', guard: 'mid', guardT: 2, cd: 1.2, read: false })).filter(Boolean);
+    this.foe = null; this.phase = 'walk'; this.elapsed = this.carry ? this.carry.t : 0; this.hitsTaken = this.carry ? this.carry.hits : 0; this.regen = 0; this.secI = -1; this.slow = 1; this.blockedRow = 0;
+    this.camX = clamp(startX - 200, 0, WORLD - W); this.cameras.main.scrollX = this.camX;
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.keys = this.input.keyboard.addKeys({ l: K.LEFT, r: K.RIGHT, q: K.Q, w: K.W, e: K.E, a: K.A, s: K.S, d: K.D, sp: K.SPACE, sh: K.SHIFT, rr: K.R, p: K.P, esc: K.ESC, m: K.M });
+    this.input.keyboard.on('keydown-P', () => togglePause()); this.input.keyboard.on('keydown-ESC', () => togglePause()); this.input.keyboard.on('keydown-M', () => setMute(!S.muted));
+    this.events.once('shutdown', () => { document.body.classList.remove('ingame', 'menu', 'showguide'); window.__keep = null; tip(''); });
+    window.__keep = this;
+    if (isTouch && store.get('guides', 0) < 3) { store.set('guides', store.get('guides', 0) + 1); document.body.classList.add('showguide'); this.time.delayedCall(8000, () => document.body.classList.remove('showguide')); }
+    if (this.from === 0) this.showBanner('The Outer Court', 'Climb the keep. Relight the Dawn Lantern.');
+  }
+  makeFighter(look, x, face) { return { look, x, face, st: 'idle', t: 0, kind: null, h: null, hit: false, pose: blend(POSE.fight, POSE.fight, 0), walkPh: 0, inv: 0, vx: 0, flash: 0, stance: 'fight', g: this.add.graphics().setDepth(100) }; }
+  showBanner(a, b, dur = 1700) { this.tweens.killTweensOf([this.banner, this.sub]); this.banner.setText(a).setAlpha(1).setScale(1.25); this.sub.setText(b || '').setAlpha(b ? 1 : 0); this.tweens.add({ targets: this.banner, scale: 1, duration: 260, ease: 'Back.out' }); this.tweens.add({ targets: [this.banner, this.sub], alpha: 0, delay: dur, duration: 450 }); }
+  float(x, y, s, col, sz = 22) { const t = this.add.text(x, y, s, { fontFamily: "'Nunito Sans', sans-serif", fontSize: sz + 'px', fontStyle: '800', color: col }).setOrigin(.5).setDepth(600); t.setStroke('#120d1c', 6); this.tweens.add({ targets: t, y: y - 50, alpha: 0, duration: 800, ease: 'Cubic.out', onComplete: () => t.destroy() }); }
+
+  /* ---- shared fighter actions ---- */
+  canAct(f) { return ['idle', 'walk', 'run', 'block'].includes(f.st); }
+  attack(f, kind, h) {
+    if (!this.canAct(f)) return false;
+    if (f === this.p && f.stance === 'run') { this.setStance('fight'); return false; }
+    f.st = 'windup'; f.t = 0; f.kind = kind; f.h = h; f.hit = false; f.wind = MOVES[kind].wind * (f.d ? f.d.wind : 1); sfx('whoosh');
+    return true;
+  }
+  setStance(s) { const p = this.p; if (p.stance === s || !['idle', 'walk', 'run', 'block'].includes(p.st)) return; p.stance = s; p.st = 'stance'; p.t = 0; sfx('stance'); if (s === 'fight' && this.tutStance) { this.tutStance = false; tip(''); } }
+  resolve(a, d) {
+    const m = MOVES[a.kind], dist = Math.abs(a.x - d.x), reach = m.reach[a.h] * (a.look.scale || 1);
+    if (dist > reach || ['down', 'getup', 'dead', 'bow'].includes(d.st)) return;
+    const isP = d === this.p, tipX = (a.x + d.x) / 2 + a.face * 10, tipY = FLOOR - (a.h === 'high' ? 125 : a.h === 'mid' ? 90 : 35) * (a.look.scale || 1);
+    const blocked = isP ? (d.st === 'block' && a.h !== 'low') : (['idle', 'walk', 'block'].includes(d.st) && d.guard === a.h);
+    if (blocked) {
+      sfx('block'); this.spark(tipX, tipY, 0xbfe6ff, 7); d.x += a.face * 16; if (!isP) { d.st = 'block'; d.t = 0; }
+      if (a === this.p) { this.blockedRow++; if (this.blockedRow >= 2 && !store.get('tipGuard', false)) { store.set('tipGuard', true); tip('They are guarding that height. Watch their hands and strike high, mid or low where they are open.', 4200); } }
+      this.float(tipX, tipY - 20, 'BLOCKED', '#bfe6ff', 18);
+      return;
+    }
+    if (a === this.p) this.blockedRow = 0;
+    const counter = d.st === 'windup' || d.st === 'active';
+    const defenceless = isP && d.stance === 'run';
+    let dmg = m.dmg + (counter ? 1 : 0) + (defenceless ? 1 : 0) + (a.d && a.d.heavy ? 1 : 0);
+    if (a.kind === 'kick' && a.h === 'low') dmg = 1 + (counter ? 1 : 0) + (defenceless ? 1 : 0);
+    d.hp = Math.max(0, d.hp - dmg); d.flash = .1;
+    const knock = (a.kind === 'kick' && a.h === 'low') || defenceless || d.hp <= 0 || dmg >= 3;
+    this.spark(tipX, tipY, 0xffa64d, knock ? 16 : 10);
+    sfx(knock ? 'big' : 'hit'); this.cameras.main.shake(knock ? 160 : 90, knock ? .007 : .004);
+    if (counter) this.float(tipX, tipY - 26, 'COUNTER', '#ffd27a');
+    if (defenceless) this.float(tipX, tipY - 26, 'CAUGHT RUNNING', '#ff8a7a');
+    if (isP) { this.hitsTaken++; d.stance = 'fight'; }
+    else if (Math.random() < d.d.skill + .25) d.guard = a.h; // they learn where you hit
+    d.st = knock ? 'down' : 'hurt'; d.t = 0; d.vx = a.face * (knock ? 230 : 130);
+    if (knock) sfx('down');
+  }
+  spark(x, y, col, n) { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), s = rnd(160, 380); this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.15, .3), max: .3, col }); } this.parts.push({ ring: 1, x, y, r: 6, life: .16, max: .16, col: 0xffffff }); }
+  stepFighter(f, dt) {
+    f.t += dt; f.flash = Math.max(0, f.flash - dt); if (f.inv > 0) f.inv -= dt;
+    if (f.vx) { f.x += f.vx * dt; f.vx *= Math.pow(.02, dt); if (Math.abs(f.vx) < 5) f.vx = 0; }
+    const m = f.kind && MOVES[f.kind];
+    switch (f.st) {
+      case 'windup': if (f.t >= f.wind) { f.st = 'active'; f.t = 0; } break;
+      case 'active': if (!f.hit) { f.hit = true; const o = f === this.p ? this.foe : this.p; if (o && this.phase === 'duel') this.resolve(f, o); } if (f.t >= m.act) { f.st = 'recover'; f.t = 0; } break;
+      case 'recover': if (f.t >= m.rec * (f.d ? 1.1 : 1)) { f.st = 'idle'; f.t = 0; if (f.d) f.cd = rnd(...f.d.cd) / (1 + f.d.aggr * .5); } break;
+      case 'hurt': if (f.t >= .32) { f.st = 'idle'; f.t = 0; } break;
+      case 'block': if (f !== this.p && f.t >= .25) { f.st = 'idle'; f.t = 0; } break;
+      case 'stance': if (f.t >= .28) { f.st = 'idle'; f.t = 0; } break;
+      case 'down': if (f.t >= .9) { if (f.hp <= 0) { f.st = 'dead'; f.t = 0; } else { f.st = 'getup'; f.t = 0; } } break;
+      case 'getup': if (f.t >= .45) { f.st = 'idle'; f.t = 0; f.inv = .3; } break;
+    }
+  }
+
+  /* ---- per frame ---- */
+  update(time, delta) {
+    if (this.paused) return;
+    const rdt = Math.min(delta / 1000, .05), dt = rdt * this.slow, t = time / 1000;
+    if (this.phase !== 'won' && this.phase !== 'over') this.elapsed += rdt;
+    this.updPlayer(dt);
+    if (this.foe) this.updFoe(this.foe, dt);
+    this.checkEncounters();
+    this.updCamera(rdt);
+    this.draw(t, rdt);
+  }
+  readInput() {
+    const k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
+    let mv = IN.move; if (k.l.isDown) mv = -1; if (k.r.isDown) mv = 1;
+    let atk = IN.atk; IN.atk = null;
+    if (JD(k.q)) atk = { kind: 'punch', h: 'high' }; if (JD(k.w)) atk = { kind: 'punch', h: 'mid' }; if (JD(k.e)) atk = { kind: 'punch', h: 'low' };
+    if (JD(k.a)) atk = { kind: 'kick', h: 'high' }; if (JD(k.s)) atk = { kind: 'kick', h: 'mid' }; if (JD(k.d)) atk = { kind: 'kick', h: 'low' };
+    const stance = IN.stance > 0 || JD(k.sh) || JD(k.rr); IN.stance = 0;
+    return { mv, atk, stance, block: IN.block || k.sp.isDown };
+  }
+  updPlayer(dt) {
+    const p = this.p, I = this.readInput();
+    if (this.phase === 'won' || this.phase === 'over' || this.phase === 'cutscene') { this.stepFighter(p, dt); return; }
+    if (I.stance) this.setStance(p.stance === 'run' ? 'fight' : 'run');
+    if (I.atk) { if (this.attack(p, I.atk.kind, I.atk.h)) { document.body.classList.remove('showguide'); if (this.foe && !this.foe.read && Math.random() < this.foe.d.skill) { this.foe.read = true; if (I.atk.h !== 'low' || Math.random() < .5) this.foe.guard = I.atk.h; } } }
+    if (this.canAct(p)) {
+      if (I.block && p.stance === 'fight') { p.st = 'block'; }
+      else if (p.st === 'block') { p.st = 'idle'; }
+      if (p.st !== 'block') {
+        const run = p.stance === 'run', sp = run ? 270 : (I.mv < 0 ? 95 : 115);
+        if (Math.abs(I.mv) > .12) { p.x += I.mv * sp * dt; p.walkPh += dt * (run ? 13 : 8) * Math.abs(I.mv); p.st = run ? 'run' : 'walk'; if (Math.floor(p.walkPh / Math.PI) !== p.lastStep) { p.lastStep = Math.floor(p.walkPh / Math.PI); sfx('step'); } }
+        else p.st = 'idle';
+      }
+    }
+    this.stepFighter(p, dt);
+    // limits: the keep's edge, and the guard you are facing
+    let maxX = WORLD - 80;
+    if (this.foe && this.foe.st !== 'dead') maxX = Math.min(maxX, this.foe.x - 56 * ((this.foe.look.scale + 1) / 2));
+    const minX = this.phase === 'duel' ? this.foe.x - 560 : Math.max(40, this.camX + 20);
+    p.x = clamp(p.x, minX, maxX);
+    // walking out of a fight heals Rin slowly
+    if (this.phase === 'walk' && p.hp < p.max) { this.regen += dt; if (this.regen > 1.1) { this.regen = 0; p.hp++; } }
+    // reaching the lantern
+    if (this.phase === 'walk' && !this.foes.some(f => f.st !== 'dead') && p.x > LANTERN_X - 120) this.relight();
+  }
+  checkEncounters() {
+    const p = this.p;
+    for (let i = this.secI + 1; i < SECTIONS.length; i++) if (p.x > SECTIONS[i][0] + 60) { this.secI = i; if (i > 0) this.showBanner(SECTIONS[i][1], i === SECTIONS.length - 1 ? 'The Dawn Lantern waits in the dark.' : ''); }
+    if (this.phase !== 'walk') return;
+    const next = this.foes.find(f => f.state === 'waiting');
+    if (next && next.x - p.x < 480) {
+      this.foe = next; next.state = 'fight'; this.phase = 'duel'; next.st = 'bow'; next.t = 0;
+      this.showBanner(next.d.name, next.d.boss ? 'Keeper of the stolen lantern' : 'blocks the way', 1300);
+      if (p.stance === 'run' && !store.get('tipStance', false)) { store.set('tipStance', true); this.tutStance = true; this.slow = .35; tip(isTouch ? 'A guard! Tap the left side to take your fighting stance.' : 'A guard! Press Shift or R to take your fighting stance.'); }
+    }
+  }
+  updFoe(e, dt) {
+    const p = this.p, d = e.d;
+    if (this.tutStance === false && this.slow < 1) this.slow = 1;
+    this.stepFighter(e, dt);
+    if (e.st === 'bow') { if (e.t > .8) { e.st = 'idle'; e.t = 0; } return; }
+    if (e.st === 'dead') {
+      if (e.state !== 'gone') { e.state = 'gone'; this.foeDown(e); }
+      return;
+    }
+    if (p.st !== 'windup') e.read = false;
+    if (!['idle', 'walk'].includes(e.st)) return;
+    // guard drifts between heights
+    e.guardT -= dt; if (e.guardT <= 0) { e.guard = pick(['high', 'mid', 'mid', 'low']); e.guardT = rnd(1.3, 3); }
+    const dist = e.x - p.x, sc = d.scale;
+    const opts = d.moves.map(m => m.split(':')).map(([k, h]) => ({ k, h, r: MOVES[k].reach[h] * sc }));
+    const maxR = Math.max(...opts.map(o => o.r));
+    e.cd -= dt * (p.stance === 'run' ? 3 : 1) * (p.st === 'recover' ? 2.5 : 1);
+    const want = e.cd > .5 ? maxR + 25 : maxR - 12;
+    let vx = 0;
+    if (dist > want + 8) vx = -d.speed; else if (dist < want - 30 && dist < maxR) vx = d.speed * .8;
+    if (d.hops && Math.random() < dt * .6) e.vx = (Math.random() < .5 ? -1 : 1) * 160;
+    if (vx) { e.x += vx * dt; e.walkPh += dt * 8; e.st = 'walk'; } else e.st = 'idle';
+    e.x = Math.max(e.x, p.x + 56 * ((sc + 1) / 2));
+    if (e.cd <= 0 && p.st !== 'down' && p.st !== 'getup') {
+      const can = opts.filter(o => o.r >= dist - 4);
+      if (can.length) { const o = pick(can); this.attack(e, o.k, o.h); }
+    }
+  }
+  foeDown(e) {
+    sfx('gong'); this.float(e.x, FLOOR - 190, 'DEFEATED', '#e8b45a', 28);
+    this.time.delayedCall(900, () => { this.tweens.add({ targets: e.g, alpha: 0, duration: 700 }); this.p.hp = Math.min(this.p.max, this.p.hp + 2); this.foe = null; this.phase = 'walk'; });
+    if (e.d.boss) this.time.delayedCall(1400, () => this.showBanner('The way is open', 'Walk on to the Dawn Lantern.'));
+  }
+  relight() {
+    this.phase = 'cutscene'; const p = this.p; p.st = 'idle';
+    this.tweens.add({ targets: p, x: LANTERN_X - 70, duration: 900, onUpdate: () => { p.st = 'walk'; p.walkPh += .12; }, onComplete: () => {
+      p.st = 'bow'; p.t = 0; sfx('light');
+      this.tweens.add({ targets: this.lanternGlow, alpha: 1, duration: 1200 });
+      this.tweens.add({ targets: [this.dawn, this.winDawn], alpha: .9, duration: 3200, delay: 600 });
+      this.tweens.add({ targets: this.warm, alpha: .6, duration: 3200, delay: 600 });
+      this.time.delayedCall(800, () => this.showBanner('Dawn returns', 'The valley wakes to its first morning in a long while.', 3000));
+      this.time.delayedCall(1500, () => { p.st = 'win'; });
+      this.time.delayedCall(4200, () => this.win());
+    } });
+  }
+  win() {
+    this.phase = 'won'; const t = this.elapsed, best = !S.best || t < S.best; if (best) { S.best = t; store.set('best', t); }
+    overlay('The lantern burns', 'Rin relit the Dawn Lantern, and morning has come back to the valley.', `Time ${fmtTime(t)}${best ? ' · new best' : ''} · Hits taken ${this.hitsTaken}`, ['Climb again', () => this.scene.start('keep', { from: 0 })], ['Title', () => this.scene.start('title')]);
+  }
+  lose() {
+    this.phase = 'over'; sfx('lose');
+    const i = this.foe ? this.foe.idx : 0, name = this.foe ? this.foe.d.name : 'the guard';
+    this.time.delayedCall(1300, () => overlay('Rin has fallen', name + ' still holds the way. The keep stays dark… for now.', '', ['Try this duel again', () => this.scene.start('keep', { from: i, carry: { t: this.elapsed, hits: this.hitsTaken } })], ['Start over', () => this.scene.start('keep', { from: 0 })]));
+  }
+  updCamera(dt) {
+    const p = this.p;
+    let target = this.phase === 'duel' && this.foe ? (p.x + this.foe.x) / 2 - W / 2 : p.x - W * .36;
+    if (this.phase === 'cutscene' || this.phase === 'won') target = LANTERN_X - W / 2;
+    target = clamp(target, 0, WORLD - W);
+    this.camX = lerp(this.camX, target, 1 - Math.pow(.02, dt));
+    this.cameras.main.scrollX = Math.round(this.camX);
+  }
+  poseFor(f, t) {
+    const guard = f.d ? (f.guard === 'high' ? POSE.gHigh : f.guard === 'low' ? POSE.gLow : POSE.fight) : POSE.fight;
+    switch (f.st) {
+      case 'idle': return f.stance === 'run' ? POSE.stand : blend(guard, guard, 0);
+      case 'walk': return walkPose(guard, f.walkPh, 1, false);
+      case 'run': return walkPose(POSE.stand, f.walkPh, 1, true);
+      case 'block': return POSE.block;
+      case 'stance': return blend(POSE.stand, POSE.fight, f.stance === 'fight' ? ease(f.t / .28) : 1 - ease(f.t / .28));
+      case 'windup': { const ch = f.kind === 'punch' ? POSE.pChamber : f.h === 'low' ? POSE.sChamber : POSE.kChamber; return blend(guard, ch, ease(f.t / f.wind)); }
+      case 'active': { const ch = f.kind === 'punch' ? POSE.pChamber : f.h === 'low' ? POSE.sChamber : POSE.kChamber; return blend(ch, this.strikePose(f), ease(f.t / MOVES[f.kind].act)); }
+      case 'recover': return blend(this.strikePose(f), guard, ease(f.t / MOVES[f.kind].rec));
+      case 'hurt': return POSE.hurt;
+      case 'bow': return blend(POSE.stand, POSE.bow, Math.sin(clamp(f.t / .8, 0, 1) * Math.PI));
+      case 'win': return POSE.win;
+      default: return POSE.hurt;
+    }
+  }
+  strikePose(f) { return f.kind === 'punch' ? (f.h === 'high' ? POSE.pHigh : f.h === 'mid' ? POSE.pMid : POSE.pLow) : (f.h === 'high' ? POSE.kHigh : f.h === 'mid' ? POSE.kMid : POSE.sLow); }
+  drawF(f, t) {
+    const target = this.poseFor(f, t);
+    const instant = ['windup', 'active', 'recover', 'walk', 'run'].includes(f.st);
+    f.pose = instant ? target : blend(f.pose, target, .35);
+    const lying = f.st === 'down' || f.st === 'dead' ? Math.min(1, f.t * 5) : f.st === 'getup' ? 1 - f.t / .45 : 0;
+    drawFighter(f.g, f.look, f.pose, { flash: f.flash > 0, t });
+    const s = f.look.scale || 1;
+    f.g.setPosition(f.x, FLOOR - lying * 16 * s).setScale(f.face * s, s).setDepth(100 + (f === this.p ? 1 : 0));
+    f.g.rotation = -f.face * lying * Math.PI / 2 * .95;
+    f.g.setAlpha(f.inv > 0 && Math.floor(t * 20) % 2 ? .5 : (f.state === 'gone' ? f.g.alpha : 1));
+  }
+  draw(t, dt) {
+    const p = this.p;
+    if (p.hp <= 0 && this.phase !== 'over') this.lose();
+    this.drawF(p, t);
+    for (const e of this.foes) this.drawF(e, t);
+    for (const tc of this.torches) { const g = tc.g; g.clear(); const fl = 1 + Math.sin(t * 13 + tc.seed) * .12 + Math.sin(t * 29 + tc.seed) * .06; g.fillStyle(0xff8a3d, .12); g.fillCircle(tc.x, tc.y - 8, 46 * fl); g.fillStyle(0xffb84d, .9); g.fillEllipse(tc.x, tc.y - 8, 12 * fl, 22 * fl); g.fillStyle(0xfff1c4, 1); g.fillEllipse(tc.x, tc.y - 4, 5, 9); }
+    const fx = this.fx; fx.clear();
+    for (const q of this.parts) { q.life -= dt; const k = Math.max(0, q.life / q.max); if (q.ring) { q.r += 320 * dt; fx.lineStyle(4 * k, q.col, k); fx.strokeCircle(q.x, q.y, q.r); } else { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .9; q.vy *= .9; fx.lineStyle(3, q.col, k); fx.lineBetween(q.x, q.y, q.x - q.vx * .04, q.y - q.vy * .04); } }
+    this.parts = this.parts.filter(q => q.life > 0);
+    this.drawHud();
+  }
+  drawHud() {
+    const h = this.hud, p = this.p; h.clear();
+    h.fillStyle(0x0a0710, .55); h.fillRoundedRect(10, 8, 300, 76, 12);
+    for (let i = 0; i < p.max; i++) { const x = 22 + i * 27, y = 46; h.fillStyle(i < p.hp ? 0xff8a3d : 0x3a2c48, 1); h.fillTriangle(x, y + 12, x + 10, y - 6, x + 20, y + 12); }
+    this.tStance.setText(p.stance === 'run' ? 'RUNNING · cannot fight or block' : 'FIGHTING STANCE').setColor(p.stance === 'run' ? '#ff8a7a' : '#e8b45a');
+    const e = this.foe;
+    if (e && this.phase === 'duel') {
+      const w = Math.max(220, e.max * 24 + 30);
+      h.fillStyle(0x0a0710, .55); h.fillRoundedRect(W - 10 - w, 8, w, 76, 12);
+      for (let i = 0; i < e.max; i++) { const x = W - 42 - i * 24, y = 46; h.fillStyle(i < e.hp ? 0xbfd0ea : 0x3a2c48, 1); h.fillTriangle(x, y + 12, x + 9, y - 5, x + 18, y + 12); }
+      this.tE.setText(e.d.name).setVisible(true);
+    } else this.tE.setVisible(false);
+  }
+}
+
+/* ================= overlays ================= */
+let tipTimer = 0;
+function tip(text, ms) { const el = $('tip'); clearTimeout(tipTimer); el.textContent = text; el.classList.toggle('show', !!text); if (text && ms) tipTimer = setTimeout(() => el.classList.remove('show'), ms); }
+function overlay(title, text, stats, a, b) {
+  document.body.classList.add('menu');
+  $('oTitle').textContent = title; $('oText').textContent = text; $('oStats').textContent = stats;
+  const A = $('oA'), B = $('oB'); A.textContent = a[0]; B.textContent = b[0];
+  A.onclick = () => { $('over').classList.remove('show'); document.body.classList.remove('menu'); a[1](); };
+  B.onclick = () => { $('over').classList.remove('show'); document.body.classList.remove('menu'); b[1](); };
+  $('over').classList.add('show'); setTimeout(() => A.focus({ preventScroll: true }), 50);
+}
+function togglePause(force) {
+  const k = window.__keep; if (!k || k.phase === 'won' || k.phase === 'over') return;
+  k.paused = force === undefined ? !k.paused : force;
+  $('pause').classList.toggle('show', k.paused); document.body.classList.toggle('menu', k.paused);
+  if (AU.ctx) { if (k.paused) AU.ctx.suspend().catch(() => {}); else AU.ctx.resume().catch(() => {}); }
+}
+$('bPause').addEventListener('click', () => togglePause());
+$('pResume').addEventListener('click', () => togglePause(false));
+$('pRestart').addEventListener('click', () => { const k = window.__keep; togglePause(false); if (k) k.scene.start('keep', { from: 0 }); });
+document.addEventListener('visibilitychange', () => { const k = window.__keep; if (document.hidden && k && !k.paused) togglePause(true); });
+
+/* ================= boot ================= */
+let game = null;
+function boot() {
+  if (game) return; $('load').remove();
+  game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: W, height: H, backgroundColor: '#120d1c', scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, input: { activePointers: 4 }, render: { antialias: true }, scene: [Title, Keep] });
+  window.__game = game;
+  const refresh = () => setTimeout(() => game && game.scale.refresh(), 120); addEventListener('resize', refresh); addEventListener('orientationchange', refresh);
+}
+if (!window.Phaser) $('load').textContent = 'Could not load the game engine. Check your connection and reload.';
+else { const fonts = document.fonts ? Promise.all([document.fonts.load('800 40px Cinzel'), document.fonts.load("800 16px 'Nunito Sans'")]) : Promise.resolve(); Promise.race([fonts, new Promise(r => setTimeout(r, 1800))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
