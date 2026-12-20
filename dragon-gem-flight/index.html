@@ -50,6 +50,19 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
 #gemsPill svg{width:30px;height:30px}
 .hudbtns{display:flex;gap:10px;pointer-events:auto}
 .hudbtns button{width:58px;height:58px;border-radius:50%;border:0;background:rgba(43,35,80,.72);color:#fff;font-size:24px;padding:0}
+#actions{position:fixed;z-index:6;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px}
+.act{--f:1;position:relative;border:0;border-radius:50%;padding:0;display:grid;place-items:center;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);touch-action:none}
+.act span{position:relative;z-index:1;line-height:1}
+.act::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--core)}
+#fireBtn{width:118px;height:118px;font-size:54px;--core:#ff5a1f;background:conic-gradient(#ffd166 calc(var(--f)*1turn),rgba(43,35,80,.55) 0)}
+#powBtn{width:86px;height:86px;font-size:38px;--core:#7b5cff;background:conic-gradient(#c9b8ff calc(var(--f)*1turn),rgba(43,35,80,.55) 0)}
+.act.low::before{filter:grayscale(.85) brightness(.8)}
+.act.low span{opacity:.55}
+.act:active{transform:translateY(3px)}
+@keyframes nudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.act.nudge{animation:nudge .25s 2}
+#tip{position:fixed;z-index:7;right:calc(150px + env(safe-area-inset-right));bottom:calc(46px + env(safe-area-inset-bottom));background:#fff;color:var(--ink);font-weight:800;font-size:clamp(20px,3.4vmin,28px);padding:12px 20px;border-radius:20px;box-shadow:0 6px 0 rgba(0,0,0,.2);animation:bob 1s ease-in-out infinite}
+#tip::after{content:"";position:absolute;right:-14px;top:50%;margin-top:-10px;border:10px solid transparent;border-left:14px solid #fff;border-right:0}
 #tap{position:fixed;left:0;right:0;bottom:calc(14% + env(safe-area-inset-bottom));z-index:4;text-align:center;pointer-events:none;color:#fff;font-weight:800;font-size:clamp(26px,5vmin,44px);text-shadow:0 3px 0 rgba(43,35,80,.6),0 0 18px rgba(43,35,80,.5)}
 #tap small{display:block;font-size:.55em;opacity:.95}
 @keyframes bob{50%{transform:translateY(-8px)}}
@@ -60,9 +73,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
 .card{width:min(440px,100%);background:var(--card);border-radius:30px;padding:26px 24px 24px;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.15)}
 .card h2{margin:0;font-size:34px;line-height:1.1;font-weight:800}
 .card .who{margin:4px 0 0;font-size:18px;color:#6b6290}
-.stats{display:flex;justify-content:center;gap:14px;margin:18px 0 4px}
+.stats{display:flex;justify-content:center;gap:10px;margin:18px 0 4px}
 .stat{flex:1;background:#fff;border:3px solid var(--line);border-radius:20px;padding:10px 6px}
-.stat b{display:block;font-size:40px;line-height:1.1}
+.stat b{display:block;font-size:36px;line-height:1.1}
 .stat span{font-size:15px;color:#6b6290}
 .best{margin:10px 0 0;font-weight:800;color:var(--ok);font-size:20px}
 </style>
@@ -79,6 +92,8 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
   <div class="swatches" id="bodySw"></div>
   <h2>Wing colour</h2>
   <div class="swatches" id="wingSw"></div>
+  <h2>Kingdom power</h2>
+  <p class="sub"><b id="powerName"></b>: <span id="powerDesc"></span></p>
   <h2>Name</h2>
   <div class="namerow">
     <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Dragon name">
@@ -90,6 +105,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
 <div id="hud" class="hide">
   <div style="display:flex;gap:10px">
     <div class="pill" id="hearts" aria-label="Hearts"></div>
+    <div class="pill" id="levelPill"><span id="level">Level 1</span></div>
     <div class="pill" id="gemsPill"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l6 9-14 16L2 13z" fill="#4cc9f0"/><path d="M8 4l4 9h8l4-9M2 13h28M12 13l4 16 4-16" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/></svg><span id="gems">0</span></div>
   </div>
   <div class="hudbtns">
@@ -97,7 +113,12 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
     <button id="pauseBtn" type="button" aria-label="Pause">⏸</button>
   </div>
 </div>
-<div id="tap" class="hide"><span>Tap anywhere to flap!</span><small id="tapWho"></small></div>
+<div id="actions" class="hide">
+  <button class="act" id="powBtn" type="button" aria-label="Power"><span id="powIco">✨</span></button>
+  <button class="act" id="fireBtn" type="button" aria-label="Breathe fire"><span>🔥</span></button>
+</div>
+<div id="tip" class="hide">Tap 🔥 to burn through!</div>
+<div id="tap" class="hide"><span>Tap anywhere to flap!</span><small id="tapWho"></small><small>🔥 burns through gates and walls</small></div>
 
 <div class="veil hide" id="pause" role="dialog" aria-label="Paused">
   <div class="card">
@@ -112,6 +133,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
     <p class="who" id="overWho"></p>
     <div class="stats">
       <div class="stat"><b id="oGems">0</b><span>gems</span></div>
+      <div class="stat"><b id="oLevel">1</b><span>level</span></div>
       <div class="stat"><b id="oDist">0</b><span>metres</span></div>
     </div>
     <p class="best" id="oBest"></p>
@@ -138,7 +160,14 @@ const NAME_B = ['la', 'ri', 'no', 'sa', 'vi', 'ra', 'li', 'me', 'ta', '', ''];
 const NAME_C = ['ra', 'lin', 'dris', 'wen', 'ix', 'ara', 'eth', 'ion', 'ys', 'elle', 'or', 'an', 'ka'];
 const randName = () => { const p = a => a[Math.floor(Math.random() * a.length)]; return p(NAME_A) + p(NAME_B) + p(NAME_C); };
 
-const VH = 720, GROUND = 92;
+const VH = 720, GROUND = 92, LEVEL_TOWERS = 10, FIRE_COST = 34, FUEL_REGEN = 6, POWER_CD = 14;
+const POWERS = {
+  sea:    { name: 'Bubble Shield', ico: '🛡️', desc: 'A bubble that blocks one bump.' },
+  sky:    { name: 'Updraft',       ico: '🌪️', desc: 'Float gently on the wind for a few seconds.' },
+  jungle: { name: 'Gem Vines',     ico: '🌿', desc: 'Vines pull nearby gems to you.' },
+  desert: { name: 'Sun Flame',     ico: '☀️', desc: 'Refills your fire, and your next breath is huge.' },
+  ice:    { name: 'Frost Time',    ico: '❄️', desc: 'Freezes the world to half speed for a moment.' }
+};
 const store = {
   get(k, d) { try { const v = localStorage.getItem('dragonGem-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('dragonGem-' + k, JSON.stringify(v)); } catch (e) {} }
@@ -183,7 +212,12 @@ const sfx = {
   bump() { beep(220, .25, 'sine', .16, 80); },
   start() { beep(523, .1, 'triangle', .12); beep(784, .16, 'triangle', .12, 784, .1); },
   over() { beep(660, .18, 'triangle', .12, 520); beep(520, .3, 'triangle', .12, 390, .18); },
-  pick() { beep(700, .06, 'square', .05, 900); }
+  pick() { beep(700, .06, 'square', .05, 900); },
+  fire() { beep(160, .45, 'sawtooth', .09, 70); beep(320, .3, 'triangle', .05, 120, .05); },
+  fizzle() { beep(200, .12, 'square', .05, 120); },
+  burn() { beep(900, .08, 'triangle', .1, 1400); beep(500, .25, 'sawtooth', .06, 200, .05); },
+  power() { [0, 5, 9, 12].forEach((s, i) => beep(523 * Math.pow(2, s / 12), .14, 'triangle', .1, 523 * Math.pow(2, s / 12), i * .06)); },
+  pop() { beep(900, .1, 'sine', .12, 300); }
 };
 
 /* ================= dragon art ================= */
@@ -318,6 +352,29 @@ function worldTextures(scene, K) {
     else { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(bx + 14, 40, 14, h); g.fillRect(bx + 36, 40, 5, h); g.strokeStyle = 'rgba(124,198,232,.6)'; g.lineWidth = 2; for (let i = 0; i < 10; i++) { const y = 80 + r() * (h - 100); g.beginPath(); g.moveTo(bx + 50, y); g.lineTo(bx + 90, y + 20); g.stroke(); } [[20, 26, 22], [52, 20, 24], [86, 22, 24], [112, 28, 18]].forEach(([x, y, s]) => ell(g, x, y, s, 14, '#ffffff')); }
   });
 }
+const BARRIER_K = ['sea', 'sky', 'jungle', 'desert', 'ice'];
+// things that block a gap until you burn them: gates, vines, tumbleweeds, ice
+function drawBarrier(g, K, w, h) {
+  const r = seeded(K.length * 7 + 5);
+  if (K === 'ice') {
+    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(190,235,255,.95)'); gr.addColorStop(1, 'rgba(120,200,240,.95)');
+    g.fillStyle = gr; g.fillRect(4, 0, w - 8, h); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(4, 0, w - 8, h);
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const y = r() * h; g.beginPath(); g.moveTo(8, y); g.lineTo(30, y + 20); g.lineTo(52, y + 6); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(12, 0, 8, h);
+  } else if (K === 'jungle') {
+    for (let i = 0; i < 7; i++) { g.strokeStyle = i % 2 ? '#2f8a3a' : '#3fae49'; g.lineWidth = 6; g.beginPath(); const x0 = 8 + i * 9; for (let y = 0; y <= h; y += 10) g.lineTo(x0 + Math.sin(y / 18 + i) * 10, y); g.stroke(); }
+    for (let i = 0; i < 26; i++) { g.save(); g.translate(8 + r() * (w - 16), r() * h); g.rotate(r() * 6); ell(g, 0, 0, 9, 5, i % 3 ? '#58c95a' : '#8be36b'); g.restore(); }
+  } else if (K === 'desert') {
+    for (let y = 18; y < h + 20; y += 32) for (let x = 18; x < w; x += 34) { const cx = x + (y / 32 % 2) * 8, cy = y; ell(g, cx, cy, 18, 17, '#b8864b'); g.strokeStyle = '#7a5226'; g.lineWidth = 2; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(cx + r() * 8 - 4, cy + r() * 8 - 4, 6 + r() * 8, r() * 6, r() * 6 + 3); g.stroke(); } }
+  } else { // wooden gate (sea: driftwood, sky: painted wood)
+    const plank = K === 'sea' ? '#a89f91' : '#b07a45', dark = K === 'sea' ? '#7d756a' : '#7a4f27';
+    g.fillStyle = plank; g.fillRect(6, 0, w - 12, h);
+    g.strokeStyle = dark; g.lineWidth = 3; for (let x = 6; x < w - 6; x += 19) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 30; y < h; y += 90) { g.fillStyle = dark; g.fillRect(2, y, w - 4, 14); ell(g, 12, y + 7, 3, 3, '#e8e0d0'); ell(g, w - 12, y + 7, 3, 3, '#e8e0d0'); }
+    g.strokeRect(6, 0, w - 12, h);
+    if (K === 'sea') { g.strokeStyle = '#d9c39a'; g.lineWidth = 4; for (let y = 70; y < h; y += 90) { g.beginPath(); g.moveTo(4, y); g.lineTo(w - 4, y + 16); g.stroke(); } }
+  }
+}
 function sharedTextures(scene) {
   GEMC.forEach((c, i) => canvasTex(scene, 'gem' + i, 48, 56, g => {
     poly(g, [[12, 6], [36, 6], [46, 20], [24, 52], [2, 20]], c, shade(c, -.45), 3);
@@ -326,6 +383,12 @@ function sharedTextures(scene) {
     poly(g, [[14, 10], [18, 16], [12, 16]], '#ffffff');
   }));
   canvasTex(scene, 'heart', 56, 52, g => { g.beginPath(); g.moveTo(28, 48); g.bezierCurveTo(4, 32, 2, 18, 8, 10); g.bezierCurveTo(16, 0, 26, 4, 28, 12); g.bezierCurveTo(30, 4, 40, 0, 48, 10); g.bezierCurveTo(54, 18, 52, 32, 28, 48); g.closePath(); g.fillStyle = '#ff4d6d'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke(); ell(g, 17, 16, 5, 4, 'rgba(255,255,255,.7)'); });
+  canvasTex(scene, 'flame', 40, 40, g => { const gr = g.createRadialGradient(20, 20, 0, 20, 20, 20); gr.addColorStop(0, 'rgba(255,250,200,1)'); gr.addColorStop(.35, 'rgba(255,200,60,.95)'); gr.addColorStop(.7, 'rgba(255,110,30,.6)'); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 40, 40); });
+  canvasTex(scene, 'ember', 14, 14, g => { ell(g, 7, 7, 6, 6, '#ffb347'); ell(g, 7, 7, 3, 3, '#fff3b0'); });
+  canvasTex(scene, 'drop', 14, 18, g => { g.beginPath(); g.moveTo(7, 0); g.quadraticCurveTo(14, 12, 7, 17); g.quadraticCurveTo(0, 12, 7, 0); g.fillStyle = '#7cc6e8'; g.fill(); });
+  canvasTex(scene, 'bubble', 130, 130, g => { const gr = g.createRadialGradient(50, 45, 5, 65, 65, 64); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(.8, 'rgba(120,210,255,.18)'); gr.addColorStop(1, 'rgba(120,210,255,.6)'); g.fillStyle = gr; g.beginPath(); g.arc(65, 65, 62, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke(); ell(g, 42, 36, 12, 7, 'rgba(255,255,255,.7)', -.6); });
+  canvasTex(scene, 'flameIcon', 48, 60, g => { const f = (s, c) => { g.beginPath(); g.moveTo(24, 58 - 56 * s); g.bezierCurveTo(24 + 28 * s, 30, 24 + 22 * s, 58, 24, 58); g.bezierCurveTo(24 - 22 * s, 58, 24 - 26 * s, 34, 24, 58 - 56 * s); g.fillStyle = c; g.fill(); }; g.lineWidth = 0; f(1, '#ff5a1f'); f(.7, '#ffb000'); f(.4, '#fff3b0'); g.strokeStyle = '#ffffff'; });
+  BARRIER_K.forEach(K => canvasTex(scene, 'barrier_' + K, 70, 300, (g, w, h) => drawBarrier(g, K, w, h)));
   canvasTex(scene, 'spark', 24, 24, g => { const gr = g.createRadialGradient(12, 12, 0, 12, 12, 12); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 24, 24); });
 }
 function dragonTexture(scene) {
@@ -349,11 +412,16 @@ class Sky extends Phaser.Scene {
     this.pillars = []; this.gems = [];
     this.mode = 'maker';
     this.dragon = this.add.sprite(0, 0, 'dragon', 1).setDepth(50);
+    this.bubble = this.add.image(0, 0, 'bubble').setDepth(51).setVisible(false);
+    this.frost = this.add.rectangle(0, 0, 10, 10, 0x9fe3ff, .18).setOrigin(0).setDepth(70).setVisible(false);
+    this.banner = this.add.text(0, 0, '', { fontFamily: "'Baloo 2', sans-serif", fontSize: '72px', fontStyle: '800', color: '#ffffff' }).setOrigin(.5).setDepth(80).setStroke('#2b2350', 12).setAlpha(0);
     this.flapT = 0; this.frameT = 0;
     this.vy = 0; this.y = VH * .45; this.x = 200;
     this.layout();
-    this.input.on('pointerdown', () => this.tap());
-    this.input.keyboard && this.input.keyboard.on('keydown-SPACE', () => this.tap());
+    this.input.on('pointerdown', p => this.onDown(p));
+    this.input.on('pointermove', p => this.onMove(p));
+    const kb = this.input.keyboard;
+    if (kb) { kb.on('keydown-SPACE', () => this.tap()); kb.on('keydown-F', () => this.breathe()); kb.on('keydown-ENTER', () => this.breathe()); kb.on('keydown-E', () => this.usePower()); }
     this.scale.on('resize', () => this.layout());
     window.__dragon = this;
     scene = this;
@@ -364,6 +432,8 @@ class Sky extends Phaser.Scene {
     const cam = this.cameras.main, h = this.scale.height, w = this.scale.width;
     this.U = h / VH; this.VW = w / this.U;
     cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    this.frost.setSize(this.VW + 10, VH);
+    this.banner.setPosition(this.VW / 2, VH * .3);
     this.buildWorld();
   }
   buildWorld() {
@@ -386,7 +456,7 @@ class Sky extends Phaser.Scene {
       this.x = fx * k; this.homeY = fy * k;
       this.dragon.setScale(clamp(free * k / DW * .8, .6, 2.4));
     } else {
-      this.x = clamp(this.VW * .28, 120, 340);
+      this.x = clamp(this.VW * .26, 120, 320);
       this.dragon.setScale(.62);
     }
   }
@@ -394,67 +464,161 @@ class Sky extends Phaser.Scene {
 
   toMaker() {
     this.mode = 'maker'; this.clearCourse(); this.vy = 0; this.dragon.setAngle(0).setAlpha(1);
+    this.bubble.setVisible(false); this.frost.setVisible(false); this.banner.setAlpha(0);
     this.placeDragon();
   }
   ready() {
     this.mode = 'ready'; this.clearCourse(); this.placeDragon();
     this.y = VH * .42; this.vy = 0; this.dragon.setAngle(0).setAlpha(1);
-    this.dist = 0; this.time0 = 0; this.pillarN = 0; this.gemCount = 0; this.streak = 0; this.hearts = 3; this.inv = 0;
+    this.dist = 0; this.time0 = 0; this.gemCount = 0; this.streak = 0; this.hearts = 3; this.inv = 0;
+    this.level = 1; this.towerN = 0; this.sinceBarrier = 0;
+    this.fuel = 100; this.fireT = 0; this.fireRange = 1; this.sunFlame = false;
+    this.powCd = 4; this.shield = false; this.glide = 0; this.magnet = 0; this.slow = 0; this.tutSlow = false;
+    this.bubble.setVisible(false); this.frost.setVisible(false); this.banner.setAlpha(0);
     this.nextPillar = this.VW + 260; this.lastGap = VH * .45;
     // a little arc of gems to fly through before the first tower
     for (let i = 0; i < 5; i++) this.addGem(this.VW * .55 + i * 70, VH * .42 - Math.sin(i / 4 * Math.PI) * 60, false);
     updateHud(this);
   }
   clearCourse() {
-    this.pillars.forEach(p => { p.top.destroy(); p.bot.destroy(); }); this.pillars = [];
+    this.pillars.forEach(p => { p.top.destroy(); p.bot.destroy(); if (p.barrier && !p.barrier.burned) { p.barrier.img.destroy(); p.barrier.icon.destroy(); } }); this.pillars = [];
     this.gems.forEach(g => g.img.destroy()); this.gems = [];
+  }
+
+  /* ---- input: tap to flap, second finger or swipe to breathe fire ---- */
+  onDown(p) {
+    audioOn();
+    const others = this.input.manager.pointers.filter(q => q !== p && q.isDown).length;
+    p.__sx = p.x; p.__swiped = false;
+    if (others > 0 && this.mode === 'fly') { this.breathe(); return; }
+    this.tap();
+  }
+  onMove(p) {
+    if (!p.isDown || p.__swiped || this.mode !== 'fly') return;
+    const css = (p.x - (p.__sx ?? p.x)) * innerWidth / this.scale.width;
+    if (css > 60) { p.__swiped = true; this.breathe(); }
   }
   tap() {
     if (this.mode === 'ready') { this.mode = 'fly'; hideTap(); sfx.start(); }
     if (this.mode !== 'fly') return;
-    audioOn();
-    this.vy = -470; this.flapT = .24; sfx.flap();
+    this.vy = this.glide > 0 ? -300 : -470; this.flapT = .24; sfx.flap();
   }
+  breathe() {
+    if (this.mode === 'ready') this.tap();
+    if (this.mode !== 'fly' || this.fireT > 0) return;
+    const free = this.sunFlame;
+    if (!free && this.fuel < FIRE_COST) { sfx.fizzle(); nudge('fireBtn'); return; }
+    if (!free) this.fuel -= FIRE_COST;
+    this.fireRange = free ? 1.7 : 1; this.sunFlame = false;
+    this.fireT = .5; sfx.fire();
+  }
+  usePower() {
+    if (this.mode !== 'fly' || this.powCd > 0) { if (this.mode === 'fly') nudge('powBtn'); return; }
+    const K = look.kingdom; this.powCd = POWER_CD; sfx.power();
+    if (K === 'sea') { this.shield = true; this.shieldT = 8; }
+    if (K === 'sky') this.glide = 3.5;
+    if (K === 'jungle') this.magnet = 6;
+    if (K === 'desert') { this.fuel = 100; this.sunFlame = true; }
+    if (K === 'ice') this.slow = 4;
+    this.showBanner(POWERS[K].name + '!', 52);
+  }
+  showBanner(text, size = 72) {
+    const b = this.banner; this.tweens.killTweensOf(b);
+    b.setText(text).setFontSize(size).setAlpha(1).setScale(.6);
+    this.tweens.add({ targets: b, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: b, alpha: 0, delay: 1100, duration: 400 });
+  }
+
+  /* ---- course ---- */
   addGem(x, y, big, heart) {
     const img = this.add.image(x, y, heart ? 'heart' : 'gem' + Math.floor(Math.random() * GEMC.length)).setDepth(30).setScale(big ? 1.25 : .85);
     this.gems.push({ img, x, y, big, heart, ph: Math.random() * 6 });
   }
   addPillars() {
-    const K = look.kingdom, t = this.time0;
-    const gap = 270 - Math.min(45, t * .7);
+    const K = look.kingdom, L = this.level;
+    this.towerN++; const inLevel = (this.towerN - 1) % LEVEL_TOWERS + 1, lvl = Math.ceil(this.towerN / LEVEL_TOWERS);
+    const gap = 275 - Math.min(55, (lvl - 1) * 12 + inLevel * 1.5);
     const minY = 90 + gap / 2, maxY = VH - GROUND - 70 - gap / 2;
-    let cy = clamp(this.lastGap + rand(-170, 170), minY, maxY); this.lastGap = cy;
+    const cy = clamp(this.lastGap + rand(-170, 170), minY, maxY); this.lastGap = cy;
     const x = this.nextPillar;
-    const top = this.add.image(x, cy - gap / 2, 'pillar_' + K).setOrigin(.5, 0).setFlipY(true).setDepth(20);
+    const top = this.add.image(x, 0, 'pillar_' + K).setOrigin(.5, 0).setFlipY(true).setDepth(20);
     top.y = cy - gap / 2 - 760;
     const bot = this.add.image(x, cy + gap / 2, 'pillar_' + K).setOrigin(.5, 0).setDepth(20);
-    this.pillars.push({ x, top, bot, gapTop: cy - gap / 2, gapBot: cy + gap / 2, passed: false });
+    const p = { x, top, bot, gapTop: cy - gap / 2, gapBot: cy + gap / 2, levelEnd: inLevel === LEVEL_TOWERS, lvl };
+    // some gaps are blocked by something that only fire gets through
+    this.sinceBarrier++;
+    const allowed = !(lvl === 1 && inLevel < 3) && this.sinceBarrier >= 2 && inLevel !== LEVEL_TOWERS;
+    if (allowed && Math.random() < Math.min(.7, .4 + lvl * .1)) {
+      this.sinceBarrier = 0;
+      const img = this.add.image(x, cy, 'barrier_' + K).setDisplaySize(70, gap + 8).setDepth(21);
+      const icon = this.add.image(x, cy, 'flameIcon').setDepth(22).setScale(.8);
+      this.tweens.add({ targets: icon, scale: 1, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      p.barrier = { img, icon, burned: false };
+    }
+    this.pillars.push(p);
     this.pillarN = (this.pillarN || 0) + 1;
-    if (this.hearts < 3 && this.pillarN % 6 === 0) this.addGem(x, cy, false, true);
-    else this.addGem(x, cy, Math.random() < .15);
+    const gx = p.barrier ? x + 110 : x;
+    if (this.hearts < 3 && this.pillarN % 5 === 0) this.addGem(gx, cy, false, true);
+    else this.addGem(gx, cy, Math.random() < .15);
     // bonus gems between towers
-    if (Math.random() < .6) { const gy = clamp(cy + rand(-90, 90), 110, VH - GROUND - 60); for (let i = 1; i <= 2; i++) this.addGem(x + i * 120, gy, false); }
-    this.nextPillar += 400;
+    if (Math.random() < .6) { const gy = clamp(cy + rand(-90, 90), 110, VH - GROUND - 60); for (let i = 1; i <= 2; i++) this.addGem(x + 90 + i * 90, gy, false); }
+    this.nextPillar += 420;
+  }
+  burn(b) {
+    b.burned = true; sfx.burn();
+    this.tweens.killTweensOf(b.icon); b.icon.destroy();
+    const melt = look.kingdom === 'ice';
+    this.tweens.add({ targets: b.img, alpha: 0, scaleY: b.img.scaleY * (melt ? .2 : 1), scaleX: b.img.scaleX * (melt ? 1.1 : .4), y: b.img.y + (melt ? b.img.displayHeight * .4 : 0), duration: 420, onComplete: () => b.img.destroy() });
+    for (let i = 0; i < 14; i++) {
+      const s = this.add.image(b.img.x + rand(-30, 30), b.img.y + rand(-b.img.displayHeight / 2, b.img.displayHeight / 2), melt ? 'drop' : 'ember').setDepth(60).setScale(rand(.5, 1));
+      this.tweens.add({ targets: s, y: s.y + (melt ? rand(40, 120) : -rand(40, 120)), x: s.x + rand(-30, 30), alpha: 0, duration: rand(400, 800), onComplete: () => s.destroy() });
+    }
+    this.gemCount += 2; this.floatText(b.img.x, b.img.y - 40, melt ? 'Melted! +2' : 'Burned! +2');
+    if (!store.get('tutFire', false)) store.set('tutFire', true);
+    this.tutSlow = false; showTip(false);
+    updateHud(this);
+  }
+  smash(b) { // flew into it without fire: it breaks, and costs a heart
+    b.burned = true; this.tweens.killTweensOf(b.icon); b.icon.destroy();
+    this.tweens.add({ targets: b.img, alpha: 0, angle: 25, duration: 300, onComplete: () => b.img.destroy() });
+    this.tutSlow = false; showTip(false);
+  }
+  floatText(x, y, s) {
+    const t = this.add.text(x, y, s, { fontFamily: "'Baloo 2', sans-serif", fontSize: '36px', fontStyle: '800', color: '#ffffff' }).setOrigin(.5).setDepth(61).setStroke('#2b2350', 8);
+    this.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 900, onComplete: () => t.destroy() });
   }
   hit(dirUp) {
     if (this.inv > 0) return;
+    if (dirUp) this.vy = -420;
+    if (this.shield) { this.shield = false; this.inv = 1; sfx.pop(); this.floatText(this.x, this.y - 60, 'Blocked!'); return; }
     this.hearts--; this.streak = 0; this.inv = 1.6; sfx.bump();
     this.cameras.main.shake(180, .006);
-    if (dirUp) this.vy = -420;
     updateHud(this, true);
     if (this.hearts <= 0) this.finish();
   }
+  levelUp() {
+    this.level++; sfx.big();
+    if (this.hearts < 3) this.hearts++;
+    this.showBanner('Level ' + this.level + '!');
+    updateHud(this);
+  }
   finish() {
-    this.mode = 'over'; sfx.over();
+    this.mode = 'over'; sfx.over(); this.fireT = 0; this.bubble.setVisible(false); this.frost.setVisible(false); showTip(false);
     const m = Math.floor(this.dist / 40);
     const isBest = this.gemCount > best; if (isBest) { best = this.gemCount; store.set('best', best); }
-    setTimeout(() => showOver(this.gemCount, m, isBest), 600);
+    setTimeout(() => showOver(this.gemCount, m, this.level, isBest), 600);
   }
+  mouth() {
+    const s = this.dragon.scaleX, a = this.dragon.rotation, ox = 92 * s, oy = -30 * s;
+    return { x: this.x + ox * Math.cos(a) - oy * Math.sin(a), y: this.y + ox * Math.sin(a) + oy * Math.cos(a), a };
+  }
+
   update(time, deltaMs) {
-    const dt = Math.min(deltaMs, 50) / 1000;
+    const rdt = Math.min(deltaMs, 50) / 1000;
     const flying = this.mode === 'fly';
-    const speed = flying ? 175 + Math.min(70, this.time0 * 1.2) : 70;
-    // scenery always drifts
+    // world time: slowed by Frost Time and by the first-gate tutorial
+    const k = flying ? (this.tutSlow ? .3 : this.slow > 0 ? .5 : 1) : 1, dt = rdt * k;
+    const speed = flying ? Math.min(250, 175 + (this.level - 1) * 12 + Math.min(20, this.time0 * .5)) : 70;
     if (this.far) this.far.tilePositionX += speed * .15 * dt;
     if (this.ground && this.mode !== 'over') this.ground.tilePositionX += speed * dt;
     // wing animation
@@ -472,53 +636,90 @@ class Sky extends Phaser.Scene {
     if (this.mode === 'ready') {
       this.y = VH * .42 + Math.sin(time / 380) * 12;
       this.dragon.setPosition(this.x, this.y).setAngle(0);
-      this.bobGems(time);
+      this.bobGems(time); updateActions(this);
       return;
     }
     if (this.mode === 'over') {
-      this.vy = Math.min(this.vy + 900 * dt, 400); this.y = Math.min(this.y + this.vy * dt, VH - GROUND - 30);
+      this.vy = Math.min(this.vy + 900 * rdt, 400); this.y = Math.min(this.y + this.vy * rdt, VH - GROUND - 30);
       this.dragon.setPosition(this.x, this.y).setAngle(clamp(this.vy * .06, -20, 40)).setAlpha(1);
       return;
     }
     // ---- flying ----
     this.time0 += dt; this.dist += speed * dt;
-    this.vy = Math.min(this.vy + 1350 * dt, 560); this.y += this.vy * dt;
+    this.fuel = Math.min(100, this.fuel + FUEL_REGEN * rdt);
+    if (this.powCd > 0) this.powCd -= rdt;
+    if (this.glide > 0) this.glide -= rdt;
+    if (this.magnet > 0) this.magnet -= rdt;
+    if (this.slow > 0) this.slow -= rdt;
+    if (this.shield) { this.shieldT -= rdt; if (this.shieldT <= 0) this.shield = false; }
+    const grav = this.glide > 0 ? 450 : 1350, maxFall = this.glide > 0 ? 140 : 560;
+    this.vy = Math.min(this.vy + grav * dt, maxFall); this.y += this.vy * dt;
     if (this.y < 40) { this.y = 40; this.vy = Math.max(this.vy, 0); }
-    if (this.y > VH - GROUND - 26) { this.y = VH - GROUND - 26; this.hit(true); if (this.inv > 0 && this.vy > -300) this.vy = -420; }
+    if (this.y > VH - GROUND - 26) { this.y = VH - GROUND - 26; this.hit(true); if (this.vy > -300) this.vy = -420; }
     if (this.inv > 0) this.inv -= dt;
     this.dragon.setPosition(this.x, this.y).setAngle(clamp(this.vy * .045, -22, 35));
     this.dragon.setAlpha(this.inv > 0 ? (Math.floor(time / 90) % 2 ? .35 : 1) : 1);
+    this.bubble.setVisible(this.shield).setPosition(this.x + 6, this.y).setScale(1 + Math.sin(time / 150) * .04);
+    this.frost.setVisible(this.slow > 0);
+
+    // fire breath
+    const m = this.mouth();
+    if (this.fireT > 0) {
+      this.fireT -= rdt;
+      for (let i = 0; i < 3; i++) {
+        const f = this.add.image(m.x, m.y, 'flame').setDepth(55).setScale(.35);
+        const a = m.a + rand(-.22, .22), d = rand(170, 240) * this.fireRange;
+        this.tweens.add({ targets: f, x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d, scale: rand(1.4, 2.1) * this.fireRange, alpha: 0, duration: rand(320, 420), onComplete: () => f.destroy() });
+      }
+    }
 
     // course
     this.nextPillar -= speed * dt;
     while (this.nextPillar < this.VW + 200) this.addPillars();
     const R = 22, hx = this.x + 8, hy = this.y + 2;
+    let warn = false;
     for (const p of this.pillars) {
       p.x -= speed * dt; p.top.x = p.x; p.bot.x = p.x;
-      if (this.mode !== 'fly') break;
-      const inX = Math.abs(hx - p.x) < 50 + R * .6;
-      if (inX && (hy - R * .8 < p.gapTop || hy + R * .8 > p.gapBot)) this.hit(hy + R * .8 > p.gapBot);
+      const b = p.barrier;
+      if (b && !b.burned) {
+        b.img.x = p.x; b.icon.x = p.x;
+        const ahead = p.x - m.x;
+        if (this.fireT > 0 && ahead > -40 && ahead < 290 * this.fireRange) this.burn(b);
+        else if (ahead > 20 && ahead < 280) warn = true;
+      }
+      if (!p.passed && p.x < this.x - 60) { p.passed = true; if (p.levelEnd) this.levelUp(); }
+      if (this.mode !== 'fly') continue;
+      if (Math.abs(hx - p.x) < 50 + R * .6) {
+        if (hy - R * .8 < p.gapTop || hy + R * .8 > p.gapBot) this.hit(hy + R * .8 > p.gapBot);
+        else if (b && !b.burned && Math.abs(hx - p.x) < 35 + R * .6) { this.smash(b); this.hit(false); }
+      }
     }
-    this.pillars = this.pillars.filter(p => { if (p.x < -120) { p.top.destroy(); p.bot.destroy(); return false; } return true; });
+    // first gate ever: slow everything down and point at the fire button
+    const tutorial = warn && !store.get('tutFire', false);
+    if (tutorial !== this.tutSlow) { this.tutSlow = tutorial; showTip(tutorial); }
+    this.pillars = this.pillars.filter(p => { if (p.x < -120) { p.top.destroy(); p.bot.destroy(); if (p.barrier && !p.barrier.burned) { p.barrier.img.destroy(); p.barrier.icon.destroy(); } return false; } return true; });
     for (const g of this.gems) {
-      g.x -= speed * dt; g.img.x = g.x;
+      g.x -= speed * dt;
+      if (this.magnet > 0 && !g.got) { const dx = hx - g.x, dy = hy - g.y, d = Math.hypot(dx, dy); if (d < 280 && d > 1) { g.x += dx / d * 420 * rdt; g.y += dy / d * 420 * rdt; } }
+      g.img.x = g.x;
       if (!g.got && Math.hypot(g.x - hx, g.y - hy) < (g.big ? 52 : 44)) this.collect(g);
     }
     this.gems = this.gems.filter(g => { if (g.got || g.x < -60) { if (!g.got) g.img.destroy(); return false; } return true; });
     this.bobGems(time);
+    updateActions(this);
   }
   bobGems(time) { for (const g of this.gems) if (!g.got) g.img.y = g.y + Math.sin(time / 300 + g.ph) * 5; }
   collect(g) {
     g.got = true;
     if (g.heart) { this.hearts = Math.min(3, this.hearts + 1); sfx.big(); }
-    else { this.gemCount += g.big ? 5 : 1; this.streak++; g.big ? sfx.big() : sfx.gem(this.streak); }
+    else { this.gemCount += g.big ? 5 : 1; this.fuel = Math.min(100, this.fuel + (g.big ? 40 : 12)); this.streak++; g.big ? sfx.big() : sfx.gem(this.streak); }
     this.tweens.add({ targets: g.img, scale: g.img.scale * 1.8, alpha: 0, duration: 260, onComplete: () => g.img.destroy() });
     for (let i = 0; i < (g.big ? 10 : 5); i++) {
       const s = this.add.image(g.x, g.img.y, 'spark').setDepth(60).setScale(rand(.6, 1.2));
       const a = rand(0, Math.PI * 2), d = rand(30, 70);
       this.tweens.add({ targets: s, x: g.x + Math.cos(a) * d, y: g.img.y + Math.sin(a) * d, alpha: 0, duration: 420, onComplete: () => s.destroy() });
     }
-    if (g.big) { const t = this.add.text(g.x, g.img.y - 30, '+5', { fontFamily: "'Baloo 2', sans-serif", fontSize: '40px', fontStyle: '800', color: '#ffffff' }).setOrigin(.5).setDepth(61).setStroke('#2b2350', 8); this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 800, onComplete: () => t.destroy() }); }
+    if (g.big) this.floatText(g.x, g.img.y - 30, '+5');
     updateHud(this);
   }
 }
@@ -527,14 +728,26 @@ class Sky extends Phaser.Scene {
 let scene = null;
 const HEART = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29S3 20.5 3 11.5A7 7 0 0 1 16 8a7 7 0 0 1 13 3.5C29 20.5 16 29 16 29z" fill="#ff4d6d" stroke="#fff" stroke-width="2"/></svg>';
 function show(id, on) { $(id).classList.toggle('hide', !on); }
-function updateHud(s, pop) {
+function updateHud(s) {
   const h = $('hearts');
   if (h.children.length !== 3) h.innerHTML = HEART.repeat(3);
   [...h.children].forEach((el, i) => el.classList.toggle('lost', i >= s.hearts));
   $('gems').textContent = s.gemCount;
+  $('level').textContent = 'Level ' + s.level;
   h.setAttribute('aria-label', s.hearts + ' hearts left');
 }
+let lastFuel = -1, lastPow = -1;
+function updateActions(s) {
+  const f = Math.round(s.fuel), pw = s.powCd > 0 ? Math.round((1 - s.powCd / POWER_CD) * 100) : 100;
+  if (f !== lastFuel) { lastFuel = f; const b = $('fireBtn'); b.style.setProperty('--f', (f / 100).toFixed(2)); b.classList.toggle('low', f < FIRE_COST && !s.sunFlame); }
+  if (pw !== lastPow) { lastPow = pw; const b = $('powBtn'); b.style.setProperty('--f', (pw / 100).toFixed(2)); b.classList.toggle('low', pw < 100); }
+}
+function nudge(id) { const b = $(id); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+function showTip(on) { show('tip', on); }
 function hideTap() { show('tap', false); }
+// action buttons respond on pointerdown, so a held flap finger elsewhere never blocks them
+$('fireBtn').addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); if (scene) scene.breathe(); });
+$('powBtn').addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); if (scene) scene.usePower(); });
 
 function buildMaker() {
   const kd = $('kingdoms');
@@ -552,27 +765,35 @@ function syncMaker() {
   document.querySelectorAll('#bodySw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === look.body));
   document.querySelectorAll('#wingSw button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === look.wing));
   $('name').value = look.name;
-  $('lore').textContent = KINGDOMS[look.kingdom].lore;
+  const K = KINGDOMS[look.kingdom], P = POWERS[look.kingdom];
+  $('lore').textContent = K.lore;
+  $('powerName').textContent = P.ico + ' ' + P.name;
+  $('powerDesc').textContent = P.desc;
+  $('powIco').textContent = P.ico;
+  $('powBtn').setAttribute('aria-label', 'Power: ' + P.name);
   store.set('dragon', look);
   if (scene) scene.redraw();
 }
 function showMaker() {
-  ['hud', 'tap', 'pause', 'over'].forEach(id => show(id, false));
+  ['hud', 'tap', 'pause', 'over', 'actions', 'tip'].forEach(id => show(id, false));
   show('maker', true); syncMaker();
   if (scene) { scene.toMaker(); }
 }
 function startFlight() {
-  ['maker', 'pause', 'over'].forEach(id => show(id, false));
-  show('hud', true); show('tap', true);
+  ['maker', 'pause', 'over', 'tip'].forEach(id => show(id, false));
+  show('hud', true); show('tap', true); show('actions', true);
   $('tapWho').textContent = look.name + ' is ready to fly';
+  lastFuel = lastPow = -1;
   scene.ready();
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
-function showOver(gems, metres, isBest) {
-  $('overTitle').textContent = gems >= 30 ? 'Amazing flight!' : gems >= 10 ? 'Great flight!' : 'What a flight!';
+function showOver(gems, metres, level, isBest) {
+  show('tip', false);
+  $('overTitle').textContent = level >= 3 ? 'Amazing flight!' : gems >= 10 ? 'Great flight!' : 'What a flight!';
   $('overWho').textContent = look.name + ' of the ' + KINGDOMS[look.kingdom].label + ' Kingdom';
-  $('oGems').textContent = gems; $('oDist').textContent = metres;
+  $('oGems').textContent = gems; $('oDist').textContent = metres; $('oLevel').textContent = level;
   $('oBest').textContent = isBest ? 'New best: ' + gems + ' gems!' : 'Best: ' + best + ' gems';
+  show('actions', false);
   show('over', true);
 }
 function setPaused(p) {
