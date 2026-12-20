@@ -9,16 +9,20 @@
 :root{color-scheme:dark;--bg:#14121c;--card:#1f1c2b;--line:#34304a;--ink:#f2effa;--dim:#a8a2bd;--accent:#ffc83d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 60px}
+main{max-width:1080px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 60px}
 h1{font-size:32px;margin:0 0 6px;letter-spacing:-.01em}
 p.lead{margin:0 0 28px;color:var(--dim)}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-a.game{display:block;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
-a.game:hover{border-color:var(--accent);transform:translateY(-1px)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+li{display:flex}
+a.game{display:flex;flex-direction:column;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
+a.game:hover{border-color:var(--accent);transform:translateY(-2px)}
+a.game img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#0c0b12;border-bottom:1px solid var(--line)}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}
+.tags{margin-top:auto;padding-top:12px}
 a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .name{font-weight:700;font-size:19px}
 .desc{color:var(--dim);margin-top:4px}
-.tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
 @media (prefers-reduced-motion:reduce){a.game{transition:none}a.game:hover{transform:none}}
 </style>
@@ -29,19 +33,28 @@ a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   <p class="lead">Small browser games. Each one runs in the page, with keyboard or touch controls.</p>
   <ul>
     <li><a class="game" href="/quokka-heist-2d/">
+      <img src="/quokka-heist-2d/screenshot.webp" width="640" height="400" alt="Top-down park lawn with picnic blankets, bushes and a quokka sneaking toward a backpack" loading="lazy" decoding="async">
+      <div class="body">
       <div class="name">Quokka Picnic Heist</div>
       <div class="desc">Sneak a quokka across the park lawn, pinch snacks from picnic bags and hide in bushes when someone looks around.</div>
       <div class="tags"><span>2D</span><span>Phaser 4</span><span>Touch or keys</span></div>
+      </div>
     </a></li>
     <li><a class="game" href="/quokka-heist-3d/">
+      <img src="/quokka-heist-3d/screenshot.webp" width="640" height="400" alt="Low-poly 3D park with picnickers on checked blankets, bushes and a hollow log" loading="lazy" decoding="async">
+      <div class="body">
       <div class="name">Quokka Picnic Heist 3D</div>
       <div class="desc">The same stealth heist in low-poly 3D, with picnickers who turn to look.</div>
       <div class="tags"><span>3D</span><span>Three.js</span><span>Touch or keys</span></div>
+      </div>
     </a></li>
     <li><a class="game" href="/starlit-dead-air/">
+      <img src="/starlit-dead-air/screenshot.webp" width="640" height="400" alt="Neon city street at night, an idol fighter swinging twin fans at shadow demons" loading="lazy" decoding="async">
+      <div class="body">
       <div class="name">Starlit: Dead Air</div>
       <div class="desc">A side-scrolling brawler: three idol singers fight shadow demons through a neon city, ending in a boss on a concert stage.</div>
       <div class="tags"><span>2D</span><span>Phaser 4</span><span>Touch gestures or keys</span></div>
+      </div>
     </a></li>
   </ul>
 </main>
