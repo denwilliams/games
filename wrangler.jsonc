@@ -1,0 +1,12 @@
+{
+  // Static site on Cloudflare Workers (static assets, no Worker script).
+  // Each game is a folder in the repo root and is served at /<folder>/.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "games",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

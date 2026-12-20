@@ -1,0 +1,8 @@
+# Files in the repo that must not be served as assets.
+.git
+.github
+.wrangler
+node_modules
+wrangler.jsonc
+.assetsignore
+*.md
