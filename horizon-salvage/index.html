@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Horizon Salvage</title>
+<meta name="description" content="A rock-blasting arena game around a black hole. Asteroids orbit the well, your shots bend with gravity, and debris spirals in. Mine ore from the rocks and spend it between waves on upgrades so every run builds differently. Twin-stick touch controls or a keyboard.">
+<meta name="theme-color" content="#05040c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eef2ff;--ore:#ffc94a;--teal:#38f2d0;--violet:#a77bff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#05040c;color:var(--ink);font-family:'Exo 2',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;font-weight:700;color:var(--teal);letter-spacing:.08em}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+.stick{position:fixed;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:radial-gradient(circle,rgba(255,255,255,.07),rgba(255,255,255,.02));pointer-events:none;display:none;z-index:4}
+.stick.on{display:block}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 55%,rgba(0,0,0,.3));box-shadow:0 0 16px var(--c)}
+#ls{--c:var(--teal)}#rs{--c:var(--ore)}
+.zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3);pointer-events:none;text-align:center;width:50%}
+#zl{left:0}#zr{right:0}
+body:not(.playing) .zhint{display:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
+#score{font-size:30px;line-height:1}
+.sub{font-size:14px;opacity:.8;margin-top:4px;display:flex;gap:12px;align-items:center}
+#ore{color:var(--ore)}
+#lives{display:flex;gap:5px;margin-top:6px}
+#lives span{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:20px solid var(--teal)}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(5,4,12,.55);color:#fff;font:700 18px system-ui,sans-serif;padding:0}
+body:not(.playing) #hud{display:none}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(5,4,12,.7);padding:18px;overflow:auto}
+.veil.show{display:grid}
+.card{text-align:center;max-width:640px;width:100%}
+.card h1{margin:0;font-size:clamp(46px,10vmin,92px);line-height:.95;font-weight:800;letter-spacing:.04em;background:linear-gradient(180deg,#fff,#38f2d0 60%,#a77bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card h2{margin:0 0 4px;font-size:clamp(30px,6vmin,48px);font-weight:800;color:var(--teal)}
+.card p{margin:10px auto;font-size:clamp(15px,2.5vmin,19px);line-height:1.45;color:#d5dcf7;max-width:560px}
+.card .ctl{font-size:14px;color:#9aa6d8}
+.card .big{font-size:clamp(38px,8vmin,60px);font-weight:800;color:#fff;margin:2px 0}
+.card button.go{margin-top:16px;min-width:240px;min-height:60px;border:0;border-radius:30px;background:var(--teal);color:#062a24;font:800 24px 'Exo 2',system-ui,sans-serif;box-shadow:0 0 24px rgba(56,242,208,.45)}
+.card button.go:active{transform:translateY(2px)}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.offer{border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);border-radius:18px;padding:14px 12px;color:var(--ink);text-align:left;min-height:132px;display:flex;flex-direction:column;gap:6px;font:inherit}
+.offer b{font-size:19px}
+.offer span{font-size:14px;color:#b9c3ea;line-height:1.35;flex:1}
+.offer em{font-style:normal;font-weight:800;color:var(--ore);font-size:17px}
+.offer.cant{opacity:.45}
+.offer.bought{border-color:var(--teal);background:rgba(56,242,208,.12)}
+.offer:not(.cant):not(.bought):active{transform:scale(.98)}
+.bank{font-size:20px;font-weight:800;color:var(--ore)}
+.owned{font-size:13px;color:#9aa6d8;margin-top:10px;min-height:18px}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">SPOOLING UP…</div></div>
+<div id="touch"></div>
+<div class="stick" id="ls"><i></i></div><div class="stick" id="rs"><i></i></div>
+<div class="zhint" id="zl">fly</div><div class="zhint" id="zr">aim + fire</div>
+<div id="hud">
+  <div><div id="score">0</div><div class="sub"><span id="wave">Wave 1</span><span id="ore">◆ 0</span><span id="shieldI"></span></div><div id="lives"></div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div class="veil show" id="title"><div class="card">
+  <h1>HORIZON<br>SALVAGE</h1>
+  <p>Rocks circle a hungry black hole. Blast them for ore, but your shots bend in its pull, and so do you. Spend your haul between waves on upgrades, and don't fall in.</p>
+  <p class="ctl" id="ctlText"></p>
+  <button class="go" id="play" type="button">Launch</button>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="shop"><div class="card">
+  <h2 id="shopTitle">Wave clear</h2>
+  <p class="bank" id="bank">◆ 0 ore</p>
+  <div class="offers" id="offers"></div>
+  <div class="owned" id="owned"></div>
+  <button class="go" id="launch" type="button">Launch wave 2</button>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button class="go" id="resume" type="button">Resume</button></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Hull lost</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><p class="owned" id="oBuild"></p><button class="go" id="again" type="button">New run</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const TAU = Math.PI * 2;
+const store = { get(k, d) { try { const v = localStorage.getItem('horizonSalvage-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('horizonSalvage-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', { score: 0, wave: 0 }), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+/* ---------- tuning ---------- */
+const G0 = 2.1e6, SOFT = 45, HOLE_R0 = 26;
+const ROCK = [{ r: 46, score: 20, ore: 3 }, { r: 28, score: 50, ore: 2 }, { r: 16, score: 100, ore: 1 }];
+const SHIP_R = 13, SHOT_V = 560, SHOT_LIFE = 1.35;
+const UPGRADES = {
+  split:  { name: 'Split Shot',     desc: 'Fire one more bolt in a spread.',                     max: 2, cost: [8, 14] },
+  rapid:  { name: 'Rapid Fire',     desc: 'Fire 25% faster.',                                     max: 3, cost: [6, 10, 15] },
+  pierce: { name: 'Piercing Bolts', desc: 'Bolts punch through one more rock.',                   max: 2, cost: [9, 15] },
+  magnet: { name: 'Ore Magnet',     desc: 'Pull in ore from further away.',                       max: 3, cost: [5, 9, 13] },
+  drone:  { name: 'Wing Drone',     desc: 'A drone circles your ship and fires at nearby rocks.', max: 2, cost: [12, 18] },
+  shield: { name: 'Deflector',      desc: 'Shrug off one hit each wave.',                         max: 1, cost: [10] },
+  thrust: { name: 'Thrusters',      desc: 'Faster acceleration and top speed.',                   max: 2, cost: [6, 10] },
+  damper: { name: 'Gravity Damper', desc: 'The black hole pulls on your ship 35% less.',          max: 2, cost: [7, 12] }
+};
+
+/* ---------- sound ---------- */
+let ac = null, master = null, noiseBuf = null, hum = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .55; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // the black hole's low hum
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = 41; o2.type = 'sine'; o2.frequency.value = 55.3; f.type = 'lowpass'; f.frequency.value = 180; g.gain.value = .05; o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(); o2.start(); hum = g;
+  } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(master); env(g, t, .004, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, f0, f1, type = 'lowpass') { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(master); env(g, t, .004, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+const sfx = {
+  fire() { if (!ac) return; const t = ac.currentTime; tone('square', 880, 330, t, .07, .035); },
+  crack(size) { if (!ac) return; const t = ac.currentTime, k = [1, 1.4, 2][size]; noise(t, .3 / k, .5, 2400, 200); tone('sine', 130 * k, 50 * k, t, .25, .3); },
+  ore() { if (!ac) return; const t = ac.currentTime; tone('triangle', 1320 + Math.random() * 200, 0, t, .08, .07); tone('sine', 1980, 0, t + .04, .08, .04); },
+  swallow() { if (!ac) return; const t = ac.currentTime; tone('sine', 300, 40, t, .6, .2); noise(t, .5, .15, 600, 60); },
+  boom() { if (!ac) return; const t = ac.currentTime; noise(t, .9, .7, 1600, 50); tone('sine', 110, 30, t, .8, .45); },
+  wave() { if (!ac) return; const t = ac.currentTime; [0, 5, 7, 12].forEach((s, i) => tone('triangle', 392 * Math.pow(2, s / 12), 0, t + i * .09, .22, .08)); },
+  buy() { if (!ac) return; const t = ac.currentTime; [0, 4, 7].forEach((s, i) => tone('square', 660 * Math.pow(2, s / 12), 0, t + i * .06, .12, .05)); },
+  shield() { if (!ac) return; const t = ac.currentTime; tone('sine', 1200, 300, t, .3, .15); }
+};
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .55; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- twin-stick touch ---------- */
+const IN = { mx: 0, my: 0, ax: 0, ay: 0, fire: false, mouseFire: false };
+const STICK_R = 60, sticks = { l: null, r: null };
+function stickSet(side, e) {
+  const s = sticks[side]; if (!s) return; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy);
+  if (d > STICK_R * 1.3) { const k = (d - STICK_R * 1.3) / d; s.x += dx * k; s.y += dy * k; s.el.style.left = s.x + 'px'; s.el.style.top = s.y + 'px'; dx = e.clientX - s.x; dy = e.clientY - s.y; }
+  const m = Math.min(1, Math.hypot(dx, dy) / STICK_R), a = Math.atan2(dy, dx);
+  s.el.firstChild.style.transform = `translate(${Math.cos(a) * m * STICK_R}px,${Math.sin(a) * m * STICK_R}px)`;
+  const v = m < .15 ? 0 : m;
+  if (side === 'l') { IN.mx = Math.cos(a) * v; IN.my = Math.sin(a) * v; } else { if (v > 0) { IN.ax = Math.cos(a); IN.ay = Math.sin(a); } IN.fire = v > .3; }
+}
+const tz = $('touch');
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioOn();
+  if (e.pointerType === 'mouse') { IN.mouseFire = true; IN.mouse = [e.clientX, e.clientY]; return; }
+  const side = e.clientX < innerWidth / 2 ? 'l' : 'r'; if (sticks[side]) return;
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+  const el = $(side + 's'); sticks[side] = { id: e.pointerId, x: e.clientX, y: e.clientY, el }; el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.classList.add('on'); el.firstChild.style.transform = '';
+  stickSet(side, e);
+});
+tz.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { IN.mouse = [e.clientX, e.clientY]; return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) stickSet(s, e); });
+const tEnd = e => { if (e.pointerType === 'mouse') { IN.mouseFire = false; return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) { sticks[s].el.classList.remove('on'); sticks[s] = null; if (s === 'l') IN.mx = IN.my = 0; else IN.fire = false; } };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, tEnd));
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => { if (!e.target.closest('.veil')) e.preventDefault(); }, { passive: false });
+$('ctlText').textContent = isTouch ? 'Left thumb: drag to fly.  Right thumb: drag to aim and fire.' : 'Arrows or WASD: turn and thrust.  Space: fire.  Or hold the mouse button to fire toward the pointer.';
+
+/* ---------- game ---------- */
+let scene = null;
+class Well extends Phaser.Scene {
+  constructor() { super('well'); }
+  create() {
+    this.bg = this.add.graphics().setDepth(0);
+    this.disk = this.add.graphics().setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+    this.g = this.add.graphics().setDepth(5);
+    this.glow = this.add.graphics().setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
+    this.hole = this.add.graphics().setDepth(4);
+    this.mode = 'title'; this.rocks = []; this.shots = []; this.parts = []; this.ores = []; this.dust = [];
+    this.ship = { x: 0, y: 0, vx: 0, vy: 0, a: -Math.PI / 2, aim: -Math.PI / 2, alive: false, inv: 0 };
+    this.up = {}; this.mass = 1;
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.keys = this.input.keyboard.addKeys({ l: K.LEFT, r: K.RIGHT, u: K.UP, a: K.A, d: K.D, w: K.W, sp: K.SPACE });
+    this.input.keyboard.on('keydown-P', () => togglePause()); this.input.keyboard.on('keydown-M', () => setMute(!muted));
+    this.input.keyboard.on('keydown-ENTER', () => { if (this.mode === 'title' || this.mode === 'over') startGame(); });
+    this.layout(); this.scale.on('resize', () => this.layout());
+    for (let i = 0; i < 7; i++) this.spawnOrbit(i % 3);
+    for (let i = 0; i < 160; i++) this.dust.push(this.newDust(true));
+    scene = this; window.__well = this; window.__IN = IN;
+  }
+  layout() {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height;
+    this.U = Math.min(w, h) / 720; this.VW = w / this.U; this.VH = h / this.U; this.cx = this.VW / 2; this.cy = this.VH / 2;
+    cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    const g = this.bg; g.clear();
+    g.fillStyle(0x05040c, 1); g.fillRect(0, 0, this.VW, this.VH);
+    for (let i = 7; i > 0; i--) { g.fillStyle(0x2a1a5a, .05); g.fillCircle(this.cx, this.cy, 60 + i * 55); }
+    for (let i = 0; i < 180; i++) { g.fillStyle(pick([0xffffff, 0xcfe0ff, 0xffe9c4]), rnd(.15, .7)); g.fillCircle(rnd(0, this.VW), rnd(0, this.VH), rnd(.6, 1.8)); }
+    // faint orbit guides
+    g.lineStyle(1, 0x8fa0ff, .06); for (let r = 140; r < Math.max(this.VW, this.VH) * .7; r += 80) g.strokeCircle(this.cx, this.cy, r);
+  }
+  get GM() { return G0 * this.mass; }
+  get holeR() { return HOLE_R0 * Math.sqrt(this.mass); }
+  grav(o, k = 1) { const dx = this.cx - o.x, dy = this.cy - o.y, r2 = dx * dx + dy * dy, r = Math.sqrt(r2) || 1, a = this.GM / (r2 + SOFT * SOFT) * k; return [dx / r * a, dy / r * a, r]; }
+  newDust(any) {
+    const a = rnd(0, TAU), r = any ? rnd(40, Math.max(this.VW, this.VH) * .7) : Math.max(this.VW, this.VH) * rnd(.55, .75);
+    const v = Math.sqrt(this.GM / r) * .95;
+    return { x: this.cx + Math.cos(a) * r, y: this.cy + Math.sin(a) * r, vx: -Math.sin(a) * v, vy: Math.cos(a) * v, c: pick([0xff9a4a, 0xa77bff, 0x38f2d0, 0xffffff]) };
+  }
+  spawnOrbit(size, dir = 1) {
+    const s = this.ship, maxR = Math.min(this.VW, this.VH) / 2 - 30;
+    let a, r, tries = 0; do { a = rnd(0, TAU); r = rnd(190, Math.max(220, maxR)); tries++; } while (s.alive && Math.hypot(this.cx + Math.cos(a) * r - s.x, this.cy + Math.sin(a) * r - s.y) < 200 && tries < 30);
+    const v = Math.sqrt(this.GM / r) * rnd(.92, 1.08) * dir;
+    this.addRock(size, this.cx + Math.cos(a) * r, this.cy + Math.sin(a) * r, -Math.sin(a) * v, Math.cos(a) * v);
+  }
+  addRock(size, x, y, vx, vy) {
+    const n = 9 + size, pts = []; for (let i = 0; i < n; i++) pts.push(rnd(.72, 1.08));
+    this.rocks.push({ size, r: ROCK[size].r, x, y, vx, vy, rot: rnd(0, TAU), vr: rnd(-1.2, 1.2), pts, vein: rnd(0, TAU) });
+  }
+  start() {
+    this.rocks = []; this.shots = []; this.parts = []; this.ores = [];
+    this.score = 0; this.lives = 3; this.wave = 0; this.bank = 0; this.mass = 1; this.up = {}; this.shieldUp = false; this.fireT = 0; this.drones = []; this.clearT = 0;
+    this.mode = 'play'; this.respawn(); this.nextWave();
+  }
+  respawn() {
+    const s = this.ship, r = Math.min(this.VW, this.VH) * .36, a = -Math.PI / 2, v = Math.sqrt(this.GM * (1 - this.damp()) / r) * .9;
+    Object.assign(s, { x: this.cx + Math.cos(a) * r, y: this.cy + Math.sin(a) * r, vx: v, vy: 0, a: 0, aim: 0, alive: true, inv: 2.5 });
+  }
+  damp() { return .35 * (this.up.damper || 0); }
+  nextWave() {
+    this.wave++; this.mass = Math.min(2.2, this.mass * (this.wave > 1 ? 1.06 : 1));
+    this.shieldUp = !!this.up.shield; this.drones = Array.from({ length: this.up.drone || 0 }, (_, i) => ({ a: i * Math.PI, t: rnd(0, .5) }));
+    const n = Math.min(3 + this.wave, 10), dir = Math.random() < .5 ? 1 : -1;
+    for (let i = 0; i < n; i++) this.spawnOrbit(0, this.wave >= 4 && i % 3 === 2 ? -dir : dir);
+    this.mode = 'play'; this.banner('Wave ' + this.wave); sfx.wave(); hud(this);
+  }
+  banner(text, sub) {
+    if (this.bannerT) this.bannerT.destroy();
+    const t = this.bannerT = this.add.text(this.cx, this.cy - 150, text, { fontFamily: "'Exo 2', sans-serif", fontSize: '54px', fontStyle: '800', color: '#ffffff', align: 'center' }).setOrigin(.5).setDepth(20).setStroke('#05040c', 8).setScale(.6);
+    if (sub) t.setText(text + '\n' + sub).setFontSize(40);
+    this.tweens.add({ targets: t, scale: 1, duration: 280, ease: 'Back.easeOut' }); this.tweens.add({ targets: t, alpha: 0, delay: 1300, duration: 400, onComplete: () => t.destroy() });
+  }
+  wrap(o, pad) { const W = this.VW, H = this.VH; if (o.x < -pad) o.x += W + pad * 2; else if (o.x > W + pad) o.x -= W + pad * 2; if (o.y < -pad) o.y += H + pad * 2; else if (o.y > H + pad) o.y -= H + pad * 2; }
+  update(time, delta) {
+    if (this.paused) return;
+    const dt = Math.min(delta, 40) / 1000, t = time / 1000, hr = this.holeR;
+    if (this.mode === 'play') this.updShip(dt);
+    // rocks orbit; anything that reaches the horizon is gone, and the hole grows a little
+    for (const r of this.rocks) {
+      const [ax, ay, d] = this.grav(r); r.vx += ax * dt; r.vy += ay * dt; r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt; this.wrap(r, r.r);
+      if (d < hr + r.r * .3) { r.dead = true; this.mass = Math.min(2.4, this.mass + .012 * (3 - r.size)); this.flash(r.x, r.y, 0xa77bff, 10); if (this.mode === 'play') sfx.swallow(); }
+    }
+    this.rocks = this.rocks.filter(r => !r.dead);
+    // shots bend in the well
+    for (const s of this.shots) { const [ax, ay, d] = this.grav(s); s.vx += ax * dt; s.vy += ay * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; this.wrap(s, 4); s.trail.push(s.x, s.y); if (s.trail.length > 16) s.trail.splice(0, 2); if (d < hr) s.life = 0; }
+    // ore drifts and spirals in
+    for (const o of this.ores) { const [ax, ay, d] = this.grav(o); o.vx += ax * dt; o.vy += ay * dt; o.vx *= Math.pow(.93, dt); o.vy *= Math.pow(.93, dt); o.x += o.vx * dt; o.y += o.vy * dt; o.rot += dt * 3; this.wrap(o, 6); if (d < hr) o.gone = true; }
+    // dust and debris spiral inward
+    for (const p of this.dust) { const [ax, ay, d] = this.grav(p); p.vx += ax * dt; p.vy += ay * dt; p.vx *= Math.pow(.97, dt); p.vy *= Math.pow(.97, dt); p.x += p.vx * dt; p.y += p.vy * dt; if (d < hr || p.x < -50 || p.y < -50 || p.x > this.VW + 50 || p.y > this.VH + 50) Object.assign(p, this.newDust(false)); }
+    for (const p of this.parts) { if (p.grav) { const [ax, ay, d] = this.grav(p); p.vx += ax * dt; p.vy += ay * dt; p.vx *= Math.pow(.6, dt); p.vy *= Math.pow(.6, dt); if (d < hr) p.life = 0; } else { p.vx *= Math.pow(.2, dt); p.vy *= Math.pow(.2, dt); } p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    if (this.mode === 'play') this.updHits(dt);
+    this.ores = this.ores.filter(o => !o.gone);
+    this.shots = this.shots.filter(s => s.life > 0);
+    if (hum) hum.gain.value = .04 + (this.mass - 1) * .04;
+    this.draw(t);
+  }
+  updShip(dt) {
+    const s = this.ship, k = this.keys, up = this.up;
+    if (!s.alive) { s.respawnT -= dt; if (s.respawnT <= 0 && this.lives > 0) this.respawn(); return; }
+    const acc = 560 * (1 + .25 * (up.thrust || 0)), maxV = 470 * (1 + .1 * (up.thrust || 0));
+    let ax = 0, ay = 0, firing = false;
+    if (k.l.isDown || k.a.isDown) s.a -= 4 * dt; if (k.r.isDown || k.d.isDown) s.a += 4 * dt;
+    if (k.u.isDown || k.w.isDown) { ax = Math.cos(s.a); ay = Math.sin(s.a); }
+    if (IN.mx || IN.my) { ax = IN.mx; ay = IN.my; s.a = Math.atan2(ay, ax); }
+    s.aim = s.a;
+    if (IN.fire) { s.aim = Math.atan2(IN.ay, IN.ax); firing = true; }
+    if (IN.mouseFire && IN.mouse) { s.aim = Math.atan2(IN.mouse[1] * this.VH / innerHeight - s.y, IN.mouse[0] * this.VW / innerWidth - s.x); firing = true; }
+    if (k.sp.isDown) { firing = true; if (!IN.fire && !IN.mouseFire) s.aim = s.a; }
+    const [gx, gy, d] = this.grav(s, 1 - this.damp());
+    s.vx += (ax * acc + gx) * dt; s.vy += (ay * acc + gy) * dt; s.thrust = Math.hypot(ax, ay);
+    s.vx *= Math.pow(.86, dt); s.vy *= Math.pow(.86, dt);
+    const sp = Math.hypot(s.vx, s.vy), lim = maxV * (d < 200 ? 1.5 : 1); if (sp > lim) { s.vx *= lim / sp; s.vy *= lim / sp; }
+    s.x += s.vx * dt; s.y += s.vy * dt; this.wrap(s, SHIP_R);
+    if (s.thrust > .1 && Math.random() < dt * 30) this.parts.push({ x: s.x - Math.cos(s.a) * 14, y: s.y - Math.sin(s.a) * 14, vx: -Math.cos(s.a) * 160 + rnd(-30, 30), vy: -Math.sin(s.a) * 160 + rnd(-30, 30), r: rnd(2, 4), col: 0x38f2d0, life: .3, max: .3, glow: 1 });
+    if (s.inv > 0) s.inv -= dt;
+    if (d < this.holeR + 4) { this.die(true); return; }
+    // firing
+    this.fireT -= dt;
+    if (firing && this.fireT <= 0) {
+      this.fireT = .2 * Math.pow(.75, up.rapid || 0);
+      const n = 1 + (up.split || 0);
+      for (let i = 0; i < n; i++) { const a = s.aim + (i - (n - 1) / 2) * .16; this.shot(s.x + Math.cos(a) * 16, s.y + Math.sin(a) * 16, a, s.vx * .3, s.vy * .3); }
+      sfx.fire();
+    }
+    // wing drones
+    for (const dr of this.drones) {
+      dr.a += dt * 2.4; dr.x = s.x + Math.cos(dr.a) * 38; dr.y = s.y + Math.sin(dr.a) * 38; dr.t -= dt;
+      if (dr.t <= 0) { let n = null, nd = 340; for (const r of this.rocks) { const dd = Math.hypot(r.x - dr.x, r.y - dr.y); if (dd < nd) { nd = dd; n = r; } } if (n) { dr.t = .65; this.shot(dr.x, dr.y, Math.atan2(n.y - dr.y, n.x - dr.x), 0, 0, true); } else dr.t = .2; }
+    }
+  }
+  shot(x, y, a, vx, vy, small) { this.shots.push({ x, y, vx: Math.cos(a) * SHOT_V + vx, vy: Math.sin(a) * SHOT_V + vy, life: SHOT_LIFE, pierce: this.up.pierce || 0, small, trail: [], hitSet: new Set() }); }
+  updHits(dt) {
+    const s = this.ship;
+    for (const b of this.shots) {
+      if (b.life <= 0) continue;
+      for (const r of this.rocks) { if (r.dead || b.hitSet.has(r)) continue; if ((b.x - r.x) ** 2 + (b.y - r.y) ** 2 < (r.r + 3) ** 2) { b.hitSet.add(r); this.breakRock(r, b.vx, b.vy); if (b.pierce-- <= 0) { b.life = 0; break; } } }
+    }
+    this.rocks = this.rocks.filter(r => !r.dead);
+    // ore pickup, with magnet pull
+    const pr = 26 + 45 * (this.up.magnet || 0);
+    if (s.alive) for (const o of this.ores) { const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy); const sweep = !this.rocks.length; if ((d < pr * 2.2 && (this.up.magnet || 0) > 0) || sweep) { const k = sweep ? 2200 : 900; o.vx += dx / d * k * dt; o.vy += dy / d * k * dt; } if (d < Math.max(24, pr * .6)) { o.gone = true; this.bank += o.v; sfx.ore(); hud(this); } }
+    if (s.alive && s.inv <= 0) for (const r of this.rocks) if ((s.x - r.x) ** 2 + (s.y - r.y) ** 2 < (r.r * .85 + SHIP_R) ** 2) { if (this.shieldUp) { this.shieldUp = false; s.inv = 1.2; sfx.shield(); this.breakRock(r, r.x - s.x, r.y - s.y); hud(this); } else this.die(false, r); break; }
+    // wave cleared: a moment to scoop up ore, then the shop
+    if (!this.rocks.length) {
+      if (this.clearT === 0) this.banner('Wave clear', 'ore incoming');
+      this.clearT += dt; if (this.clearT > 3.2) { this.clearT = 0; this.mode = 'shop'; this.score += 100 * this.wave; openShop(this); }
+    }
+  }
+  breakRock(r, vx, vy) {
+    r.dead = true; this.score += ROCK[r.size].score; sfx.crack(r.size);
+    const n = Math.hypot(vx, vy) || 1, ux = vx / n, uy = vy / n;
+    for (let i = 0; i < 10 + (2 - r.size) * 6; i++) { const a = rnd(0, TAU), sp = rnd(60, 260); this.parts.push({ x: r.x, y: r.y, vx: r.vx * .6 + Math.cos(a) * sp, vy: r.vy * .6 + Math.sin(a) * sp, r: rnd(1.5, 3.5), col: pick([0x8a7f9a, 0xb4a8c8, 0x38f2d0]), life: rnd(1.5, 3.5), max: 3.5, grav: 1 }); }
+    this.flash(r.x, r.y, 0xffffff, 6);
+    for (let i = 0; i < ROCK[r.size].ore; i++) { const a = rnd(0, TAU), sp = rnd(30, 90); this.ores.push({ x: r.x, y: r.y, vx: r.vx * .95 + Math.cos(a) * sp * .5, vy: r.vy * .95 + Math.sin(a) * sp * .5, v: 1, rot: rnd(0, TAU) }); }
+    if (r.size < 2) { const px = -uy, py = ux; for (const sgn of [-1, 1]) { const kick = rnd(50, 95); this.addRock(r.size + 1, r.x + px * sgn * r.r * .4, r.y + py * sgn * r.r * .4, r.vx + px * sgn * kick + ux * 25, r.vy + py * sgn * kick + uy * 25); } }
+    hud(this);
+  }
+  flash(x, y, col, n) { this.parts.push({ ring: 1, x, y, r: 4, vx: 0, vy: 0, life: .25, max: .25, col }); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), sp = rnd(120, 300); this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(1.5, 3), col, life: .35, max: .35, glow: 1 }); } }
+  die(fell, rock) {
+    const s = this.ship; s.alive = false; s.respawnT = 1.8; this.lives--; sfx.boom(); this.cameras.main.shake(300, .012);
+    this.flash(s.x, s.y, fell ? 0xa77bff : 0xff9a4a, 26); if (fell) this.banner('Lost to the horizon');
+    hud(this);
+    if (this.lives <= 0) { this.mode = 'over'; setTimeout(() => gameOver(this), 1400); }
+  }
+  /* ---------- drawing ---------- */
+  draw(t) {
+    const g = this.g, gl = this.glow, dk = this.disk, h = this.hole, hr = this.holeR; g.clear(); gl.clear(); dk.clear(); h.clear();
+    // accretion disk: dust streaks plus a hot swirling ring
+    for (const p of this.dust) { dk.lineStyle(1.6, p.c, .5); dk.lineBetween(p.x, p.y, p.x - p.vx * .03, p.y - p.vy * .03); }
+    for (let i = 0; i < 70; i++) { const a = i / 70 * TAU + t * (1.6 + (i % 3) * .3), rr = hr * (1.5 + (i % 5) * .18 + Math.sin(i * 7.1) * .1); dk.fillStyle(i % 2 ? 0xff9a4a : 0xffd27a, .5); dk.fillEllipse(this.cx + Math.cos(a) * rr, this.cy + Math.sin(a) * rr * .42, 7, 3); }
+    for (let i = 5; i > 0; i--) { dk.fillStyle(0x7a4dff, .05); dk.fillCircle(this.cx, this.cy, hr * (1.2 + i * .35)); }
+    h.fillStyle(0x000000, 1); h.fillCircle(this.cx, this.cy, hr); h.lineStyle(2.5, 0xffe1a8, .9); h.strokeCircle(this.cx, this.cy, hr * 1.16); h.lineStyle(1.2, 0xffffff, .4); h.strokeCircle(this.cx, this.cy, hr * 1.3);
+    // rocks: dark crystal with glowing seams
+    for (const r of this.rocks) {
+      const n = r.pts.length, pts = []; for (let i = 0; i < n; i++) { const a = r.rot + i / n * TAU; pts.push({ x: r.x + Math.cos(a) * r.r * r.pts[i], y: r.y + Math.sin(a) * r.r * r.pts[i] }); }
+      g.fillStyle(0x2a2440, 1); g.fillPoints(pts, true); g.lineStyle(2, 0x6f64a0, 1); g.strokePoints(pts, true);
+      g.fillStyle(0x3d3560, 1); g.fillPoints(pts.map(p => ({ x: r.x + (p.x - r.x) * .55 - r.r * .12, y: r.y + (p.y - r.y) * .55 - r.r * .12 })), true);
+      gl.lineStyle(2, 0x38f2d0, .55); const a0 = r.rot + r.vein; gl.lineBetween(r.x + Math.cos(a0) * r.r * .6, r.y + Math.sin(a0) * r.r * .6, r.x - Math.cos(a0 + .5) * r.r * .4, r.y - Math.sin(a0 + .5) * r.r * .4);
+      gl.fillStyle(0xffc94a, .8); gl.fillCircle(r.x + Math.cos(a0 + 2) * r.r * .35, r.y + Math.sin(a0 + 2) * r.r * .35, Math.max(2, r.r * .1));
+    }
+    for (const o of this.ores) { const s = 6; gl.fillStyle(0xffc94a, .25); gl.fillCircle(o.x, o.y, 12); g.fillStyle(0xffc94a, 1); g.fillPoints([{ x: o.x + Math.cos(o.rot) * s, y: o.y + Math.sin(o.rot) * s }, { x: o.x + Math.cos(o.rot + 1.57) * s * .6, y: o.y + Math.sin(o.rot + 1.57) * s * .6 }, { x: o.x - Math.cos(o.rot) * s, y: o.y - Math.sin(o.rot) * s }, { x: o.x - Math.cos(o.rot + 1.57) * s * .6, y: o.y - Math.sin(o.rot + 1.57) * s * .6 }], true); }
+    for (const p of this.parts) { const k = Math.max(0, p.life / p.max); if (p.ring) { p.r += 260 * (1 / 60); gl.lineStyle(3 * k, p.col, k); gl.strokeCircle(p.x, p.y, p.r); continue; } (p.glow ? gl : g).fillStyle(p.col, p.glow ? k : Math.min(1, k * 1.5)); (p.glow ? gl : g).fillCircle(p.x, p.y, p.r); }
+    for (const b of this.shots) { const tr = b.trail; for (let i = 2; i < tr.length; i += 2) { if (Math.abs(tr[i] - tr[i - 2]) > 60 || Math.abs(tr[i + 1] - tr[i - 1]) > 60) continue; gl.lineStyle(b.small ? 2 : 3, 0xffe08a, i / tr.length * .7); gl.lineBetween(tr[i - 2], tr[i - 1], tr[i], tr[i + 1]); } gl.fillStyle(0xfff4c9, 1); gl.fillCircle(b.x, b.y, b.small ? 2.5 : 3.5); }
+    const s = this.ship;
+    if (this.mode !== 'title' && s.alive && !(s.inv > 0 && Math.floor(t * 12) % 2)) {
+      const c = Math.cos(s.a), sn = Math.sin(s.a), P = (fx, fy) => ({ x: s.x + c * fx - sn * fy, y: s.y + sn * fx + c * fy });
+      if (s.thrust > .1) { gl.fillStyle(0x38f2d0, .6); gl.fillPoints([P(-10, -5), P(-22 - Math.random() * 8, 0), P(-10, 5)], true); }
+      g.fillStyle(0xdfe6ff, 1); g.fillPoints([P(18, 0), P(-10, -12), P(-5, 0), P(-10, 12)], true);
+      g.fillStyle(0xffc94a, 1); g.fillPoints([P(6, -4.5), P(-6, -9), P(-6, -5), P(4, -2)], true); g.fillPoints([P(6, 4.5), P(-6, 9), P(-6, 5), P(4, 2)], true);
+      g.fillStyle(0x0b1a2a, 1); g.fillCircle(P(4, 0).x, P(4, 0).y, 3.5);
+      g.lineStyle(2, 0xffc94a, .9); const m = P(10, 0); g.lineBetween(m.x, m.y, m.x + Math.cos(s.aim) * 10, m.y + Math.sin(s.aim) * 10);
+      if (this.shieldUp) { gl.lineStyle(2, 0x38f2d0, .5 + Math.sin(t * 6) * .2); gl.strokeCircle(s.x, s.y, 24); }
+      for (const dr of this.drones) if (dr.x !== undefined) { g.fillStyle(0xa77bff, 1); g.fillCircle(dr.x, dr.y, 5); gl.fillStyle(0xa77bff, .4); gl.fillCircle(dr.x, dr.y, 9); }
+    }
+  }
+}
+
+/* ---------- UI ---------- */
+function hud(s) {
+  $('score').textContent = s.score; $('wave').textContent = 'Wave ' + s.wave; $('ore').textContent = '◆ ' + s.bank;
+  $('shieldI').textContent = s.shieldUp ? '⛨ shield' : '';
+  const l = $('lives'), n = Math.max(0, s.lives); if (l.children.length !== n) l.innerHTML = '<span></span>'.repeat(n);
+}
+function cost(k, s) { if (k === 'repair') return 8; return UPGRADES[k].cost[s.up[k] || 0]; }
+function openShop(s) {
+  document.body.classList.remove('playing');
+  const pool = Object.keys(UPGRADES).filter(k => (s.up[k] || 0) < UPGRADES[k].max);
+  const offers = []; while (offers.length < 3 && pool.length) offers.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  if (s.lives < 5) offers.push('repair');
+  s.offers = offers.map(k => ({ k, bought: false }));
+  $('shopTitle').textContent = 'Wave ' + s.wave + ' clear'; $('launch').textContent = 'Launch wave ' + (s.wave + 1);
+  renderShop(s); $('shop').classList.add('show');
+}
+function renderShop(s) {
+  $('bank').textContent = '◆ ' + s.bank + ' ore';
+  $('offers').innerHTML = s.offers.map((o, i) => {
+    const u = o.k === 'repair' ? { name: 'Hull Repair', desc: 'Gain one more ship.' } : UPGRADES[o.k];
+    const lvl = o.k === 'repair' ? '' : ` ${(s.up[o.k] || 0) + (o.bought ? 0 : 1)}/${u.max}`;
+    const c = o.bought ? 0 : cost(o.k, s), can = !o.bought && s.bank >= c;
+    return `<button type="button" class="offer ${o.bought ? 'bought' : can ? '' : 'cant'}" data-i="${i}"><b>${u.name}${lvl}</b><span>${u.desc}</span><em>${o.bought ? 'Fitted ✓' : '◆ ' + c}</em></button>`;
+  }).join('');
+  const owned = Object.entries(s.up).filter(([, v]) => v).map(([k, v]) => UPGRADES[k].name + (UPGRADES[k].max > 1 ? ' ' + v : ''));
+  $('owned').textContent = owned.length ? 'Fitted: ' + owned.join(' · ') : 'Every run builds differently. Pick what suits you.';
+}
+$('offers').addEventListener('click', e => {
+  const b = e.target.closest('.offer'); if (!b) return; const s = scene, o = s.offers[+b.dataset.i]; if (o.bought) return;
+  const c = cost(o.k, s); if (s.bank < c) return;
+  s.bank -= c; o.bought = true; sfx.buy();
+  if (o.k === 'repair') s.lives++; else s.up[o.k] = (s.up[o.k] || 0) + 1;
+  renderShop(s); hud(s);
+});
+$('launch').onclick = () => { audioOn(); $('shop').classList.remove('show'); document.body.classList.add('playing'); scene.nextWave(); };
+function startGame() { audioOn(); ['title', 'over', 'pause', 'shop'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
+function gameOver(s) {
+  document.body.classList.remove('playing');
+  const nb = s.score > best.score; if (nb) { best = { score: s.score, wave: s.wave }; store.set('best', best); }
+  $('oScore').textContent = s.score; $('oInfo').textContent = 'Reached wave ' + s.wave + (nb ? ' · new best!' : ' · best ' + best.score);
+  const owned = Object.entries(s.up).filter(([, v]) => v).map(([k, v]) => UPGRADES[k].name + (UPGRADES[k].max > 1 ? ' ' + v : ''));
+  $('oBuild').textContent = owned.length ? 'This run: ' + owned.join(' · ') : '';
+  $('over').classList.add('show');
+}
+function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
+$('play').onclick = startGame; $('again').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best.score) $('bestT').textContent = 'Best: ' + best.score + ' (wave ' + best.wave + ')';
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#05040c', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Well] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) scene.layout(); }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? document.fonts.load("800 40px 'Exo 2'") : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
