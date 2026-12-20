@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Starlit: Dead Air</title>
+<title>K-Pop vs. Demons</title>
 <meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills, then face a giant boss on a concert stage. Works with on-screen touch controls on phones and tablets or with a keyboard. Similar to classic arcade brawlers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -459,7 +459,7 @@ function buildCity(sc,withArena){
     x+=w+rnd(4,20);wi++}
   // billboard
   const bbx=1230;mid.fillStyle(0x12082a,1);mid.fillRect(bbx,90,300,120);glow.lineStyle(4,0xff3fa4,1);glow.strokeRect(bbx,90,300,120);
-  sc.add.text(bbx+150,128,'STARLIT',{fontFamily:'Bungee, sans-serif',fontSize:'40px',color:'#ff7ad9',resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78).setShadow(0,0,'#ff3fa4',16,false,true);
+  sc.add.text(bbx+150,128,'K-POP',{fontFamily:'Bungee, sans-serif',fontSize:'40px',color:'#ff7ad9',resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78).setShadow(0,0,'#ff3fa4',16,false,true);
   sc.add.text(bbx+150,178,'LIVE TONIGHT',{fontFamily:'Chakra Petch, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#bffaff',resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78).setShadow(0,0,'#3ef0ff',10,false,true);
   // street
   const st=sc.add.graphics().setDepth(-60);
@@ -487,10 +487,10 @@ class Title extends Phaser.Scene{
   create(){buildCity(this,false);document.body.classList.remove('ingame');
     const cam=this.cameras.main;this.tweens.add({targets:cam,scrollX:{from:0,to:900},duration:26000,yoyo:true,repeat:-1,ease:'Sine.inOut'});
     const shade=this.add.graphics().setScrollFactor(0).setDepth(50);shade.fillStyle(0x0a0517,.45);shade.fillRect(0,0,W,H);
-    const t=this.add.text(W/2,170,'STARLIT',{fontFamily:'Bungee, sans-serif',fontSize:'118px',color:'#ffe3f4',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
+    const t=this.add.text(W/2,170,'K-POP',{fontFamily:'Bungee, sans-serif',fontSize:'118px',color:'#ffe3f4',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
     t.setShadow(0,0,'#ff3fa4',26,false,true);t.setStroke('#ff3fa4',4);
     this.tweens.add({targets:t,alpha:{from:1,to:.86},duration:BEAT*500,yoyo:true,repeat:-1});
-    this.add.text(W/2,262,'DEAD AIR',{fontFamily:'Bungee, sans-serif',fontSize:'42px',color:'#3ef0ff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60).setShadow(0,0,'#3ef0ff',18,false,true);
+    this.add.text(W/2,262,'VS. DEMONS',{fontFamily:'Bungee, sans-serif',fontSize:'42px',color:'#3ef0ff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60).setShadow(0,0,'#3ef0ff',18,false,true);
     this.add.text(W/2,318,'Three idols. One night. Bring the noise back to the city.',{fontFamily:'Chakra Petch, sans-serif',fontSize:'22px',color:'#e9dcff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
     const go=this.add.text(W/2,410,isTouch?'TAP TO START':'PRESS ENTER OR CLICK TO START',{fontFamily:'Bungee, sans-serif',fontSize:'30px',color:'#ffc83d',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60).setShadow(0,0,'#ff9b1a',12,false,true);
     this.tweens.add({targets:go,alpha:.25,duration:520,yoyo:true,repeat:-1});
