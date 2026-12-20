@@ -4,6 +4,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "games",
   "compatibility_date": "2026-12-01",
+  // Served at games.denw.dev (a Workers custom domain) and still at games.<subdomain>.workers.dev.
+  "workers_dev": true,
+  "routes": [{ "pattern": "games.denw.dev", "custom_domain": true }],
   "assets": {
     "directory": ".",
     "html_handling": "auto-trailing-slash",
