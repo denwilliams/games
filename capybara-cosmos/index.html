@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Capybara Cosmos</title>
+<meta name="description" content="A calm, silly space game: a capybara floats through space in a bathtub, blowing bubbles at drifting space junk that breaks into smaller pieces. Collect rubber ducks for bath-time power-ups. Twin-stick touch controls on phones and tablets, or a keyboard.">
+<meta name="theme-color" content="#3b3360">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff8f0;--peach:#ffc9a8;--mint:#a8f0d8;--duck:#ffd84a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#3b3360;color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--peach)}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+.stick{position:fixed;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:radial-gradient(circle,rgba(255,255,255,.1),rgba(255,255,255,.02));pointer-events:none;display:none;z-index:4}
+.stick.on{display:block}
+.stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 60%,rgba(0,0,0,.15));box-shadow:0 0 14px var(--c)}
+#ls{--c:var(--mint)}#rs{--c:var(--peach)}
+.zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;font-weight:800;font-size:15px;color:rgba(255,255,255,.4);pointer-events:none;text-align:center;width:50%}
+#zl{left:0}#zr{right:0}
+body:not(.playing) .zhint{display:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:800}
+#score{font-size:32px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#wave{font-size:15px;opacity:.8}
+#lives{display:flex;gap:6px;margin-top:6px;font-size:22px;line-height:1}
+#power{font-size:15px;color:var(--duck);margin-top:4px;min-height:20px}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(40,30,70,.45);color:#fff;font:800 18px system-ui,sans-serif;padding:0}
+body:not(.playing) #hud{display:none}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(40,30,70,.55);padding:20px}
+.veil.show{display:grid}
+.card{text-align:center;max-width:540px;background:rgba(255,248,240,.96);color:#4a3a5c;border-radius:34px;padding:26px 26px 22px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.card h1{margin:0;font-size:clamp(44px,10vmin,84px);line-height:.92;font-weight:800;color:#b5764a;text-shadow:0 4px 0 #f3d2b4}
+.card h2{margin:0 0 4px;font-size:clamp(32px,6vmin,48px);font-weight:800;color:#b5764a}
+.card p{margin:10px 0;font-size:clamp(16px,2.5vmin,19px);line-height:1.4}
+.card .big{font-size:clamp(40px,8vmin,60px);font-weight:800;color:#4a3a5c;margin:0}
+.card button{margin-top:16px;min-width:230px;min-height:62px;border:0;border-radius:31px;background:#8fd9c0;color:#20473b;font:800 26px 'Baloo 2',system-ui,sans-serif;box-shadow:0 6px 0 #5aa58c}
+.card button:active{transform:translateY(4px);box-shadow:0 2px 0 #5aa58c}
+.card .ctl{font-size:15px;color:#7a6c8c}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Running a warm bath…</div></div>
+<div id="touch"></div>
+<div class="stick" id="ls"><i></i></div><div class="stick" id="rs"><i></i></div>
+<div class="zhint" id="zl">float</div><div class="zhint" id="zr">aim + bubbles</div>
+<div id="hud">
+  <div><div id="score">0</div><div id="wave">Wave 1</div><div id="lives"></div><div id="power"></div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div class="veil show" id="title"><div class="card">
+  <h1>Capybara<br>Cosmos</h1>
+  <p>A capybara is having a relaxing bath in space. Unfortunately, space is full of junk. Pop it with bubbles, and grab rubber ducks for a little help.</p>
+  <p class="ctl" id="ctlText"></p>
+  <button id="play" type="button">Hop in</button>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Bath break</h2><button id="resume" type="button">Back to the bath</button></div></div>
+<div class="veil" id="over"><div class="card"><h2>Bath time's over</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Another bath</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const TAU = Math.PI * 2;
+const store = { get(k, d) { try { const v = localStorage.getItem('capyCosmos-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('capyCosmos-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', 0), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+/* ---------- tuning: calm on purpose ---------- */
+const SIZES = [{ r: 54, score: 20, speed: [25, 50] }, { r: 32, score: 50, speed: [45, 85] }, { r: 18, score: 100, speed: [70, 125] }];
+const JUNK = ['box', 'can', 'sat', 'boot', 'toaster'];
+const JCOL = [[0xc9b8e8, 0x9a86c4], [0xa8e0f0, 0x76b2c8], [0xf4c7a8, 0xc99878], [0xb8e8c4, 0x86bb94], [0xf0d08a, 0xc4a35c]];
+const TUB_R = 28, ACCEL = 620, MAXV = 300, DRAG = .5, SHOT_V = 470, SHOT_LIFE = 1.1, FIRE_GAP = .2, EXTRA_LIFE = 10000;
+const POWERS = { shield: 'Duck Guard', spread: 'Triple Bubbles', foam: 'Foam Burst' };
+
+/* ---------- sound: soft bloops and a slow, relaxed loop ---------- */
+let ac = null, master = null, noiseBuf = null, musicT = null, mNext = 0, mStep = 0;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .55; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    mNext = ac.currentTime + .2; musicT = setInterval(music, 60); } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol, att = .004) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(master); env(g, t, att, vol, dur); o.start(t); o.stop(t + att + dur + .05); }
+function soft(t, dur, vol, f0, f1) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(master); env(g, t, .01, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+const N = n => 440 * Math.pow(2, (n - 69) / 12);
+// lo-fi loop: warm pads and a lazy marimba line
+const CH = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 62]], MEL = [76, -1, 74, -1, 72, 69, -1, -1, 72, -1, 74, 76, -1, 79, -1, -1];
+function music() {
+  if (!ac) return;
+  while (mNext < ac.currentTime + .3) {
+    const t = mNext, bar = Math.floor(mStep / 16) % 4, st = mStep % 16;
+    if (!muted) {
+      if (st === 0) CH[bar].forEach(n => tone('triangle', N(n - 12), 0, t, 3.4, .022, .6));
+      if (st % 4 === 0) tone('sine', N(CH[bar][0] - 24), 0, t, .5, .08, .01);
+      if (st % 8 === 4) soft(t, .08, .05, 3000, 2500);
+      const m = MEL[(st + bar * 3) % 16]; if (m > 0 && (bar % 2 === 0 || st < 8)) { tone('sine', N(m), 0, t, .5, .05); tone('sine', N(m + 12), 0, t, .12, .012); }
+    }
+    mNext += .3; mStep++;
+  }
+}
+const sfx = {
+  bubble() { if (!ac) return; const t = ac.currentTime; tone('sine', 520 + Math.random() * 120, 1100, t, .09, .06); },
+  clonk(size) { if (!ac) return; const t = ac.currentTime, k = [1, 1.4, 2][size]; tone('triangle', 220 * k, 160 * k, t, .25, .16); tone('sine', 660 * k, 0, t, .3, .05); soft(t, .2, .2, 1800, 600); },
+  pop() { if (!ac) return; const t = ac.currentTime; tone('sine', 700, 1500, t, .06, .12); soft(t, .1, .2, 4000, 1500); },
+  splash() { if (!ac) return; const t = ac.currentTime; soft(t, .8, .45, 1600, 200); tone('sine', 300, 120, t, .5, .15); },
+  squeak() { if (!ac) return; const t = ac.currentTime; tone('square', 900, 1500, t, .09, .05); tone('square', 1500, 1000, t + .09, .1, .05); },
+  foam() { if (!ac) return; const t = ac.currentTime; soft(t, .6, .4, 5000, 800); [0, 4, 7, 12].forEach((s, i) => tone('sine', N(72 + s), 0, t + i * .05, .3, .06)); },
+  wave() { if (!ac) return; const t = ac.currentTime; [0, 4, 7].forEach((s, i) => tone('sine', N(72 + s), 0, t + i * .12, .5, .08)); },
+  life() { if (!ac) return; const t = ac.currentTime; [0, 7, 12].forEach((s, i) => tone('triangle', N(76 + s), 0, t + i * .1, .3, .07)); }
+};
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .55; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- twin-stick touch ---------- */
+const IN = { mx: 0, my: 0, ax: 0, ay: 0, fire: false, mouseFire: false };
+const STICK_R = 60, sticks = { l: null, r: null };
+function stickSet(side, e) {
+  const s = sticks[side]; if (!s) return; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy);
+  if (d > STICK_R * 1.3) { const k = (d - STICK_R * 1.3) / d; s.x += dx * k; s.y += dy * k; s.el.style.left = s.x + 'px'; s.el.style.top = s.y + 'px'; dx = e.clientX - s.x; dy = e.clientY - s.y; }
+  const m = Math.min(1, Math.hypot(dx, dy) / STICK_R), a = Math.atan2(dy, dx);
+  s.el.firstChild.style.transform = `translate(${Math.cos(a) * m * STICK_R}px,${Math.sin(a) * m * STICK_R}px)`;
+  const v = m < .15 ? 0 : m;
+  if (side === 'l') { IN.mx = Math.cos(a) * v; IN.my = Math.sin(a) * v; } else { if (v > 0) { IN.ax = Math.cos(a); IN.ay = Math.sin(a); } IN.fire = v > .3; }
+}
+const tz = $('touch');
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioOn();
+  if (e.pointerType === 'mouse') { IN.mouseFire = true; IN.mouse = [e.clientX, e.clientY]; return; }
+  const side = e.clientX < innerWidth / 2 ? 'l' : 'r'; if (sticks[side]) return;
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+  const el = $(side + 's'); sticks[side] = { id: e.pointerId, x: e.clientX, y: e.clientY, el }; el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.classList.add('on'); el.firstChild.style.transform = '';
+  stickSet(side, e);
+});
+tz.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { IN.mouse = [e.clientX, e.clientY]; return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) stickSet(s, e); });
+const tEnd = e => { if (e.pointerType === 'mouse') { IN.mouseFire = false; return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) { sticks[s].el.classList.remove('on'); sticks[s] = null; if (s === 'l') IN.mx = IN.my = 0; else IN.fire = false; } };
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, tEnd));
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+$('ctlText').textContent = isTouch ? 'Left thumb: drag to float about.  Right thumb: drag to aim and blow bubbles.' : 'Arrows or WASD: turn and paddle.  Space: bubbles.  Or hold the mouse button to blow bubbles at the pointer.';
+
+/* ---------- game ---------- */
+let scene = null;
+class Bath extends Phaser.Scene {
+  constructor() { super('bath'); }
+  create() {
+    this.bg = this.add.graphics().setDepth(0);
+    this.g = this.add.graphics().setDepth(5);
+    this.fx = this.add.graphics().setDepth(6);
+    this.tubG = this.add.graphics().setDepth(5).setScale(1.4);
+    this.mode = 'title'; this.junk = []; this.shots = []; this.parts = []; this.ducks = [];
+    this.tub = { x: 0, y: 0, vx: 0, vy: 0, a: 0, aim: 0, alive: true, inv: 0, bob: 0 };
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.keys = this.input.keyboard.addKeys({ l: K.LEFT, r: K.RIGHT, u: K.UP, a: K.A, d: K.D, w: K.W, sp: K.SPACE });
+    this.input.keyboard.on('keydown-P', () => togglePause()); this.input.keyboard.on('keydown-M', () => setMute(!muted));
+    this.input.keyboard.on('keydown-ENTER', () => { if (this.mode !== 'play') startGame(); });
+    this.layout(); this.scale.on('resize', () => this.layout());
+    for (let i = 0; i < 6; i++) this.spawn(i % 3, rnd(0, this.VW), rnd(0, this.VH));
+    scene = this; window.__capy = this; window.__IN = IN;
+  }
+  layout() {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height;
+    this.U = Math.min(w, h) / 720; this.VW = w / this.U; this.VH = h / this.U;
+    cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    const g = this.bg; g.clear();
+    g.fillGradientStyle(0x3b3360, 0x3b3360, 0x7a5a8c, 0x7a5a8c, 1); g.fillRect(0, 0, this.VW, this.VH);
+    // soft pastel planets and stars
+    const planet = (x, y, r, c, ring) => { g.fillStyle(c, .9); g.fillCircle(x, y, r); g.fillStyle(0xffffff, .18); g.fillCircle(x - r * .3, y - r * .3, r * .55); if (ring) { g.lineStyle(5, 0xffe3c4, .5); g.strokeEllipse(x, y, r * 3.2, r * .8); } };
+    planet(this.VW * .82, this.VH * .2, 46, 0xffb8a8, true); planet(this.VW * .12, this.VH * .78, 28, 0xa8e0d0, false); planet(this.VW * .35, this.VH * .12, 14, 0xffe08a, false);
+    for (let i = 0; i < 90; i++) { const x = rnd(0, this.VW), y = rnd(0, this.VH), r = rnd(.8, 2.4); g.fillStyle(pick([0xffffff, 0xffe8d0, 0xd8f0ff]), rnd(.3, .8)); g.fillCircle(x, y, r); if (r > 2.1) { g.fillStyle(0xffffff, .5); g.fillRect(x - 5, y - .5, 10, 1); g.fillRect(x - .5, y - 5, 1, 10); } }
+  }
+  start() {
+    this.junk = []; this.shots = []; this.parts = []; this.ducks = [];
+    this.score = 0; this.lives = 3; this.wave = 0; this.nextLife = EXTRA_LIFE; this.fireT = 0; this.waveT = 0; this.duckT = 12; this.spreadT = 0; this.shield = false;
+    Object.assign(this.tub, { x: this.VW / 2, y: this.VH / 2, vx: 0, vy: 0, alive: true, inv: 2 });
+    this.mode = 'play'; this.nextWave(); hud(this);
+  }
+  nextWave() {
+    this.wave++; const n = Math.min(3 + this.wave, 10), d = this.tub;
+    for (let i = 0; i < n; i++) {
+      let x, y, tries = 0; do { const edge = Math.random() < .5; x = edge ? (Math.random() < .5 ? 0 : this.VW) : rnd(0, this.VW); y = edge ? rnd(0, this.VH) : (Math.random() < .5 ? 0 : this.VH); tries++; } while (Math.hypot(x - d.x, y - d.y) < 260 && tries < 20);
+      this.spawn(0, x, y, 1 + Math.min(.5, (this.wave - 1) * .05));
+    }
+    this.banner('Wave ' + this.wave); sfx.wave(); hud(this);
+  }
+  spawn(size, x, y, speedK = 1, vx, vy) {
+    const a = rnd(0, TAU), sp = rnd(...SIZES[size].speed) * speedK;
+    this.junk.push({ size, r: SIZES[size].r, x, y, vx: vx ?? Math.cos(a) * sp, vy: vy ?? Math.sin(a) * sp, rot: rnd(0, TAU), vr: rnd(-.8, .8), type: pick(JUNK), col: pick(JCOL) });
+  }
+  banner(text, size = 60) {
+    if (this.bannerT) this.bannerT.destroy();
+    const t = this.bannerT = this.add.text(this.VW / 2, this.VH * .34, text, { fontFamily: "'Baloo 2', sans-serif", fontSize: size + 'px', fontStyle: '800', color: '#fff8f0' }).setOrigin(.5).setDepth(20).setStroke('#5a4878', 10).setScale(.5);
+    this.tweens.add({ targets: t, scale: 1, duration: 320, ease: 'Back.easeOut' }); this.tweens.add({ targets: t, alpha: 0, delay: 1200, duration: 500, onComplete: () => t.destroy() });
+  }
+  wrap(o, pad) { const W = this.VW, H = this.VH; if (o.x < -pad) o.x += W + pad * 2; else if (o.x > W + pad) o.x -= W + pad * 2; if (o.y < -pad) o.y += H + pad * 2; else if (o.y > H + pad) o.y -= H + pad * 2; }
+  update(time, delta) {
+    if (this.paused) return;
+    const dt = Math.min(delta, 50) / 1000, t = time / 1000;
+    if (this.mode === 'play') this.updPlay(dt);
+    for (const j of this.junk) { j.x += j.vx * dt; j.y += j.vy * dt; j.rot += j.vr * dt; this.wrap(j, j.r); }
+    for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(.3, dt); p.vy *= Math.pow(.3, dt); p.vy -= (p.rise || 0) * dt; p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    this.draw(t);
+  }
+  updPlay(dt) {
+    const d = this.tub, k = this.keys;
+    if (d.alive) {
+      let ax = 0, ay = 0, firing = false;
+      if (k.l.isDown || k.a.isDown) d.a -= 3.6 * dt; if (k.r.isDown || k.d.isDown) d.a += 3.6 * dt;
+      if (k.u.isDown || k.w.isDown) { ax = Math.cos(d.a); ay = Math.sin(d.a); }
+      if (IN.mx || IN.my) { ax = IN.mx; ay = IN.my; d.a = Math.atan2(ay, ax); }
+      d.aim = d.a;
+      if (IN.fire) { d.aim = Math.atan2(IN.ay, IN.ax); firing = true; }
+      if (IN.mouseFire && IN.mouse) { d.aim = Math.atan2(IN.mouse[1] * this.VH / innerHeight - d.y, IN.mouse[0] * this.VW / innerWidth - d.x); firing = true; }
+      if (k.sp.isDown) { firing = true; if (!IN.fire && !IN.mouseFire) d.aim = d.a; }
+      d.vx += ax * ACCEL * dt; d.vy += ay * ACCEL * dt; d.thrust = Math.hypot(ax, ay);
+      d.vx *= Math.pow(DRAG, dt); d.vy *= Math.pow(DRAG, dt);
+      const sp = Math.hypot(d.vx, d.vy); if (sp > MAXV) { d.vx *= MAXV / sp; d.vy *= MAXV / sp; }
+      d.x += d.vx * dt; d.y += d.vy * dt; this.wrap(d, TUB_R);
+      if (d.thrust > .1 && Math.random() < dt * 10) this.parts.push({ x: d.x - Math.cos(d.a) * 26, y: d.y - Math.sin(d.a) * 26 + 6, vx: -Math.cos(d.a) * 60 + rnd(-20, 20), vy: -Math.sin(d.a) * 60 + rnd(-20, 20), r: rnd(3, 7), bub: 1, life: 1, max: 1 });
+      this.fireT -= dt; this.spreadT = Math.max(0, this.spreadT - dt);
+      if (firing && this.fireT <= 0) {
+        this.fireT = FIRE_GAP; const n = this.spreadT > 0 ? 3 : 1;
+        for (let i = 0; i < n; i++) { const a = d.aim + (i - (n - 1) / 2) * .22; this.shots.push({ x: d.x + Math.cos(a) * 40, y: d.y - 12 + Math.sin(a) * 40, vx: Math.cos(a) * SHOT_V + d.vx * .3, vy: Math.sin(a) * SHOT_V + d.vy * .3, life: SHOT_LIFE, r: rnd(6, 8), ph: rnd(0, TAU) }); }
+        sfx.bubble();
+      }
+      if (d.inv > 0) d.inv -= dt;
+    } else { d.respawn -= dt; if (d.respawn <= 0 && this.lives > 0) Object.assign(d, { x: this.VW / 2, y: this.VH / 2, vx: 0, vy: 0, alive: true, inv: 2.5 }); }
+    for (const s of this.shots) { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; this.wrap(s, 8); }
+    for (const s of this.shots) {
+      if (s.life <= 0) continue;
+      for (const j of this.junk) { if (j.dead) continue; if ((s.x - j.x) ** 2 + (s.y - j.y) ** 2 < (j.r + s.r) ** 2) { s.life = 0; this.breakJunk(j, s.vx, s.vy); break; } }
+      if (s.life <= 0) this.popFx(s.x, s.y, 6);
+    }
+    this.shots = this.shots.filter(s => { if (s.life <= 0 && !s.popped) { s.popped = true; } return s.life > 0; });
+    this.junk = this.junk.filter(j => !j.dead);
+    // rubber ducks drift by now and then
+    this.duckT -= dt; if (this.duckT <= 0) { this.duckT = rnd(16, 26); this.addDuck(Math.random() < .5 ? -30 : this.VW + 30, rnd(80, this.VH - 80)); }
+    for (const u of this.ducks) { u.x += u.vx * dt; u.y += u.vy * dt + Math.sin(u.t * 2) * 12 * dt; u.t += dt; this.wrap(u, 30); if (d.alive && Math.hypot(u.x - d.x, u.y - d.y) < 44) { u.got = true; this.power(u.kind); } if (u.t > 18) u.got = true; }
+    this.ducks = this.ducks.filter(u => !u.got);
+    if (d.alive && d.inv <= 0) for (const j of this.junk) if ((d.x - j.x) ** 2 + (d.y - j.y) ** 2 < (j.r * .8 + TUB_R) ** 2) { this.bump(j); break; }
+    if (!this.junk.length) { this.waveT += dt; if (this.waveT > 1.6) { this.waveT = 0; this.nextWave(); } }
+    if (this.score >= this.nextLife) { this.nextLife += EXTRA_LIFE; this.lives++; sfx.life(); this.banner('Extra bath!'); hud(this); }
+    hudPower(this);
+  }
+  addDuck(x, y) { const k = pick(['shield', 'spread', 'foam']); this.ducks.push({ x, y, vx: x < 0 ? rnd(40, 70) : -rnd(40, 70), vy: 0, t: 0, kind: k }); }
+  power(kind) {
+    sfx.squeak(); const d = this.tub;
+    if (kind === 'shield') this.shield = true;
+    if (kind === 'spread') this.spreadT = 12;
+    if (kind === 'foam') { sfx.foam(); for (let i = 0; i < 40; i++) { const a = rnd(0, TAU), sp = rnd(120, 420); this.parts.push({ x: d.x, y: d.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(5, 12), bub: 1, life: 1.2, max: 1.2 }); } for (const j of this.junk) if (Math.hypot(j.x - d.x, j.y - d.y) < 200 + j.r) this.breakJunk(j, j.x - d.x, j.y - d.y); this.junk = this.junk.filter(j => !j.dead); }
+    this.banner(POWERS[kind] + '!', 44); hud(this);
+  }
+  popFx(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), sp = rnd(40, 140); this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(1.5, 3), dot: 1, life: .35, max: .35 }); } }
+  breakJunk(j, svx, svy) {
+    j.dead = true; this.score += SIZES[j.size].score;
+    const n = Math.hypot(svx, svy) || 1, ux = svx / n, uy = svy / n;
+    this.popFx(j.x, j.y, 8);
+    for (let i = 0; i < 5; i++) { const a = rnd(0, TAU), sp = rnd(40, 150); this.parts.push({ x: j.x, y: j.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(4, 9), bub: 1, life: rnd(.8, 1.4), max: 1.4, rise: 20 }); }
+    if (j.size < 2) {
+      sfx.clonk(j.size); const px = -uy, py = ux;
+      for (const s of [-1, 1]) { const sp = rnd(...SIZES[j.size + 1].speed); this.spawn(j.size + 1, j.x + px * s * j.r * .4, j.y + py * s * j.r * .4, 1, j.vx * .4 + px * s * sp, j.vy * .4 + py * s * sp); }
+      if (j.size === 0 && Math.random() < .12) this.addDuck(j.x, j.y);
+    } else sfx.pop();
+    hud(this);
+  }
+  bump(j) {
+    const d = this.tub;
+    if (this.shield) { this.shield = false; d.inv = 1.2; sfx.squeak(); this.breakJunk(j, j.x - d.x, j.y - d.y); this.banner('Saved by the duck!', 40); hud(this); return; }
+    d.alive = false; d.respawn = 1.8; this.lives--; sfx.splash(); this.cameras.main.shake(200, .006);
+    for (let i = 0; i < 30; i++) { const a = rnd(0, TAU), sp = rnd(60, 300); this.parts.push({ x: d.x, y: d.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(4, 12), bub: 1, life: rnd(.8, 1.6), max: 1.6 }); }
+    hud(this);
+    if (this.lives <= 0) { this.mode = 'over'; setTimeout(() => gameOver(this), 1500); }
+  }
+  /* ---------- drawing ---------- */
+  drawJunk(g, j) {
+    const c = Math.cos(j.rot), s = Math.sin(j.rot), r = j.r, P = (x, y) => ({ x: j.x + (c * x - s * y) * r, y: j.y + (s * x + c * y) * r });
+    const poly = (pts, col, a = 1) => { g.fillStyle(col, a); g.fillPoints(pts.map(([x, y]) => P(x, y)), true); };
+    const line = (x1, y1, x2, y2, col, w) => { const a = P(x1, y1), b = P(x2, y2); g.lineStyle(w, col, 1); g.lineBetween(a.x, a.y, b.x, b.y); };
+    const [main, dark] = j.col, edge = 0x4a3a5c;
+    if (j.type === 'box') { poly([[-.75, -.6], [.75, -.6], [.75, .65], [-.75, .65]], edge); poly([[-.68, -.53], [.68, -.53], [.68, .58], [-.68, .58]], main); poly([[-.68, -.53], [.68, -.53], [.68, -.2], [-.68, -.2]], dark); line(-.2, -.53, -.2, .58, edge, r * .06); line(.2, -.53, .2, .58, edge, r * .06); }
+    else if (j.type === 'can') { poly([[-.45, -.75], [.45, -.75], [.5, .75], [-.5, .75]], edge); poly([[-.38, -.68], [.38, -.68], [.42, .68], [-.42, .68]], main); poly([[-.4, -.2], [.4, -.2], [.41, .25], [-.41, .25]], 0xfff8f0); const m = P(0, .02); g.fillStyle(0xff8a8a, 1); g.fillCircle(m.x, m.y, r * .14); line(-.38, -.68, .38, -.68, 0xffffff, r * .07); }
+    else if (j.type === 'sat') { poly([[-1, -.28], [-.42, -.28], [-.42, .28], [-1, .28]], 0x6f8fd0); poly([[.42, -.28], [1, -.28], [1, .28], [.42, .28]], 0x6f8fd0); line(-1, 0, 1, 0, 0xd8e4ff, r * .05); poly([[-.38, -.42], [.38, -.42], [.38, .42], [-.38, .42]], edge); poly([[-.32, -.36], [.32, -.36], [.32, .36], [-.32, .36]], main); const m = P(0, -.55); g.lineStyle(r * .06, edge, 1); g.lineBetween(P(0, -.42).x, P(0, -.42).y, m.x, m.y); g.fillStyle(0xff8a8a, 1); g.fillCircle(m.x, m.y, r * .1); }
+    else if (j.type === 'boot') { poly([[-.35, -.8], [.25, -.8], [.25, .2], [.85, .3], [.85, .75], [-.4, .75]], edge); poly([[-.28, -.72], [.18, -.72], [.18, .27], [.78, .37], [.78, .68], [-.33, .68]], main); poly([[-.33, .45], [.78, .45], [.78, .68], [-.33, .68]], dark); }
+    else { poly([[-.8, -.45], [.8, -.45], [.8, .7], [-.8, .7]], edge); poly([[-.72, -.38], [.72, -.38], [.72, .62], [-.72, .62]], main); poly([[-.5, -.7], [-.1, -.7], [-.1, -.38], [-.5, -.38]], 0xf0c890); poly([[.1, -.7], [.5, -.7], [.5, -.38], [.1, -.38]], 0xf0c890); const k = P(.5, .2); g.fillStyle(edge, 1); g.fillCircle(k.x, k.y, r * .1); }
+    // a sleepy face makes even junk cute
+    const e1 = P(-.18, .02), e2 = P(.18, .02); g.lineStyle(Math.max(1.5, r * .05), edge, .9); g.lineBetween(e1.x - r * .07, e1.y, e1.x + r * .07, e1.y); g.lineBetween(e2.x - r * .07, e2.y, e2.x + r * .07, e2.y);
+  }
+  drawDuck(g, x, y, s, t) {
+    const b = Math.sin(t * 3) * 2; g.fillStyle(0xffffff, .25); g.fillCircle(x, y + b, 30 * s);
+    g.fillStyle(0xffd84a, 1); g.fillEllipse(x, y + 6 * s + b, 40 * s, 26 * s); g.fillCircle(x + 10 * s, y - 8 * s + b, 12 * s); g.fillTriangle(x - 20 * s, y + b, x - 30 * s, y - 8 * s + b, x - 16 * s, y + 8 * s + b);
+    g.fillStyle(0xff9a3a, 1); g.fillEllipse(x + 23 * s, y - 6 * s + b, 12 * s, 6 * s);
+    g.fillStyle(0x3a2a40, 1); g.fillCircle(x + 14 * s, y - 11 * s + b, 2.4 * s); g.fillStyle(0xf0b830, 1); g.fillEllipse(x - 2 * s, y + 4 * s + b, 18 * s, 10 * s);
+  }
+  drawTub(g, d, t) {
+    g.clear(); g.setPosition(d.x, d.y + Math.sin(t * 2) * 3);
+    const x = 0, y = 0, f = Math.cos(d.aim) < 0 ? -1 : 1;
+    // bubbles poking over the rim
+    for (let i = 0; i < 6; i++) { g.fillStyle(0xffffff, .9); g.fillCircle(x - 22 + i * 9, y - 6 - (i % 2) * 4, 6 + (i % 3)); }
+    // capybara
+    const hx = x + f * 6, hy = y - 22;
+    g.fillStyle(0xa8724a, 1); g.fillEllipse(hx - f * 4, hy + 8, 34, 22);
+    g.fillStyle(0xb8825a, 1); g.fillRoundedRect(hx - 15, hy - 14, 30, 26, 12); g.fillRoundedRect(hx + f * 4 - 9, hy - 8, 18 + 4, 22, 8);
+    g.fillStyle(0x8a5a38, 1); g.fillCircle(hx - 11, hy - 14, 4.5); g.fillCircle(hx + 9, hy - 14, 4.5);
+    g.fillStyle(0x3a2a20, 1); g.fillEllipse(hx + f * 13, hy + 2, 5, 3.5); g.lineStyle(2, 0x3a2a20, 1); g.lineBetween(hx - 7 + f * 3, hy - 4, hx - 2 + f * 3, hy - 4); g.lineBetween(hx + 3 + f * 3, hy - 4, hx + 8 + f * 3, hy - 4);
+    g.fillStyle(0xff9a3a, 1); g.fillCircle(hx - f * 2, hy - 19, 6); g.fillStyle(0x6cbf5a, 1); g.fillEllipse(hx - f * 2 + 3, hy - 25, 6, 3);
+    // the tub
+    g.fillStyle(0xd8d0e8, 1); g.fillEllipse(x - 18, y + 22, 7, 10); g.fillEllipse(x + 18, y + 22, 7, 10);
+    g.fillStyle(0xffffff, 1); g.fillRoundedRect(x - 32, y - 6, 64, 26, { tl: 4, tr: 4, bl: 14, br: 14 });
+    g.fillStyle(0xe6def2, 1); g.fillRoundedRect(x - 32, y + 8, 64, 12, { tl: 0, tr: 0, bl: 14, br: 14 });
+    g.fillStyle(0xc8bce0, 1); g.fillRoundedRect(x - 36, y - 9, 72, 7, 3);
+    g.fillStyle(0xb8b0c8, 1); g.fillRect(x + f * 26, y - 20, 3, 12); g.fillRect(x + f * 22, y - 20, 9, 3);
+    // aim marker: a little bubble wand
+    const wx = x + Math.cos(d.aim) * 34, wy = y - 10 + Math.sin(d.aim) * 34; g.lineStyle(2, 0xffc9a8, .9); g.strokeCircle(wx, wy, 4);
+  }
+  draw(t) {
+    const g = this.g, fx = this.fx; g.clear(); fx.clear();
+    for (const j of this.junk) this.drawJunk(g, j);
+    for (const u of this.ducks) this.drawDuck(g, u.x, u.y, 1, u.t);
+    for (const p of this.parts) { const k = p.life / p.max; if (p.bub) { fx.lineStyle(1.5, 0xffffff, .7 * k); fx.strokeCircle(p.x, p.y, p.r); fx.fillStyle(0xffffff, .15 * k); fx.fillCircle(p.x, p.y, p.r); } else { fx.fillStyle(0xffffff, k); fx.fillCircle(p.x, p.y, p.r); } }
+    for (const s of this.shots) { const w = 1 + Math.sin(t * 12 + s.ph) * .08; fx.fillStyle(0xbfe8ff, .25); fx.fillCircle(s.x, s.y, s.r * w); fx.lineStyle(2, 0xffffff, .9); fx.strokeEllipse(s.x, s.y, s.r * 2 * w, s.r * 2 / w); fx.fillStyle(0xffffff, .9); fx.fillCircle(s.x - s.r * .35, s.y - s.r * .35, s.r * .25); fx.fillStyle(0xffc9e8, .5); fx.fillCircle(s.x + s.r * .3, s.y + s.r * .25, s.r * .18); }
+    const d = this.tub;
+    const showTub = this.mode !== 'title' && d.alive && !(d.inv > 0 && Math.floor(t * 10) % 2);
+    this.tubG.setVisible(showTub);
+    if (showTub) {
+      this.drawTub(this.tubG, d, t);
+      if (this.shield) this.drawDuck(g, d.x + Math.cos(t * 2.2) * 62, d.y + Math.sin(t * 2.2) * 62, .7, t);
+    }
+  }
+}
+
+/* ---------- UI ---------- */
+function hud(s) { $('score').textContent = s.score; $('wave').textContent = 'Wave ' + s.wave; $('lives').textContent = '🛁'.repeat(Math.max(0, s.lives)); hudPower(s); }
+let lastPow = '';
+function hudPower(s) { const p = [s.shield ? '🦆 Duck Guard' : '', s.spreadT > 0 ? '🫧 Triple Bubbles ' + Math.ceil(s.spreadT) : ''].filter(Boolean).join('  '); if (p !== lastPow) { lastPow = p; $('power').textContent = p; } }
+function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
+function gameOver(s) {
+  document.body.classList.remove('playing');
+  const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
+  $('oScore').textContent = s.score; $('oInfo').textContent = (nb ? 'New best score!' : 'Best: ' + best) + ' · reached wave ' + s.wave;
+  $('over').classList.add('show');
+}
+function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
+$('play').onclick = startGame; $('again').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best) $('bestT').textContent = 'Best: ' + best;
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#3b3360', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Bath] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) scene.layout(); }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? document.fonts.load("800 40px 'Baloo 2'") : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
