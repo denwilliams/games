@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lily Leap</title>
+<meta name="description" content="An endless climbing game with a frog. Bounce from lily pad to lily pad, ride drifting logs, dodge diving turtles and swooping herons, and eat flies on the way up. Touch the left or right side to steer, or use the arrow keys.">
+<meta name="theme-color" content="#1f6b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#173c33;--leaf:#5cc96b;--gold:#ffd24a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1f6b5c;color:#fff;font-family:Fredoka,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:700}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+.side{position:fixed;top:0;bottom:0;width:50%;z-index:2;pointer-events:none;opacity:0;transition:opacity .12s}
+.side.on{opacity:1}
+#sl{left:0;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent 60%)}
+#sr{right:0;background:linear-gradient(270deg,rgba(255,255,255,.16),transparent 60%)}
+.zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;width:50%;text-align:center;font-weight:700;font-size:28px;color:rgba(255,255,255,.35);pointer-events:none}
+#zl{left:0}#zr{right:0}
+body:not(.playing) .zhint,body.desk .zhint{display:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#height{font-size:34px;line-height:1}
+#sub{font-size:16px;opacity:.9}
+#pow{font-size:15px;color:var(--gold);min-height:20px}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(10,40,34,.4);color:#fff;font:700 18px system-ui,sans-serif;padding:0}
+body:not(.playing) #hud{display:none}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(10,40,34,.45);padding:20px}
+.veil.show{display:grid}
+.card{text-align:center;max-width:480px;background:#fffdf3;color:var(--ink);border-radius:32px;padding:26px 24px 22px;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.card h1{margin:0;font-size:clamp(48px,11vmin,82px);line-height:.95;font-weight:700;color:#2f9e55;text-shadow:0 4px 0 #bfe8a8}
+.card h2{margin:0;font-size:clamp(32px,6vmin,46px);color:#2f9e55}
+.card p{margin:10px 0;font-size:clamp(16px,2.5vmin,19px);line-height:1.4}
+.card .big{font-size:clamp(42px,8vmin,62px);font-weight:700;margin:0}
+.card .ctl{font-size:15px;color:#5a7a70}
+.card button{margin-top:14px;min-width:220px;min-height:62px;border:0;border-radius:31px;background:#5cc96b;color:#0f3a1c;font:700 26px Fredoka,system-ui,sans-serif;box-shadow:0 6px 0 #2f9e55}
+.card button:active{transform:translateY(4px);box-shadow:0 2px 0 #2f9e55}
+button:focus-visible{outline:3px solid #173c33;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Warming up the pond…</div></div>
+<div id="touch"></div>
+<div class="side" id="sl"></div><div class="side" id="sr"></div>
+<div class="zhint" id="zl">◀</div><div class="zhint" id="zr">▶</div>
+<div id="hud">
+  <div><div id="height">0 m</div><div id="sub">🪰 0</div><div id="pow"></div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div class="veil show" id="title"><div class="card">
+  <h1>Lily<br>Leap</h1>
+  <p>Hop up and up from lily pad to lily pad. Ride the logs, watch out for diving turtles and hungry herons, and snap up flies on the way.</p>
+  <p class="ctl" id="ctlText"></p>
+  <button id="play" type="button">Hop!</button>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep hopping</button></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Splash!</h2><p class="big" id="oScore">0 m</p><p id="oInfo"></p><button id="again" type="button">Hop again</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+function mix(c1, c2, t) { t = clamp(t, 0, 1); const r = (c1 >> 16 & 255) + (((c2 >> 16 & 255) - (c1 >> 16 & 255)) * t), g = (c1 >> 8 & 255) + (((c2 >> 8 & 255) - (c1 >> 8 & 255)) * t), b = (c1 & 255) + (((c2 & 255) - (c1 & 255)) * t); return (r << 16) | (g << 8) | (b | 0); }
+const store = { get(k, d) { try { const v = localStorage.getItem('lilyLeap-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('lilyLeap-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', 0), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+/* ---------- tuning ---------- */
+const PW = 480;               // play column width (logical units); the frog wraps at its edges
+const GRAV = 1500, JUMP = 830, SUPER = 1250, MOVE = 380, ACC = 2600;
+const PX_PER_M = 20;
+
+/* ---------- sound ---------- */
+let ac = null, master = null, noiseBuf = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .55; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(master); env(g, t, .004, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, f0, f1) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(master); env(g, t, .005, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+const sfx = {
+  hop() { if (!ac) return; const t = ac.currentTime; tone('sine', 320, 640, t, .1, .12); },
+  boing() { if (!ac) return; const t = ac.currentTime; tone('triangle', 260, 900, t, .25, .14); tone('sine', 520, 1400, t + .05, .2, .06); },
+  fly() { if (!ac) return; const t = ac.currentTime; tone('square', 880, 1320, t, .05, .05); tone('sine', 1760, 0, t + .05, .08, .06); },
+  gold() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12].forEach((s, i) => tone('triangle', 660 * Math.pow(2, s / 12), 0, t + i * .06, .15, .08)); },
+  sink() { if (!ac) return; const t = ac.currentTime; tone('sine', 400, 120, t, .3, .08); },
+  splash() { if (!ac) return; const t = ac.currentTime; noise(t, .7, .45, 2000, 200); tone('sine', 300, 80, t, .5, .15); },
+  bonk() { if (!ac) return; const t = ac.currentTime; tone('square', 200, 80, t, .2, .1); noise(t, .15, .2, 1200, 400); },
+  croak() { if (!ac) return; const t = ac.currentTime; tone('sawtooth', 140, 110, t, .12, .06); tone('sawtooth', 150, 100, t + .14, .14, .06); }
+};
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .55; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- input: hold the left or right half of the screen, or arrows / A D ---------- */
+const touches = new Map(); let touchDir = 0;
+const tz = $('touch');
+function syncTouch() { let last = null; for (const v of touches.values()) last = v; touchDir = last ? last : 0; $('sl').classList.toggle('on', touchDir < 0); $('sr').classList.toggle('on', touchDir > 0); }
+tz.addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse'); try { tz.setPointerCapture(e.pointerId); } catch (_) {} touches.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); syncTouch(); });
+tz.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); syncTouch(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => { touches.delete(e.pointerId); syncTouch(); }));
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+let desk = null;
+function setDesk(on) { if (desk === on) return; desk = on; document.body.classList.toggle('desk', on); $('ctlText').textContent = on ? 'Arrow keys or A / D: steer.  The frog hops by itself.' : 'Hold the left or right side of the screen to steer.  The frog hops by itself.'; }
+setDesk(!isTouch);
+addEventListener('keydown', e => { if (/^(Arrow|Key[AD])/.test(e.code)) setDesk(true); });
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+
+/* ---------- game ---------- */
+let scene = null;
+class Pond extends Phaser.Scene {
+  constructor() { super('pond'); }
+  create() {
+    this.sky = this.add.graphics().setScrollFactor(0).setDepth(0);
+    this.deco = this.add.graphics().setDepth(1);
+    this.g = this.add.graphics().setDepth(5);
+    this.fg = this.add.graphics().setDepth(8);
+    this.mode = 'title'; this.plats = []; this.flies = []; this.herons = []; this.parts = []; this.reeds = [];
+    this.frog = { x: PW / 2, y: 0, vx: 0, vy: 0, face: 1, squash: 0 };
+    const K = Phaser.Input.Keyboard.KeyCodes;
+    this.keys = this.input.keyboard.addKeys({ l: K.LEFT, r: K.RIGHT, a: K.A, d: K.D });
+    this.input.keyboard.on('keydown-P', () => togglePause()); this.input.keyboard.on('keydown-M', () => setMute(!muted));
+    this.input.keyboard.on('keydown-ENTER', () => { if (this.mode !== 'play') startGame(); }); this.input.keyboard.on('keydown-SPACE', () => { if (this.mode !== 'play') startGame(); });
+    this.layout(); this.scale.on('resize', () => this.layout());
+    this.reset(); this.frog.y = -60;
+    scene = this; window.__pond = this;
+  }
+  layout() {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height;
+    this.U = Math.min(w / PW, h / 760); this.VW = w / this.U; this.VH = h / this.U; this.ox = (this.VW - PW) / 2;
+    cam.setZoom(this.U); cam.setOrigin(0, 0);
+    if (this.camY !== undefined) cam.setScroll(-this.ox, this.camY);
+  }
+  reset() {
+    this.plats = []; this.flies = []; this.herons = []; this.parts = [];
+    this.top = 0; this.maxH = 0; this.fliesEaten = 0; this.superHops = 0; this.shield = false; this.heronT = 12;
+    Object.assign(this.frog, { x: PW / 2, y: -40, vx: 0, vy: -JUMP, squash: 0 });
+    // a wide starting bank, then pads above it
+    this.plats.push({ type: 'bank', x: PW / 2, y: 0, w: PW + 40, h: 30 });
+    this.genY = 0; while (this.genY > -1400) this.genPlat();
+    this.camY = -this.VH * .62; this.cameras.main.setScroll(-this.ox, this.camY);
+  }
+  difficulty() { return clamp(-this.genY / (PX_PER_M * 800), 0, 1); } // 0 at the bank, 1 at 800 m
+  genPlat() {
+    const d = this.difficulty();
+    this.genY -= rnd(lerp(70, 135, d), lerp(115, 205, d));
+    const r = Math.random(), y = this.genY;
+    let type = 'pad';
+    if (r < lerp(.05, .25, d)) type = 'log'; else if (r < lerp(.08, .42, d)) type = 'sinker'; else if (r < lerp(.1, .55, d)) type = 'turtles'; else if (r < lerp(.15, .62, d) && d > .05) type = 'pad';
+    const w = type === 'log' ? rnd(110, 150) : type === 'turtles' ? 120 : rnd(lerp(86, 64, d), lerp(104, 80, d));
+    const p = { type, x: rnd(w / 2, PW - w / 2), y, w, h: 18, seed: rnd(0, 9) };
+    if (type === 'log') { p.vx = (Math.random() < .5 ? -1 : 1) * rnd(lerp(40, 90, d), lerp(70, 140, d)); }
+    if (type === 'turtles') { p.cycle = rnd(3.2, 4.4) - d; p.t = rnd(0, p.cycle); }
+    this.plats.push(p);
+    // sometimes a springy flower pad sits on a plain pad
+    if (type === 'pad' && Math.random() < .06) p.flower = true;
+    // a guaranteed safe pad when a turtle or sinker would leave too big a gap
+    if (type !== 'pad' && Math.random() < .35) { this.genY -= rnd(40, 70); this.plats.push({ type: 'pad', x: rnd(45, PW - 45), y: this.genY, w: rnd(76, 96), h: 18, seed: rnd(0, 9) }); }
+    if (Math.random() < .22) this.flies.push({ x: rnd(30, PW - 30), y: y - rnd(40, 90), ph: rnd(0, 9), gold: Math.random() < .08 + d * .06 });
+  }
+  wrapX(x) { return x < -20 ? x + PW + 40 : x > PW + 20 ? x - PW - 40 : x; }
+  update(time, delta) {
+    if (this.paused) return;
+    const dt = Math.min(delta, 40) / 1000, t = time / 1000;
+    for (const p of this.plats) {
+      if (p.type === 'log') { p.x += p.vx * dt; if (p.x < -p.w / 2) p.x += PW + p.w; if (p.x > PW + p.w / 2) p.x -= PW + p.w; }
+      if (p.type === 'turtles') { p.t = (p.t + dt) % p.cycle; p.under = p.t > p.cycle * .62; p.warn = !p.under && p.t > p.cycle * .45; }
+      if (p.sinking) { p.sinkT += dt; p.y += 60 * dt; }
+    }
+    this.plats = this.plats.filter(p => !(p.sinking && p.sinkT > 1.2));
+    if (this.mode === 'play') this.updFrog(dt);
+    else if (this.mode === 'title') this.titleHop(dt);
+    for (const f of this.flies) { f.ph += dt; f.dx = Math.sin(f.ph * 1.7) * 24; f.dy = Math.sin(f.ph * 3.1) * 8; }
+    for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    this.draw(t);
+  }
+  titleHop(dt) {
+    const f = this.frog; f.vy += GRAV * dt; f.y += f.vy * dt; if (f.y > -10 && f.vy > 0) { f.y = -10; f.vy = -JUMP * .75; f.squash = 1; } f.squash = Math.max(0, f.squash - dt * 5);
+  }
+  updFrog(dt) {
+    const f = this.frog, k = this.keys;
+    let dir = touchDir; if (k.l.isDown || k.a.isDown) dir = -1; if (k.r.isDown || k.d.isDown) dir = 1;
+    const target = dir * MOVE; f.vx += clamp(target - f.vx, -ACC * dt, ACC * dt); if (dir) f.face = dir;
+    f.x = this.wrapX(f.x + f.vx * dt);
+    const prevY = f.y; f.vy += GRAV * dt; f.y += f.vy * dt; f.squash = Math.max(0, f.squash - dt * 5);
+    // land only when falling onto the top of a platform
+    if (f.vy > 0) for (const p of this.plats) {
+      if (p.sinking || (p.type === 'turtles' && p.under)) continue;
+      const top = p.y - p.h / 2;
+      if (prevY <= top + 2 && f.y >= top && Math.abs(f.x - p.x) < p.w / 2 + 8) { this.land(p, top); break; }
+    }
+    if (f.y - this.camY < this.VH * .42) this.camY = f.y - this.VH * .42;
+    this.cameras.main.setScroll(-this.ox, this.camY);
+    const h = Math.max(0, Math.floor(-f.y / PX_PER_M)); if (h > this.maxH) { this.maxH = h; hud(this); }
+    while (this.genY > this.camY - 300) this.genPlat();
+    const bottom = this.camY + this.VH + 60;
+    this.plats = this.plats.filter(p => p.y < bottom + 40); this.flies = this.flies.filter(q => q.y < bottom);
+    // flies
+    for (const q of this.flies) { if (!q.got && Math.hypot(f.x - (q.x + (q.dx || 0)), f.y - 14 - (q.y + (q.dy || 0))) < 30) { q.got = true; this.eat(q); } }
+    this.flies = this.flies.filter(q => !q.got);
+    // herons swoop across now and then, higher up
+    const d = this.difficulty(); this.heronT -= dt;
+    if (this.maxH > 60 && this.heronT <= 0) { this.heronT = rnd(lerp(14, 6, d), lerp(20, 10, d)); const left = Math.random() < .5; this.herons.push({ x: left ? -120 : PW + 120, y: this.camY + rnd(this.VH * .15, this.VH * .45), vx: (left ? 1 : -1) * rnd(lerp(120, 200, d), lerp(160, 260, d)), warn: 1.2 }); sfx.croak(); }
+    for (const hr of this.herons) { hr.warn -= dt; if (hr.warn <= 0) hr.x += hr.vx * dt; hr.flap = (hr.flap || 0) + dt * 6;
+      if (!hr.hit && hr.warn <= 0 && Math.abs(f.x - hr.x) < 42 && Math.abs(f.y - 14 - hr.y) < 26) { hr.hit = true; if (this.shield) { this.shield = false; sfx.bonk(); f.vy = -JUMP; this.burst(f.x, f.y, 0xbfe8ff, 14); hud(this); } else { this.die('heron'); return; } } }
+    this.herons = this.herons.filter(hr => hr.x > -200 && hr.x < PW + 200);
+    if (f.y > bottom - 40) this.die('fall');
+  }
+  land(p, top) {
+    const f = this.frog; f.y = top; f.squash = 1;
+    const springy = p.flower || this.superHops > 0;
+    f.vy = -(springy ? SUPER : JUMP);
+    if (this.superHops > 0 && !p.flower) { this.superHops--; hud(this); }
+    springy ? sfx.boing() : sfx.hop();
+    if (p.type === 'log') f.vx += p.vx * .5;
+    if (p.type === 'sinker' && !p.sinking) { p.sinking = true; p.sinkT = 0; sfx.sink(); }
+    for (let i = 0; i < 6; i++) this.parts.push({ x: f.x + rnd(-14, 14), y: top, vx: rnd(-80, 80), vy: rnd(-120, -30), g: 600, r: rnd(2, 4), col: 0xd8f6ff, life: .4, max: .4 });
+  }
+  eat(q) {
+    this.fliesEaten++;
+    if (q.gold) { sfx.gold(); if (Math.random() < .5) { this.superHops = 5; this.toast('Super hops!'); } else { this.shield = true; this.toast('Bubble shield!'); } this.burst(q.x, q.y, 0xffd24a, 14); }
+    else { sfx.fly(); this.burst(q.x, q.y, 0xffffff, 6); }
+    hud(this);
+  }
+  toast(text) { const t = this.add.text(PW / 2, this.camY + this.VH * .3, text, { fontFamily: 'Fredoka, sans-serif', fontSize: '40px', fontStyle: '700', color: '#ffd24a' }).setOrigin(.5).setDepth(20).setStroke('#173c33', 8); this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, duration: 1200, onComplete: () => t.destroy() }); }
+  burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), s = rnd(60, 200); this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rnd(2, 4), col, life: .5, max: .5 }); } }
+  die(why) {
+    if (this.mode !== 'play') return; this.mode = 'over'; sfx.splash();
+    const f = this.frog; if (why === 'heron') { sfx.bonk(); f.vy = 300; }
+    for (let i = 0; i < 24; i++) this.parts.push({ x: f.x + rnd(-20, 20), y: Math.min(f.y, this.camY + this.VH - 30), vx: rnd(-160, 160), vy: rnd(-420, -120), g: 900, r: rnd(3, 6), col: 0xd8f6ff, life: 1, max: 1 });
+    const score = this.maxH, nb = score > best; if (nb) { best = score; store.set('best', best); }
+    setTimeout(() => gameOver(score, this.fliesEaten, nb, why), 900);
+  }
+  /* ---------- drawing ---------- */
+  draw(t) {
+    const g = this.g, fg = this.fg, s = this.sky, dc = this.deco; g.clear(); fg.clear(); s.clear(); dc.clear();
+    // sky changes as you climb: pond greens, to sunset, to night
+    const h = Math.max(0, -this.camY / PX_PER_M), k1 = clamp(h / 400, 0, 1), k2 = clamp((h - 400) / 500, 0, 1);
+    const top = k2 > 0 ? mix(0xff9a6a, 0x1b1f4a, k2) : mix(0x7fd6c8, 0xff9a6a, k1), bot = k2 > 0 ? mix(0xffd3a0, 0x3a3f7a, k2) : mix(0xc8f0d8, 0xffd3a0, k1);
+    s.fillGradientStyle(top, top, bot, bot, 1); s.fillRect(0, 0, this.VW + 10, this.VH + 10);
+    if (k2 > .2) for (let i = 0; i < 60; i++) { const sx = (i * 137.5) % (this.VW), sy = (i * 97.3 + this.camY * .05) % this.VH; s.fillStyle(0xffffff, (k2 - .2) * .8 * (.4 + (i % 3) * .2)); s.fillCircle(sx, (sy + this.VH) % this.VH, 1.2); }
+    // the pond water column, with soft ripples
+    const wy = this.camY, wh = this.VH;
+    dc.fillStyle(0x2c8f7c, .55); dc.fillRect(-4, wy, PW + 8, wh);
+    dc.lineStyle(2, 0xffffff, .12); for (let i = 0; i < 14; i++) { const ry = Math.floor(wy / 70) * 70 + i * 70, rx = ((ry * 7.13) % PW + PW) % PW; dc.strokeEllipse(rx, ry, 60 + (i % 3) * 20, 10); }
+    // reeds on the banks outside the play column
+    for (const side of [-1, 1]) { const bx = side < 0 ? -6 : PW + 6; for (let i = 0; i < 10; i++) { const ry = Math.floor(wy / 90) * 90 + i * 90, sw = Math.sin(t * 1.5 + ry) * 6; dc.lineStyle(5, 0x2f7d3a, .9); dc.lineBetween(bx + side * 10, ry + 80, bx + side * (14 + sw), ry); dc.fillStyle(0x7a4b2a, 1); dc.fillRoundedRect(bx + side * (14 + sw) - 4, ry - 6, 8, 22, 4); } }
+    // platforms
+    for (const p of this.plats) this.drawPlat(g, p, t);
+    for (const q of this.flies) this.drawFly(g, q.x + (q.dx || 0), q.y + (q.dy || 0), q.gold, t);
+    for (const hr of this.herons) this.drawHeron(fg, hr, t);
+    if (this.mode !== 'over' || this.frog.y < this.camY + this.VH) this.drawFrog(fg, this.frog, t);
+    for (const p of this.parts) { fg.fillStyle(p.col, p.life / p.max); fg.fillCircle(p.x, p.y, p.r); }
+  }
+  drawPlat(g, p, t) {
+    const x = p.x, y = p.y;
+    if (p.type === 'bank') { g.fillStyle(0x6b4a2a, 1); g.fillRect(-40, y - 14, PW + 80, 400); g.fillStyle(0x5cc96b, 1); g.fillRect(-40, y - 18, PW + 80, 12); return; }
+    if (p.type === 'log') {
+      g.fillStyle(0x6b4423, 1); g.fillRoundedRect(x - p.w / 2, y - 12, p.w, 24, 12); g.fillStyle(0x8a5a30, 1); g.fillRoundedRect(x - p.w / 2 + 4, y - 10, p.w - 8, 9, 5);
+      g.lineStyle(2, 0x4a2c14, .7); for (let i = -2; i <= 2; i++) g.lineBetween(x + i * p.w * .18, y - 8, x + i * p.w * .18 + 10, y + 6);
+      g.fillStyle(0xc8925a, 1); g.fillEllipse(x + Math.sign(p.vx) * (p.w / 2 - 4), y, 10, 22); g.lineStyle(1.5, 0x8a5a30, 1); g.strokeEllipse(x + Math.sign(p.vx) * (p.w / 2 - 4), y, 5, 11); return;
+    }
+    if (p.type === 'turtles') {
+      const sink = p.under ? 1 : p.warn ? .25 + .2 * Math.sin(t * 20) : 0;
+      for (let i = -1; i <= 1; i++) { const cx = x + i * 40, a = 1 - sink * .85; g.fillStyle(0x2f7d4a, a); g.fillEllipse(cx + 18, y + 2, 12, 9); g.fillStyle(0x6aa84f, a); g.fillEllipse(cx, y, 38, 24); g.lineStyle(2, 0x3d6b2a, a); g.strokeEllipse(cx, y, 22, 14); g.fillStyle(0xa8d878, a * .6); g.fillEllipse(cx - 5, y - 4, 12, 6); }
+      if (p.under) { g.lineStyle(2, 0xffffff, .35); for (let i = -1; i <= 1; i++) g.strokeEllipse(x + i * 40, y, 30 + Math.sin(t * 4 + i) * 6, 8); }
+      return;
+    }
+    // lily pads (the sinking kind are paler and spotted)
+    const sinkK = p.sinking ? clamp(p.sinkT / 1.2, 0, 1) : 0, col = p.type === 'sinker' ? 0xb8c860 : 0x4fbf5a, rim = p.type === 'sinker' ? 0x8a9a3a : 0x2f8f3a;
+    const a = 1 - sinkK, rx = p.w / 2, ry = 13;
+    g.fillStyle(0x1d5c4c, .35 * a); g.fillEllipse(x, y + 5, p.w + 6, ry * 2 + 4);
+    g.fillStyle(rim, a); g.fillEllipse(x, y + 2, p.w, ry * 2);
+    g.fillStyle(col, a); g.fillEllipse(x, y, p.w - 4, ry * 2 - 4);
+    g.fillStyle(0x1d5c4c, a); g.fillTriangle(x, y, x + rx * .9, y - 6, x + rx * .9, y + 4);
+    g.lineStyle(1.5, rim, .6 * a); for (let i = 0; i < 5; i++) { const ang = -2.4 + i * .9; g.lineBetween(x, y, x + Math.cos(ang) * rx * .7, y + Math.sin(ang) * ry * .7); }
+    if (p.type === 'sinker') { g.fillStyle(0x8a7a3a, .6 * a); g.fillCircle(x - rx * .4, y - 3, 3); g.fillCircle(x + rx * .2, y + 4, 2.5); g.fillCircle(x - rx * .1, y - 6, 2); }
+    if (p.flower) { const fx = x - rx * .3, fy = y - 10; for (let i = 0; i < 6; i++) { const ang = i / 6 * Math.PI * 2; g.fillStyle(0xff9ec2, 1); g.fillEllipse(fx + Math.cos(ang) * 8, fy + Math.sin(ang) * 5, 12, 8); } g.fillStyle(0xffe14a, 1); g.fillCircle(fx, fy, 5); }
+  }
+  drawFly(g, x, y, gold, t) {
+    const w = Math.sin(t * 40) * 4; g.fillStyle(0xffffff, .7); g.fillEllipse(x - 5, y - 6 - w * .3, 10, 7 + w); g.fillEllipse(x + 5, y - 6 - w * .3, 10, 7 + w);
+    g.fillStyle(gold ? 0xffc21a : 0x2a2a34, 1); g.fillEllipse(x, y, 12, 9); g.fillStyle(gold ? 0xff8a1a : 0xc8303a, 1); g.fillCircle(x + 5, y - 1, 3);
+    if (gold) { g.lineStyle(2, 0xffe14a, .5 + .3 * Math.sin(t * 8)); g.strokeCircle(x, y, 16); }
+  }
+  drawHeron(g, hr, t) {
+    const d = Math.sign(hr.vx), x = hr.x, y = hr.y;
+    if (hr.warn > 0) { const ex = d > 0 ? 18 : PW - 18; g.fillStyle(0xff5a4a, .5 + .5 * Math.sin(t * 16)); g.fillTriangle(ex - d * 12, y - 14, ex + d * 10, y, ex - d * 12, y + 14); return; }
+    const flap = Math.sin(hr.flap) * 18;
+    g.fillStyle(0x9aa8b8, 1); g.fillTriangle(x - d * 10, y - 4, x + d * 6, y - 4, x - d * 4, y - 34 - flap);
+    g.fillStyle(0xd8e0ea, 1); g.fillEllipse(x, y, 60, 22); g.fillStyle(0xd8e0ea, 1); g.fillEllipse(x + d * 30, y - 12, 18, 14);
+    g.fillStyle(0xffb030, 1); g.fillTriangle(x + d * 36, y - 15, x + d * 66, y - 10, x + d * 36, y - 8);
+    g.fillStyle(0x222233, 1); g.fillCircle(x + d * 32, y - 14, 2.4);
+    g.fillStyle(0x6a7888, 1); g.fillTriangle(x - d * 26, y - 4, x - d * 46, y + 2, x - d * 26, y + 6);
+    g.lineStyle(3, 0xffb030, 1); g.lineBetween(x - d * 10, y + 8, x - d * 30, y + 22); g.lineBetween(x - d * 4, y + 8, x - d * 24, y + 24);
+  }
+  drawFrog(g, f, t) {
+    const x = f.x, y = f.y, d = f.face, up = f.vy < -200, sq = f.squash * .25;
+    if (this.shield) { g.lineStyle(3, 0xbfe8ff, .6 + .2 * Math.sin(t * 6)); g.strokeCircle(x, y - 16, 30); g.fillStyle(0xbfe8ff, .12); g.fillCircle(x, y - 16, 30); }
+    const bw = 34 * (1 + sq), bh = 26 * (1 - sq);
+    // legs: stretched when rising, tucked when falling or sitting
+    g.fillStyle(0x3f9a4a, 1);
+    if (up) { g.fillEllipse(x - 12, y + 6, 10, 22); g.fillEllipse(x + 12, y + 6, 10, 22); g.fillStyle(0xf0c040, 1); g.fillEllipse(x - 13, y + 18, 14, 6); g.fillEllipse(x + 13, y + 18, 14, 6); }
+    else { g.fillEllipse(x - 16, y - 4, 18, 14); g.fillEllipse(x + 16, y - 4, 18, 14); g.fillStyle(0xf0c040, 1); g.fillEllipse(x - 20, y + 2, 14, 6); g.fillEllipse(x + 20, y + 2, 14, 6); }
+    g.fillStyle(0x4fbf5a, 1); g.fillEllipse(x, y - 13, bw, bh);
+    g.fillStyle(0xd8f0a8, 1); g.fillEllipse(x, y - 8, bw * .6, bh * .5);
+    g.fillStyle(0x3f9a4a, 1); g.fillCircle(x - 9, y - 24, 6.5); g.fillCircle(x + 9, y - 24, 6.5);
+    g.fillStyle(0xffffff, 1); g.fillCircle(x - 9, y - 25, 5); g.fillCircle(x + 9, y - 25, 5);
+    g.fillStyle(0x1a2a1a, 1); g.fillCircle(x - 9 + d * 1.5, y - 25, 2.6); g.fillCircle(x + 9 + d * 1.5, y - 25, 2.6);
+    g.lineStyle(2, 0x1f5c2a, 1); g.beginPath(); g.arc(x, y - 15, 7, .2 * Math.PI, .8 * Math.PI, false); g.strokePath();
+    g.fillStyle(0xff8aa0, .5); g.fillCircle(x - 12, y - 14, 3); g.fillCircle(x + 12, y - 14, 3);
+  }
+}
+
+/* ---------- UI ---------- */
+function hud(s) { $('height').textContent = s.maxH + ' m'; $('sub').textContent = '🪰 ' + s.fliesEaten; $('pow').textContent = [s.superHops > 0 ? '🌸 Super hops ×' + s.superHops : '', s.shield ? '🫧 Bubble shield' : ''].filter(Boolean).join('  '); }
+function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.reset(); scene.mode = 'play'; hud(scene); sfx.croak(); }
+function gameOver(h, flies, nb, why) {
+  document.body.classList.remove('playing');
+  $('oTitle').textContent = why === 'heron' ? 'Snapped by a heron!' : 'Splash!';
+  $('oScore').textContent = h + ' m'; $('oInfo').textContent = (nb ? 'New best height!' : 'Best: ' + best + ' m') + ' · ' + flies + ' fl' + (flies === 1 ? 'y' : 'ies') + ' eaten';
+  $('over').classList.add('show');
+}
+function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
+$('play').onclick = startGame; $('again').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best) $('bestT').textContent = 'Best: ' + best + ' m';
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#1f6b5c', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Pond] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) scene.layout(); }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? document.fonts.load('700 40px Fredoka') : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
