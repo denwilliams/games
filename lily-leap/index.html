@@ -19,12 +19,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #game canvas{display:block;touch-action:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:700}
 #touch{position:fixed;inset:0;z-index:3;touch-action:none}
-.side{position:fixed;top:0;bottom:0;width:50%;z-index:2;pointer-events:none;opacity:0;transition:opacity .12s}
-.side.on{opacity:1}
-#sl{left:0;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent 60%)}
-#sr{right:0;background:linear-gradient(270deg,rgba(255,255,255,.16),transparent 60%)}
-.zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;width:50%;text-align:center;font-weight:700;font-size:28px;color:rgba(255,255,255,.35);pointer-events:none}
-#zl{left:0}#zr{right:0}
+.stick{position:fixed;width:200px;height:56px;margin:-28px 0 0 -100px;z-index:4;pointer-events:none;display:none}
+.stick.on{display:block}
+.stick .track{position:absolute;left:0;right:0;top:50%;height:14px;margin-top:-7px;border-radius:7px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35)}
+.stick .knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9be7a8 55%,#3f9a4a);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.zhint{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;text-align:center;font-weight:700;font-size:20px;color:rgba(255,255,255,.45);pointer-events:none}
 body:not(.playing) .zhint,body.desk .zhint{display:none}
 #hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(72px + env(safe-area-inset-left));pointer-events:none;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 #height{font-size:34px;line-height:1}
@@ -52,8 +51,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #173c33;outline-offset:3p
 <body>
 <div id="game"><div id="load">Warming up the pond…</div></div>
 <div id="touch"></div>
-<div class="side" id="sl"></div><div class="side" id="sr"></div>
-<div class="zhint" id="zl">◀</div><div class="zhint" id="zr">▶</div>
+<div class="stick" id="stick"><div class="track"></div><div class="knob" id="knob"></div></div>
+<div class="zhint" id="zh">◀ drag to steer ▶</div>
 <div id="hud">
   <div><div id="height">0 m</div><div id="sub">🪰 0</div><div id="pow"></div></div>
   <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
@@ -112,16 +111,26 @@ function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent =
 setMute(muted); $('bMute').onclick = () => setMute(!muted);
 
 /* ---------- input: hold the left or right half of the screen, or arrows / A D ---------- */
-const touches = new Map(); let touchDir = 0;
-const tz = $('touch');
-function syncTouch() { let last = null; for (const v of touches.values()) last = v; touchDir = last ? last : 0; $('sl').classList.toggle('on', touchDir < 0); $('sr').classList.toggle('on', touchDir > 0); }
-tz.addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse'); try { tz.setPointerCapture(e.pointerId); } catch (_) {} touches.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); syncTouch(); });
-tz.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); syncTouch(); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => { touches.delete(e.pointerId); syncTouch(); }));
+// touch steering is an analog drag: put a finger down anywhere and pull left or right.
+// The frog's sideways speed follows how far you've pulled from where the finger went down.
+const STICK_DEAD = 8, STICK_FULL = 80; // CSS px
+let touchDir = 0, steer = null;
+const tz = $('touch'), stickEl = $('stick'), knobEl = $('knob');
+function steerFrom(e) {
+  let dx = e.clientX - steer.x;
+  // pulling past full deflection drags the anchor along, so reversing direction is instant
+  if (dx > STICK_FULL) { steer.x = e.clientX - STICK_FULL; dx = STICK_FULL; } else if (dx < -STICK_FULL) { steer.x = e.clientX + STICK_FULL; dx = -STICK_FULL; }
+  const m = Math.abs(dx) <= STICK_DEAD ? 0 : Math.pow((Math.abs(dx) - STICK_DEAD) / (STICK_FULL - STICK_DEAD), 1.35);
+  touchDir = Math.sign(dx) * Math.min(1, m);
+  stickEl.style.left = steer.x + 'px'; stickEl.style.top = steer.y + 'px'; knobEl.style.transform = `translateX(${dx}px)`;
+}
+tz.addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse'); try { tz.setPointerCapture(e.pointerId); } catch (_) {} steer = { id: e.pointerId, x: e.clientX, y: e.clientY }; stickEl.classList.add('on'); steerFrom(e); });
+tz.addEventListener('pointermove', e => { if (steer && e.pointerId === steer.id) steerFrom(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => { if (steer && e.pointerId === steer.id) { steer = null; touchDir = 0; stickEl.classList.remove('on'); } }));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 let desk = null;
-function setDesk(on) { if (desk === on) return; desk = on; document.body.classList.toggle('desk', on); $('ctlText').textContent = on ? 'Arrow keys or A / D: steer.  The frog hops by itself.' : 'Hold the left or right side of the screen to steer.  The frog hops by itself.'; }
+function setDesk(on) { if (desk === on) return; desk = on; document.body.classList.toggle('desk', on); $('ctlText').textContent = on ? 'Arrow keys or A / D: steer.  The frog hops by itself.' : 'Touch anywhere and drag left or right to steer, like a joystick.  The frog hops by itself.'; }
 setDesk(!isTouch);
 addEventListener('keydown', e => { if (/^(Arrow|Key[AD])/.test(e.code)) setDesk(true); });
 addEventListener('touchstart', () => setDesk(false), { passive: true });
@@ -212,7 +221,7 @@ class Pond extends Phaser.Scene {
   updFrog(dt) {
     const f = this.frog, k = this.keys;
     let dir = touchDir; if (k.l.isDown || k.a.isDown) dir = -1; if (k.r.isDown || k.d.isDown) dir = 1;
-    const target = dir * MOVE; f.vx += clamp(target - f.vx, -ACC * dt, ACC * dt); if (dir) f.face = dir;
+    const target = dir * MOVE; f.vx += clamp(target - f.vx, -ACC * dt, ACC * dt); if (Math.abs(dir) > .05) f.face = Math.sign(dir);
     f.x = this.wrapX(f.x + f.vx * dt);
     const prevY = f.y; f.vy += GRAV * dt; f.y += f.vy * dt; f.squash = Math.max(0, f.squash - dt * 5);
     // land only when falling onto the top of a platform
