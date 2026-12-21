@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dragon Escape</title>
+<meta name="description" content="The cave is crumbling! Help a young dragon race out ahead of a rolling rockfall: switch lanes, jump rocks and chasms, slide under stalactites, glide on little wings and grab glowing crystal gems. Swipe on phones and tablets, or use the keyboard.">
+<meta name="theme-color" content="#1c1630">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<script src="/home.js" defer></script>
+<style>
+:root{color-scheme:dark;--ink:#fff7ec;--gold:#ffc94a;--gold-d:#b5781c;--teal:#5ee6d0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1c1630;color:var(--ink);font-family:Fredoka,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--gold)}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:flex-end;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(80px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
+#mid{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);text-align:center;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#dist{font-size:34px;line-height:1}
+#gems{font-size:18px;margin-top:4px;color:#bff6ff;display:flex;align-items:center;justify-content:center;gap:6px}
+#gems i{display:inline-block;width:14px;height:14px;background:linear-gradient(135deg,#bff6ff,#4cc9f0 55%,#2a6fd6);transform:rotate(45deg);border-radius:2px}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.42);background:rgba(20,14,36,.5);color:#fff;font:700 18px system-ui,sans-serif;padding:0}
+body:not(.playing) #hud{display:none}
+#danger{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse 80% 60% at 50% 100%,rgba(255,70,40,.55),rgba(255,70,40,0) 70%)}
+#banner{position:fixed;left:0;right:0;top:30%;z-index:6;text-align:center;pointer-events:none;font-weight:700;font-size:clamp(30px,6vmin,54px);color:#fff;text-shadow:0 4px 0 rgba(30,10,40,.6),0 0 18px rgba(0,0,0,.4);opacity:0;transition:opacity .25s,transform .25s;transform:scale(.8)}
+#banner.on{opacity:1;transform:scale(1)}
+#hint{position:fixed;left:0;right:0;top:calc(88px + env(safe-area-inset-top));z-index:6;text-align:center;pointer-events:none;font-weight:700;font-size:clamp(22px,4.4vmin,36px);color:#fff3c4;text-shadow:0 3px 0 rgba(30,10,40,.7);opacity:0;transition:opacity .2s}
+#hint.on{opacity:1}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(18,10,34,.66);padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));overflow:auto}
+.veil.show{display:grid}
+.card{text-align:center;max-width:560px;width:100%}
+.card h1{margin:0;font-size:clamp(48px,11vmin,96px);line-height:.92;font-weight:700;background:linear-gradient(180deg,#fff1a8,#ffb22e 60%,#ff7a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #6a2a12)}
+.card h2{margin:0 0 6px;font-size:clamp(34px,7vmin,56px);font-weight:700;color:var(--gold);text-shadow:0 4px 0 #6a2a12}
+.card p{margin:10px 0;font-size:clamp(16px,2.6vmin,20px);line-height:1.4;color:#f1e6ff}
+.card .big{font-size:clamp(40px,8vmin,64px);font-weight:700;color:#fff;margin:4px 0}
+.card button,.card a.btn{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;min-width:230px;min-height:62px;border:0;border-radius:31px;background:var(--gold);color:#3a1d06;font:700 26px Fredoka,system-ui,sans-serif;box-shadow:0 6px 0 var(--gold-d);text-decoration:none;padding:0 26px}
+.card button:active,.card a.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-d)}
+.card .sec{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:150px;margin:14px 6px 0;padding:0 22px;border-radius:24px;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;font:700 19px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:none}
+.card .ctl{font-size:15px;color:#cbbfe6}
+#who{font-size:18px;color:#ffe7a8}
+#portrait{display:block;margin:4px auto 0;width:200px;height:156px}
+@media (max-height:520px){#portrait{width:130px;height:101px}.card h1{font-size:44px}.card p{margin:6px 0}}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Waking the dragon…</div></div>
+<div id="danger"></div>
+<div id="touch"></div>
+<div id="banner"></div>
+<div id="hint"></div>
+<div id="hud">
+  <div id="mid"><div id="dist">0 m</div><div id="gems"><i></i><span id="gemN">0</span></div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div class="veil show" id="title"><div class="card">
+  <h1>DRAGON<br>ESCAPE</h1>
+  <canvas id="portrait" width="400" height="312" aria-hidden="true"></canvas>
+  <p id="who"></p>
+  <p>The old cave is crumbling and a giant boulder is rolling after you. Run, little dragon! Dodge rocks, leap chasms and grab the crystal gems.</p>
+  <p class="ctl" id="ctlText"></p>
+  <button id="play" type="button">Run!</button>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><p>The boulder is waiting too.</p><button id="resume" type="button">Keep running</button><br><a class="sec" href="/">Games</a></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Caught!</h2><p id="oWhy"></p><p class="big" id="oDist">0 m</p><p id="oInfo"></p><button id="again" type="button">Run again</button><br><a class="sec" href="/">Games</a></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+const store = { get(k, d) { try { const v = localStorage.getItem('dragonEscape-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dragonEscape-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', 0), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+/* ---------- the player's dragon (shared look with Dragon Gem Flight) ---------- */
+const KINGDOMS = {
+  sea:    { label: 'Sea',    body: '#14b8a6', wing: '#2e86de' },
+  sky:    { label: 'Sky',    body: '#7dd3fc', wing: '#a855f7' },
+  jungle: { label: 'Jungle', body: '#22c55e', wing: '#facc15' },
+  desert: { label: 'Desert', body: '#f59e0b', wing: '#ef4444' },
+  ice:    { label: 'Ice',    body: '#e2e8f0', wing: '#38bdf8' }
+};
+let saved = null; try { saved = JSON.parse(localStorage.getItem('dragonGem-dragon') || 'null'); } catch (e) { saved = null; }
+const hex = /^#[0-9a-f]{6}$/i;
+const look = { kingdom: 'desert', body: KINGDOMS.desert.body, wing: KINGDOMS.desert.wing, name: '' };
+if (saved && typeof saved === 'object') {
+  if (KINGDOMS[saved.kingdom]) { look.kingdom = saved.kingdom; look.body = KINGDOMS[saved.kingdom].body; look.wing = KINGDOMS[saved.kingdom].wing; }
+  if (hex.test(saved.body)) look.body = saved.body; if (hex.test(saved.wing)) look.wing = saved.wing;
+  if (typeof saved.name === 'string') look.name = saved.name.slice(0, 24);
+}
+function shade(h, t) { const n = parseInt(h.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const m = t < 0 ? 0 : 255, k = Math.abs(t); r = Math.round(r + (m - r) * k); g = Math.round(g + (m - g) * k); b = Math.round(b + (m - b) * k); return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1); }
+function ell(g, x, y, rx, ry, fill, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), rot, 0, TAU); g.fillStyle = fill; g.fill(); }
+function ellS(g, x, y, rx, ry, fill, line, lw = 3, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), rot, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = line; g.stroke(); }
+function poly(g, pts, fill, stroke, lw = 3) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = lw; g.lineJoin = 'round'; g.strokeStyle = stroke; g.stroke(); } }
+
+// Side view, from Dragon Gem Flight (used for the title portrait)
+const WING = [[[96, 70], [58, 4], [128, 30]], [[96, 72], [26, 34], [122, 62]], [[98, 78], [58, 160], [126, 104]]];
+function drawDragon(g, L, frame) {
+  const K = L.kingdom, body = L.body, wing = L.wing, line = shade(body, -.55), belly = shade(wing, .55), dark = shade(body, -.2), wingD = shade(wing, -.25);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const W = WING[frame];
+  { const [r, t, e] = W; const o = -10; poly(g, [[r[0] + o, r[1]], [t[0] + o + 6, t[1] + 6], [e[0] + o, e[1]]], shade(wing, -.4), line, 3); }
+  g.beginPath(); g.moveTo(70, 92); g.quadraticCurveTo(30, 120, 8, 84); g.quadraticCurveTo(34, 104, 66, 112); g.closePath();
+  g.fillStyle = body; g.fill(); g.lineWidth = 3; g.strokeStyle = line; g.stroke();
+  if (K === 'sea') poly(g, [[12, 86], [-2, 64], [2, 88], [-2, 108]], wing, line);
+  else if (K === 'sky') { ell(g, 6, 82, 10, 8, '#ffffff'); ell(g, 14, 76, 8, 7, '#ffffff'); }
+  else if (K === 'jungle') { g.save(); g.translate(8, 84); g.rotate(-.5); ell(g, -8, 0, 14, 7, wing); g.restore(); }
+  else if (K === 'desert') poly(g, [[12, 84], [0, 72], [-8, 84], [0, 96]], wing, line);
+  else poly(g, [[10, 84], [-2, 70], [2, 86], [-6, 96]], '#e0f7ff', '#7cc6e8');
+  ell(g, 82, 118, 11, 16, dark, .3); ell(g, 88, 132, 10, 6, line);
+  ell(g, 100, 98, 50, 30, body); g.lineWidth = 3; g.strokeStyle = line; g.beginPath(); g.ellipse(100, 98, 50, 30, 0, 0, TAU); g.stroke();
+  ell(g, 106, 110, 34, 15, belly);
+  g.strokeStyle = shade(belly, -.25); g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(84 + i * 11, 100); g.lineTo(80 + i * 11, 122); g.stroke(); }
+  if (K === 'sea') poly(g, [[70, 74], [96, 52], [124, 70]], wing, line);
+  if (K === 'jungle') for (let i = 0; i < 4; i++) { const x = 70 + i * 16; g.fillStyle = shade(body, -.25); g.beginPath(); g.ellipse(x, 92 + (i % 2) * 4, 5, 9, .4, 0, TAU); g.fill(); }
+  if (K === 'desert') for (let i = 0; i < 5; i++) { const x = 66 + i * 14; poly(g, [[x - 6, 74 + Math.abs(i - 2) * 2], [x, 56 + Math.abs(i - 2) * 3], [x + 6, 74 + Math.abs(i - 2) * 2]], wing, line, 2); }
+  if (K === 'ice') for (let i = 0; i < 5; i++) { const x = 66 + i * 14; poly(g, [[x - 5, 74 + Math.abs(i - 2) * 2], [x + 1, 52 + Math.abs(i - 2) * 4], [x + 5, 74 + Math.abs(i - 2) * 2]], '#e0f7ff', '#7cc6e8', 2); }
+  if (K === 'sea' || K === 'sky') for (let i = 0; i < 5; i++) ell(g, 76 + i * 12, 90 + (i % 2) * 6, 3, 3, K === 'sea' ? '#ccfbf1' : '#ffffff');
+  ell(g, 124, 120, 9, 14, dark, -.2); ell(g, 128, 132, 9, 5, line);
+  const neck = () => { g.beginPath(); g.moveTo(126, 96); g.quadraticCurveTo(156, 88, 166, 52); g.stroke(); };
+  g.lineCap = 'round'; g.strokeStyle = line; g.lineWidth = 32; neck(); g.strokeStyle = body; g.lineWidth = 26; neck();
+  g.strokeStyle = belly; g.lineWidth = 8; g.beginPath(); g.moveTo(136, 104); g.quadraticCurveTo(164, 94, 176, 62); g.stroke();
+  if (K === 'sea') poly(g, [[150, 40], [132, 20], [144, 44], [128, 46], [150, 56]], wing, line);
+  if (K === 'jungle') { g.save(); g.translate(146, 44); [-.9, -.3, .3].forEach(a => { g.save(); g.rotate(a); ell(g, -16, 0, 16, 7, wing); g.restore(); }); g.restore(); }
+  ell(g, 172, 46, 28, 22, body); g.beginPath(); g.ellipse(172, 46, 28, 22, 0, 0, TAU); g.strokeStyle = line; g.lineWidth = 3; g.stroke();
+  ell(g, 196, 56, 20, 13, body); g.beginPath(); g.ellipse(196, 56, 20, 13, 0, -1.2, 2.2); g.stroke();
+  ell(g, 205, 52, 2.5, 2, line);
+  g.beginPath(); g.moveTo(186, 64); g.quadraticCurveTo(198, 70, 212, 60); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke();
+  ell(g, 182, 58, 6, 3.5, 'rgba(255,120,140,.45)');
+  const hornC = K === 'ice' ? '#e0f7ff' : shade(wing, .35);
+  if (K === 'sky') { poly(g, [[160, 28], [128, 8], [166, 34]], hornC, line); poly(g, [[170, 26], [146, 2], [176, 30]], hornC, line); }
+  else if (K === 'desert') { g.beginPath(); g.moveTo(160, 30); g.quadraticCurveTo(140, 0, 168, -2); g.quadraticCurveTo(152, 8, 170, 28); g.closePath(); g.fillStyle = hornC; g.fill(); g.strokeStyle = line; g.stroke(); }
+  else if (K === 'ice') { poly(g, [[158, 30], [146, 0], [168, 28]], '#e0f7ff', '#7cc6e8'); poly(g, [[170, 26], [166, 4], [178, 28]], '#e0f7ff', '#7cc6e8'); }
+  else if (K === 'jungle') { poly(g, [[162, 28], [156, 12], [170, 26]], hornC, line); }
+  else { poly(g, [[162, 28], [152, 14], [170, 27]], hornC, line); }
+  ell(g, 176, 40, 10, 11, '#ffffff'); g.beginPath(); g.ellipse(176, 40, 10, 11, 0, 0, TAU); g.strokeStyle = line; g.lineWidth = 2; g.stroke();
+  ell(g, 179, 42, 6, 7.5, '#2b2350'); ell(g, 181, 38, 2.6, 2.6, '#ffffff'); ell(g, 177, 45, 1.3, 1.3, '#ffffff');
+  { const [r, t, e] = W; const mid = [(t[0] + e[0]) / 2 + (frame === 1 ? -6 : 4), (t[1] + e[1]) / 2 + (frame === 2 ? 4 : -2)];
+    g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(t[0], t[1]); g.quadraticCurveTo((t[0] + mid[0]) / 2 + 6, (t[1] + mid[1]) / 2 + 4, mid[0], mid[1]); g.quadraticCurveTo((mid[0] + e[0]) / 2 + 4, (mid[1] + e[1]) / 2 + 6, e[0], e[1]); g.closePath();
+    g.fillStyle = wing; g.fill(); g.strokeStyle = line; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = wingD; g.lineWidth = 3; g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(mid[0], mid[1]); g.stroke();
+    g.strokeStyle = line; g.lineWidth = 5; g.beginPath(); g.moveTo(r[0], r[1]); g.lineTo(t[0], t[1]); g.stroke(); ell(g, t[0], t[1], 3.5, 3.5, line); }
+}
+
+// Same dragon seen from behind, running into the screen. Base box 360x300, feet on y=285.
+function drawDragonBack(g, L, o) {
+  const K = L.kingdom, body = L.body, wing = L.wing, line = shade(body, -.55), belly = shade(wing, .55), dark = shade(body, -.18), light = shade(body, .3), wingD = shade(wing, -.3);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const cx = 180, ph = o.leg * TAU, slide = o.slide;
+  const bob = slide ? 0 : Math.abs(Math.sin(ph)) * -7;
+  const by = (slide ? 236 : 168) + bob, hy = (slide ? 184 : 86) + bob * .8, brx = slide ? 70 : 58, bry = slide ? 40 : 62;
+  // big wings (behind the body when spread)
+  const wingShape = (s, tip, back, membraneFill) => {
+    const sh = [cx + s * 30, by - bry * .55];
+    const pts = [sh, tip];
+    const n = 3; for (let i = 1; i <= n; i++) { const t = i / (n + 1); pts.push([lerp(tip[0], back[0], t) - s * 6, lerp(tip[1], back[1], t) + 16]); pts.push([lerp(tip[0], back[0], t + .5 / (n + 1)), lerp(tip[1], back[1], t + .5 / (n + 1))]); }
+    pts.push(back);
+    poly(g, pts, membraneFill, line, 3);
+    g.strokeStyle = wingD; g.lineWidth = 3; for (let i = 1; i <= n; i++) { const t = i / (n + 1); g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(lerp(tip[0], back[0], t), lerp(tip[1], back[1], t) + 14); g.stroke(); }
+    g.strokeStyle = line; g.lineWidth = 6; g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(tip[0], tip[1]); g.stroke(); ell(g, tip[0], tip[1], 4, 4, line);
+  };
+  const W = o.wing;
+  const tipFor = s => W === 'spread' ? [cx + s * 176, by - 92] : W === 'flap' ? [cx + s * 150, by - 140] : W === 'down' ? [cx + s * 160, by - 10] : null;
+  if (W !== 'fold') for (const s of [-1, 1]) { const tip = tipFor(s); wingShape(s, tip, [cx + s * 44, by + 6], wing); }
+  // neck + head (farther away than the body)
+  g.strokeStyle = line; g.lineWidth = 50; g.beginPath(); g.moveTo(cx, by - bry * .6); g.lineTo(cx + (o.lookBack ? -6 : 0), hy + 16); g.stroke();
+  g.strokeStyle = body; g.lineWidth = 44; g.beginPath(); g.moveTo(cx, by - bry * .6); g.lineTo(cx + (o.lookBack ? -6 : 0), hy + 16); g.stroke();
+  const hx = cx + (o.lookBack ? -8 : 0);
+  // horns behind the head silhouette
+  const hornC = K === 'ice' ? '#e0f7ff' : shade(wing, .35), hornL = K === 'ice' ? '#7cc6e8' : line;
+  for (const s of [-1, 1]) {
+    if (K === 'sky') poly(g, [[hx + s * 16, hy - 22], [hx + s * 46, hy - 64], [hx + s * 30, hy - 14]], hornC, hornL);
+    else if (K === 'desert') { g.beginPath(); g.moveTo(hx + s * 14, hy - 24); g.quadraticCurveTo(hx + s * 46, hy - 62, hx + s * 24, hy - 70); g.quadraticCurveTo(hx + s * 34, hy - 48, hx + s * 30, hy - 16); g.closePath(); g.fillStyle = hornC; g.fill(); g.strokeStyle = hornL; g.lineWidth = 3; g.stroke(); }
+    else if (K === 'ice') poly(g, [[hx + s * 12, hy - 24], [hx + s * 26, hy - 66], [hx + s * 28, hy - 18]], hornC, hornL);
+    else poly(g, [[hx + s * 14, hy - 24], [hx + s * 28, hy - 50], [hx + s * 28, hy - 18]], hornC, hornL);
+  }
+  if (K === 'sea') for (const s of [-1, 1]) poly(g, [[hx + s * 30, hy - 6], [hx + s * 58, hy - 22], [hx + s * 52, hy - 2], [hx + s * 60, hy + 8], [hx + s * 32, hy + 12]], wing, line);
+  if (K === 'jungle') for (const s of [-1, 1]) { g.save(); g.translate(hx + s * 30, hy); for (const a of [-.5, 0, .5]) { g.save(); g.rotate(s * a); ell(g, s * 18, 0, 18, 7, wing); g.restore(); } g.restore(); }
+  ellS(g, hx, hy, 40, 34, body, line, 3);
+  ell(g, hx - 10, hy - 12, 16, 10, light);
+  if (o.lookBack) { // worried glance over the shoulder
+    ellS(g, hx - 26, hy + 2, 11, 12, '#ffffff', line, 2); ell(g, hx - 28, hy + 5, 6.5, 8, '#2b2350'); ell(g, hx - 26, hy + 1, 2.6, 2.6, '#fff');
+    ell(g, hx - 34, hy + 18, 6, 3.5, 'rgba(255,120,140,.5)');
+  }
+  // arms (little, pumping)
+  const arm = Math.sin(ph) * 10;
+  if (!slide) { ellS(g, cx - brx + 4, by - 6 + arm, 12, 17, dark, line, 2.5, .4); ellS(g, cx + brx - 4, by - 6 - arm, 12, 17, dark, line, 2.5, -.4); }
+  else { ellS(g, cx - brx - 6, by + 22, 16, 9, dark, line, 2.5); ellS(g, cx + brx + 6, by + 22, 16, 9, dark, line, 2.5); }
+  // body
+  ellS(g, cx, by, brx, bry, body, line, 3.5);
+  ell(g, cx - brx * .3, by - bry * .42, brx * .45, bry * .3, light);
+  // spine decorations by kingdom
+  for (let i = 0; i < 5; i++) {
+    const t = i / 4, y = by - bry * .78 + t * bry * 1.45, w = 7 + (1 - Math.abs(t - .4)) * 5;
+    if (K === 'desert') poly(g, [[cx - w, y + 6], [cx, y - 12], [cx + w, y + 6]], wing, line, 2);
+    else if (K === 'ice') poly(g, [[cx - w * .8, y + 6], [cx, y - 16], [cx + w * .8, y + 6]], '#e0f7ff', '#7cc6e8', 2);
+    else if (K === 'sea') poly(g, [[cx - 5, y + 8], [cx, y - 10], [cx + 5, y + 8]], wing, line, 2);
+    else if (K === 'jungle') { ell(g, cx - 14, y, 5, 8, shade(body, -.28)); ell(g, cx + 14, y + 6, 5, 8, shade(body, -.28)); }
+    else ell(g, cx + (i % 2 ? 10 : -10), y, 5, 5, '#ffffff');
+  }
+  // folded wings on the back
+  if (W === 'fold') for (const s of [-1, 1]) {
+    const sh = [cx + s * 22, by - bry * .5];
+    poly(g, [sh, [cx + s * 74, by - bry * 1.05 - 18], [cx + s * 62, by - bry * .2], [cx + s * 46, by + 4]], wing, line, 3);
+    g.strokeStyle = line; g.lineWidth = 5; g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(cx + s * 74, by - bry * 1.05 - 18); g.stroke();
+  }
+  // legs
+  const legs = [[-1, Math.max(0, Math.sin(ph))], [1, Math.max(0, -Math.sin(ph))]];
+  for (const [s, liftRaw] of legs) {
+    const lift = slide ? 0 : liftRaw, lx = cx + s * (slide ? 50 : 34), ly = (slide ? 262 : 250) - lift * 26 + bob * .5;
+    if (slide) { ellS(g, lx + s * 10, ly + 8, 26, 12, dark, line, 2.5); ell(g, lx + s * 22, ly + 10, 12, 8, belly); continue; }
+    ellS(g, lx, ly - 10, 22, 28, dark, line, 2.5);
+    if (lift > .25) { // sole towards the camera
+      ellS(g, lx, ly + 18 - lift * 6, 17, 13, belly, line, 2.5);
+      for (const t of [-8, 0, 8]) ell(g, lx + t, ly + 8 - lift * 6, 3.6, 3.6, line);
+    } else ellS(g, lx, 280, 19, 8, line, line, 1);
+  }
+  // tail sweeping toward the camera
+  const sway = slide ? 40 * Math.sin(ph) : Math.sin(ph) * 26, tx = cx + sway, ty = slide ? 294 : 290;
+  const tail = () => { g.beginPath(); g.moveTo(cx, by + bry * .55); g.quadraticCurveTo(cx + sway * .2, by + bry + 6, tx, ty); g.stroke(); };
+  g.strokeStyle = line; g.lineWidth = 34; tail(); g.strokeStyle = body; g.lineWidth = 28; tail();
+  g.strokeStyle = dark; g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 2, by + bry * .6); g.quadraticCurveTo(cx + sway * .2, by + bry + 4, tx, ty - 6); g.stroke();
+  if (K === 'sea') poly(g, [[tx - 22, ty - 2], [tx, ty - 14], [tx + 22, ty - 2], [tx, ty + 6]], wing, line);
+  else if (K === 'sky') { ell(g, tx - 8, ty, 11, 9, '#ffffff'); ell(g, tx + 8, ty - 3, 10, 8, '#ffffff'); }
+  else if (K === 'jungle') ellS(g, tx, ty + 2, 18, 8, wing, line, 2);
+  else if (K === 'desert') poly(g, [[tx - 16, ty], [tx, ty - 14], [tx + 16, ty], [tx, ty + 8]], wing, line);
+  else poly(g, [[tx - 14, ty], [tx, ty - 16], [tx + 14, ty], [tx, ty + 8]], '#e0f7ff', '#7cc6e8');
+}
+
+/* ---------- world constants ---------- */
+const LANE_W = 1.15, HALF = 1.8, WALL_X = 2.75, CEIL = 4.6, ZP = 4.5, ZFAR = 62, FADE = 8, SEG = 2;
+const V0 = 8.5, VMAX = 20, VRAMP = 100;          // speed (m/s) eases from V0 toward VMAX
+const GRAV = 26, JUMP_V = 8.1, SLIDE_T = .68, DANGER_T = 6, BUFFER_T = .28;
+const OBJ = { // collision + art size (world units)
+  stal:   { w: .9,  h: .8,  d: .5,  small: true },
+  pile:   { w: 1.1, h: .55, d: .7,  small: true },
+  pillar: { w: 1.15, h: CEIL, d: .9, small: false },
+  drip:   { w: 1.0, h: CEIL - .8, d: .45, small: true, top: .8 },
+  arch:   { w: 4.6, h: 1.25, d: .5, small: true, top: .8 },
+  gem:    { w: .42, h: .5 }
+};
+const ZONES = [
+  { name: 'Crystal Caves',  fog: 0xc9e9ff, floorA: 0x6a5a86, floorB: 0x5e4f78, wall: 0x4a3d6a, wallB: 0x3f345c, ceil: 0x2a2244, rib: 0x302650, crystal: 0x7ff3ff, deep: 0x7a5cff, sil: 0x3a2f5c },
+  { name: 'Ember Tunnels',  fog: 0xffcf8a, floorA: 0x7d4c3a, floorB: 0x704234, wall: 0x5c3427, wallB: 0x4f2c22, ceil: 0x30201a, rib: 0x3d241b, crystal: 0xffa040, deep: 0xff5a1f, sil: 0x4a2618 },
+  { name: 'Mossy Hollow',   fog: 0xe0ffbc, floorA: 0x5e6e48, floorB: 0x536240, wall: 0x3f5538, wallB: 0x35492f, ceil: 0x22321f, rib: 0x2b3d26, crystal: 0xb6ff6a, deep: 0x3fdc8a, sil: 0x2a3a24 },
+  { name: 'Frost Grotto',   fog: 0xf0f8ff, floorA: 0x8aa2ba, floorB: 0x7d95ad, wall: 0x5d7792, wallB: 0x526a84, ceil: 0x384a60, rib: 0x40546c, crystal: 0xc6f4ff, deep: 0x9fd8ff, sil: 0x3c4e66 }
+];
+const ZONE_LEN = 600, GEMC = ['#4cc9f0', '#f72585', '#ffd60a', '#80ed99', '#b388ff'];
+const mixC = (a, b, t) => { t = clamp(t, 0, 1); const r = (a >> 16) + (((b >> 16) - (a >> 16)) * t), g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t), bl = (a & 255) + (((b & 255) - (a & 255)) * t); return (r << 16) | (g << 8) | (bl | 0); };
+const hash = i => { let x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+/* ---------- sound ---------- */
+let ac = null, master = null, musicBus = null, noiseBuf = null, rumble = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended' && !(scene && scene.paused)) ac.resume().catch(() => {}); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .7; master.connect(ac.destination);
+    musicBus = ac.createGain(); musicBus.gain.value = .55; musicBus.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 110; const g = ac.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(master); src.start(); rumble = g;
+  } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol, bus) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(bus || master); env(g, t, .005, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, f0, f1, type = 'lowpass', bus) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = 2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(bus || master); env(g, t, .008, vol, dur); s.start(t, Math.random()); s.stop(t + dur + .05); }
+const now = () => ac ? ac.currentTime : 0;
+const sfx = {
+  jump() { const t = now(); tone('sine', 330, 660, t, .16, .16); noise(t, .12, .05, 1800, 900, 'bandpass'); },
+  land() { const t = now(); tone('sine', 140, 60, t, .1, .14); },
+  slide() { const t = now(); noise(t, .35, .12, 2400, 500, 'bandpass'); },
+  lane() { const t = now(); noise(t, .1, .07, 900, 2600, 'bandpass'); },
+  gem(n) { const t = now(), f = 880 * Math.pow(2, (n % 8) / 12); tone('triangle', f, 0, t, .1, .13); tone('triangle', f * 1.5, 0, t + .06, .16, .1); },
+  stumble() { const t = now(); tone('sine', 200, 60, t, .3, .35); noise(t, .45, .4, 900, 80); tone('square', 300, 200, t + .05, .12, .04); },
+  caught() { const t = now(); noise(t, 1.2, .6, 700, 40); tone('sine', 120, 30, t, 1, .5); [0, -3, -7].forEach((s, i) => tone('triangle', 440 * Math.pow(2, s / 12), 0, t + .35 + i * .16, .22, .1)); },
+  glide() { const t = now(); noise(t, .6, .08, 600, 1600, 'bandpass'); tone('sine', 520, 780, t, .3, .06); },
+  flap() { const t = now(); noise(t, .14, .12, 500, 200); },
+  crumble() { const t = now(); noise(t, .25, .14, 1400, 200); },
+  zone() { const t = now(); [0, 4, 7, 11, 14].forEach((s, i) => tone('triangle', 587 * Math.pow(2, s / 12), 0, t + i * .08, .22, .09)); },
+  start() { const t = now(); noise(t, .9, .35, 500, 60); [0, 5, 7, 12].forEach((s, i) => tone('triangle', 294 * Math.pow(2, s / 12), 0, t + .2 + i * .09, .2, .1)); }
+};
+// light adventurous loop: i–VII–VI–V in D minor, 8th-note sequencer
+const BPM = 128, STEP = 60 / BPM / 2;
+const BASS = [38, 36, 34, 33];
+const MEL = [12, null, 15, 17, 19, null, 17, 15, 14, null, null, 12, 10, null, 12, null, 10, null, 8, 7, 5, null, 7, 10, 7, null, 11, null, 14, null, 16, null];
+let seqStep = 0, seqT = 0, seqOn = false;
+function musicTick() {
+  if (!ac || !seqOn || muted || (scene && scene.paused)) return;
+  if (seqT < ac.currentTime) seqT = ac.currentTime + .05;
+  while (seqT < ac.currentTime + .25) {
+    const i = seqStep % 32, bar = Math.floor(i / 8), b = i % 8, root = BASS[bar], f = n => 440 * Math.pow(2, (n - 69) / 12);
+    if (b === 0 || b === 3 || b === 4 || b === 6) tone('triangle', f(root), 0, seqT, STEP * 1.6, .13, musicBus);
+    if (b === 2 || b === 7) tone('triangle', f(root + 7), 0, seqT, STEP * .9, .07, musicBus);
+    const m = MEL[i]; if (m != null && seqStep >= 32) tone('square', f(62 + m), 0, seqT, STEP * 1.5, .028, musicBus);
+    if (b % 2 === 0) tone('sine', 110, 40, seqT, .09, .12, musicBus); else noise(seqT, .04, .03, 7000, 5000, 'highpass', musicBus);
+    seqT += STEP; seqStep++;
+  }
+}
+setInterval(musicTick, 60);
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .7; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- input: swipes anywhere, keys, with buffering ---------- */
+const queue = [];
+let desk = null;
+function setDesk(on) {
+  if (desk === on) return; desk = on;
+  $('ctlText').textContent = on ? '← → or A D: change lane.  ↑, W or Space: jump.  ↓ or S: slide.  P: pause.' : 'Swipe left or right: change lane.  Swipe up: jump.  Swipe down: slide.  Swipe anywhere on the screen!';
+}
+setDesk(!isTouch);
+function act(a) { audioOn(); if (!scene || scene.mode !== 'play' || scene.paused) return; queue.push({ a, t: scene.clock }); }
+addEventListener('keydown', e => {
+  if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); return; }
+  const c = e.code;
+  if (/^(Arrow|Key[WASD]|Space)/.test(c)) { setDesk(true); e.preventDefault(); }
+  if (c === 'KeyP' || c === 'Escape') { togglePause(); return; }
+  if (c === 'KeyM') { setMute(!muted); return; }
+  if (!scene) return;
+  if (scene.mode !== 'play') { if ((c === 'Enter' || c === 'Space') && ($('title').classList.contains('show') || ($('over').classList.contains('show') && scene.overT > .6))) startGame(); return; }
+  if (scene.paused) { if (c === 'Enter' || c === 'Space') togglePause(false); return; }
+  if (c === 'ArrowLeft' || c === 'KeyA') act('L'); else if (c === 'ArrowRight' || c === 'KeyD') act('R');
+  else if (c === 'ArrowUp' || c === 'KeyW' || c === 'Space') act('U'); else if (c === 'ArrowDown' || c === 'KeyS') act('D');
+});
+const tz = $('touch'), sw = {};
+const swipeMin = () => clamp(Math.min(innerWidth, innerHeight) * .045, 22, 40);
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse');
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+  sw[e.pointerId] = { x: e.clientX, y: e.clientY, t: performance.now(), done: false };
+});
+function swipeCheck(e, end) {
+  const s = sw[e.pointerId]; if (!s || s.done) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y, ax = Math.abs(dx), ay = Math.abs(dy), m = swipeMin() * (end ? .6 : 1);
+  if (Math.max(ax, ay) < m) return;
+  s.done = true;
+  if (ax > ay) act(dx < 0 ? 'L' : 'R'); else act(dy < 0 ? 'U' : 'D');
+}
+tz.addEventListener('pointermove', e => {
+  const s = sw[e.pointerId]; if (!s) return; swipeCheck(e, false);
+  // a long, continued swipe sideways can change two lanes
+  if (s.done && !s.second) { const dx = e.clientX - s.x, dy = e.clientY - s.y; if (Math.abs(dx) > swipeMin() * 3.2 && Math.abs(dx) > Math.abs(dy) * 1.5) { s.second = true; act(dx < 0 ? 'L' : 'R'); } }
+});
+const pEnd = e => { swipeCheck(e, true); delete sw[e.pointerId]; };
+tz.addEventListener('pointerup', pEnd); tz.addEventListener('pointercancel', e => delete sw[e.pointerId]);
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+/* ---------- textures ---------- */
+const DRES = 1.5, DPPU = 240; // dragon base px per world unit, texture resolution multiplier
+const TPPU = 220;             // obstacle texture px per world unit
+function canvasTex(sc, key, w, h, fn) {
+  if (sc.textures.exists(key)) sc.textures.remove(key);
+  const tex = sc.textures.createCanvas(key, Math.ceil(w), Math.ceil(h)); const g = tex.getContext(); fn(g, w, h); tex.refresh(); return tex;
+}
+function rockGrad(g, x0, y0, x1, y1, a, b) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; }
+function makeTextures(sc) {
+  // dragon frames
+  const DF = { run: 6 };
+  for (let i = 0; i < DF.run; i++) canvasTex(sc, 'd_run' + i, 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: i / DF.run, wing: 'fold' }); });
+  canvasTex(sc, 'd_look', 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: .25, wing: 'fold', lookBack: true }); });
+  canvasTex(sc, 'd_jump', 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: .25, wing: 'flap' }); });
+  canvasTex(sc, 'd_glide0', 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: .25, wing: 'spread' }); });
+  canvasTex(sc, 'd_glide1', 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: .25, wing: 'down' }); });
+  canvasTex(sc, 'd_slide0', 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: .1, wing: 'fold', slide: true }); });
+  canvasTex(sc, 'd_slide1', 360 * DRES, 300 * DRES, g => { g.scale(DRES, DRES); drawDragonBack(g, look, { leg: .6, wing: 'fold', slide: true }); });
+  const P = TPPU;
+  // short stalagmite cluster (jump or dodge)
+  canvasTex(sc, 'stal', OBJ.stal.w * P, OBJ.stal.h * P + 6, (g, w, h) => {
+    const H = h - 6, cone = (x, bw, ht, c1, c2) => { g.beginPath(); g.moveTo(x - bw, H); g.quadraticCurveTo(x - bw * .3, H - ht * .55, x, H - ht); g.quadraticCurveTo(x + bw * .35, H - ht * .5, x + bw, H); g.closePath(); g.fillStyle = rockGrad(g, x - bw, 0, x + bw, 0, c1, c2); g.fill(); g.lineWidth = 5; g.strokeStyle = '#2a1d18'; g.stroke(); g.strokeStyle = 'rgba(255,240,220,.55)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - bw * .55, H - 6); g.quadraticCurveTo(x - bw * .25, H - ht * .5, x - 3, H - ht + 10); g.stroke(); };
+    cone(w * .28, w * .2, H * .62, '#c9a98a', '#7a5a44'); cone(w * .74, w * .2, H * .7, '#c9a98a', '#7a5a44'); cone(w * .5, w * .26, H * .98, '#e2c4a0', '#86644c');
+    ell(g, w * .5, H + 1, w * .46, 7, 'rgba(40,25,20,.5)');
+  });
+  // rock pile (jump)
+  canvasTex(sc, 'pile', OBJ.pile.w * P, OBJ.pile.h * P + 6, (g, w, h) => {
+    const H = h - 6, rock = (x, y, rx, ry) => { ellS(g, x, y, rx, ry, rockGrad(g, x - rx, y - ry, x + rx, y + ry, '#b79d86', '#5e4a3c'), '#2a1d18', 5); ell(g, x - rx * .3, y - ry * .4, rx * .4, ry * .25, 'rgba(255,240,220,.45)'); };
+    rock(w * .22, H - 30, 46, 30); rock(w * .78, H - 30, 48, 30); rock(w * .5, H - 36, 58, 36); rock(w * .36, H - 80, 40, 30); rock(w * .64, H - 78, 42, 30); rock(w * .5, H - 100, 30, 22);
+  });
+  // big pillar (must go around)
+  canvasTex(sc, 'pillar', OBJ.pillar.w * P, OBJ.pillar.h * P, (g, w, h) => {
+    g.beginPath(); g.moveTo(w * .02, h); g.bezierCurveTo(w * .14, h * .6, w * .26, h * .45, w * .2, 0); g.lineTo(w * .82, 0); g.bezierCurveTo(w * .74, h * .4, w * .88, h * .62, w * .98, h); g.closePath();
+    g.fillStyle = rockGrad(g, 0, 0, w, 0, '#9c7f6a', '#3e2e26'); g.fill(); g.lineWidth = 8; g.strokeStyle = '#1e1411'; g.stroke();
+    g.strokeStyle = 'rgba(255,236,210,.5)'; g.lineWidth = 8; g.beginPath(); g.moveTo(w * .14, h * .96); g.bezierCurveTo(w * .22, h * .6, w * .3, h * .45, w * .28, h * .05); g.stroke();
+    g.strokeStyle = 'rgba(30,18,14,.55)'; g.lineWidth = 5; for (let i = 0; i < 7; i++) { const y = h * (.12 + i * .12); g.beginPath(); g.moveTo(w * .4, y); g.lineTo(w * .55, y + 26); g.lineTo(w * .5, y + 52); g.stroke(); }
+    // warning stripe of glowing moss so it reads as solid
+    ell(g, w * .5, h * .985, w * .52, 16, 'rgba(30,20,15,.6)');
+  });
+  // hanging stalactite (slide or dodge); bottom tip at texture bottom
+  canvasTex(sc, 'drip', OBJ.drip.w * P, OBJ.drip.h * P, (g, w, h) => {
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.bezierCurveTo(w * .9, h * .5, w * .72, h * .78, w * .62, h * .96); g.lineTo(w * .5, h); g.lineTo(w * .38, h * .95); g.bezierCurveTo(w * .26, h * .76, w * .1, h * .5, 0, 0); g.closePath();
+    g.fillStyle = rockGrad(g, 0, 0, w, 0, '#a98b74', '#4b382d'); g.fill(); g.lineWidth = 7; g.strokeStyle = '#1e1411'; g.stroke();
+    g.strokeStyle = 'rgba(255,236,210,.5)'; g.lineWidth = 6; g.beginPath(); g.moveTo(w * .2, h * .1); g.bezierCurveTo(w * .28, h * .5, w * .38, h * .75, w * .46, h * .93); g.stroke();
+    g.fillStyle = 'rgba(160,240,255,.9)'; g.beginPath(); g.arc(w * .5, h - 10, 8, 0, TAU); g.fill();
+  });
+  // low arch across the whole tunnel (slide)
+  canvasTex(sc, 'arch', OBJ.arch.w * P, OBJ.arch.h * P, (g, w, h) => {
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * .93, h);
+    for (let i = 0; i <= 12; i++) { const x = w * (.93 - i * .86 / 12), y = h * (i % 2 ? .62 : .82) + (i % 3) * 6; g.lineTo(x, i % 2 ? y : h - (i % 4 ? 8 : 0)); }
+    g.lineTo(0, h); g.closePath();
+    g.fillStyle = rockGrad(g, 0, 0, 0, h, '#6d5446', '#a8876e'); g.fill(); g.lineWidth = 8; g.strokeStyle = '#1e1411'; g.stroke();
+    g.strokeStyle = 'rgba(255,236,210,.45)'; g.lineWidth = 6; g.beginPath(); g.moveTo(w * .06, h * .3); g.lineTo(w * .94, h * .3); g.stroke();
+    for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(150,240,255,.85)'; g.beginPath(); g.arc(w * (.1 + i * .1), h * .48, 6, 0, TAU); g.fill(); }
+  });
+  // crystal gems
+  GEMC.forEach((c, i) => canvasTex(sc, 'gem' + i, OBJ.gem.w * P + 12, OBJ.gem.h * P + 12, (g, w, h) => {
+    const cx = w / 2, t = 6, b = h - 6, m = h * .36;
+    poly(g, [[cx, t], [w - 6, m], [cx, b], [6, m]], c, shade(c, -.55), 4);
+    poly(g, [[cx, t], [w - 6, m], [cx, m + 6]], shade(c, .35)); poly(g, [[cx, t], [6, m], [cx, m + 6]], shade(c, .6));
+    poly(g, [[6, m], [cx, m + 6], [cx, b]], shade(c, -.15));
+    ell(g, cx - w * .14, h * .26, 5, 9, 'rgba(255,255,255,.85)', -.6);
+  }));
+  canvasTex(sc, 'pebble', 64, 56, (g, w, h) => { ellS(g, 32, 28, 26, 22, rockGrad(g, 6, 6, 58, 50, '#b59a84', '#4e3d31'), '#1e1411', 4); ell(g, 24, 20, 8, 5, 'rgba(255,240,220,.5)'); });
+  canvasTex(sc, 'glow', 128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+}
+function drawPortrait() {
+  const c = $('portrait'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  g.save(); g.translate(14, 40); g.scale(1.6, 1.6); drawDragon(g, look, 1); g.restore();
+  $('who').textContent = look.name ? `${look.name} of the ${KINGDOMS[look.kingdom].label} Kingdom is ready to run!` : 'A little dragon is ready to run!';
+}
+drawPortrait();
+
+/* ---------- game scene ---------- */
+let scene = null;
+class Run extends Phaser.Scene {
+  constructor() { super('run'); }
+  create() {
+    makeTextures(this);
+    this.g = this.add.graphics().setDepth(0);         // tunnel, floor, chasms, shadows
+    this.fg = this.add.graphics().setDepth(5000);      // chasing boulder, dust
+    this.pool = []; this.poolI = 0;
+    this.dragon = this.add.image(0, 0, 'd_run0').setOrigin(.5, 285 / 300);
+    this.clock = 0; this.mode = 'title'; this.paused = false;
+    this.layout(); this.scale.on('resize', () => this.layout());
+    this.reset(); this.mode = 'title';
+    scene = this; window.__de = this;
+  }
+  layout() {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height;
+    this.U = Math.min(w, h) / 720; this.VW = w / this.U; this.VH = h / this.U;
+    cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    const portrait = this.VH > this.VW * 1.05;
+    this.groundY = this.VH * (portrait ? .78 : .81);
+    this.HOR = this.VH * (portrait ? .22 : .19);
+    const halfPx = Math.min(this.VW * .40, this.VH * .46);
+    this.F = halfPx * ZP / HALF; this.camH = (this.groundY - this.HOR) * ZP / this.F;
+    this.Rb = Math.min(this.VW * .62, this.VH * .44);
+  }
+  reset() {
+    this.s = 0; this.v = V0; this.t = 0; this.objs = []; this.chasms = []; this.parts = []; this.nextS = 40; this.genCount = 0;
+    this.p = { x: 0, lane: 0, y: 0, vy: 0, air: false, slideT: 0, glide: false, stumbleT: 0, inv: 0, anim: 0, rescue: false, landT: 0 };
+    this.danger = 0; this.gems = 0; this.camX = 0; this.curv = 0; this.boulderA = 0; this.caughtT = 0; this.overT = 0;
+    this.tut = best < 350 ? 0 : -1; this.hintObj = null; this.zone = 0; this.debrisT = 0; this.shake = 0; queue.length = 0;
+    this.stats = { stumbles: 0, react: [], reactV: [] };
+  }
+  start() { this.reset(); this.mode = 'play'; this.paused = false; this.introT = 1.2; banner('Run!', 1.1); sfx.start(); seqOn = true; seqStep = 0; hud(this); }
+  /* ---- world generation ---- */
+  put(type, lane, s, extra) { const o = Object.assign({ type, lane, s, d: OBJ[type] ? OBJ[type].d || 0 : 0, hit: false, id: this.genCount++ }, extra || {}); this.objs.push(o); return o; }
+  gemLine(lane, s0, n, gap, yFn) { const c = Math.floor(Math.random() * GEMC.length); for (let i = 0; i < n; i++) this.put('gem', lane, s0 + i * gap, { y: yFn ? yFn(i) : .45, c, d: .3 }); }
+  difficulty() { return clamp((this.v - V0) / (VMAX - V0), 0, 1); }
+  generate() {
+    while (this.nextS < this.s + ZFAR + 10) {
+      const s = this.nextS, d = this.difficulty();
+      let len = 0;
+      if (this.tut >= 0 && this.tut < 5) { len = this.tutorialRow(s); this.tut++; }
+      else len = this.randomRow(s, d);
+      const gapT = lerp(1.55, .82, d) + rnd(0, lerp(.6, .3, d));
+      this.nextS = s + len + gapT * Math.max(this.v, V0 + 2);
+    }
+  }
+  tutorialRow(s) {
+    const T = this.tut, L = ['L', 'R'];
+    if (T === 0) { this.put('stal', 0, s, { hint: 'dodge' }); this.gemLine(-1, s - 4, 5, 1.6); return 1; }
+    if (T === 1) { for (const l of [-1, 0, 1]) this.put('pile', l, s, l === 0 ? { hint: 'jump' } : {}); this.gemLine(0, s - 2, 3, 1.4, i => [1.0, 1.5, 1.0][i]); return 1; }
+    if (T === 2) { this.put('arch', 9, s, { hint: 'slide' }); return 1; }
+    if (T === 3) { const len = 4; this.chasms.push({ s0: s, s1: s + len, hint: 'chasm' }); this.gemLine(0, s, 3, len / 2, () => 1.1); return len; }
+    this.put('pillar', -1, s, { hint: 'pillar' }); this.put('pillar', 1, s); this.gemLine(0, s - 3, 4, 1.4); return 1;
+  }
+  randomRow(s, d) {
+    const lanes = [-1, 0, 1], r = Math.random(), free = pick(lanes), others = lanes.filter(l => l !== free);
+    const W = [['stal1', 1], ['stal2', d > .12 ? 1 : .2], ['pile', 1], ['pillar', .9 + d], ['pillar2', d > .25 ? .8 + d : 0], ['drip', .6 + d * .6], ['arch', .7], ['chasm', .7], ['glide', .35], ['mix', d > .35 ? 1.2 : 0], ['gems', lerp(.9, .3, d)]];
+    let tot = W.reduce((a, w) => a + w[1], 0), x = Math.random() * tot, k = W[0][0]; for (const [n, w] of W) { if ((x -= w) < 0) { k = n; break; } }
+    if (k === this.lastK && (k === 'glide' || k === 'arch' || k === 'chasm')) k = 'stal1';
+    this.lastK = k;
+    switch (k) {
+      case 'stal1': { const l = pick(lanes); this.put('stal', l, s); if (Math.random() < .7) this.gemLine(pick(lanes.filter(q => q !== l)), s - 3, 4, 1.5); return 1; }
+      case 'stal2': for (const l of others) this.put('stal', l, s); this.gemLine(free, s - 3, 4, 1.5); return 1;
+      case 'pile': { const n = Math.random() < .5 ? 3 : 2, ls = n === 3 ? lanes : others; for (const l of ls) this.put('pile', l, s); const gl = ls[Math.floor(Math.random() * ls.length)]; this.gemLine(gl, s - 1.8, 3, 1.6, i => [1.0, 1.45, 1.0][i]); return 1; }
+      case 'pillar': { const l = pick(lanes); this.put('pillar', l, s); if (d > .15 && Math.random() < .5) this.put('stal', pick(lanes.filter(q => q !== l)), s); return 1; }
+      case 'pillar2': for (const l of others) this.put('pillar', l, s); this.gemLine(free, s - 2, 4, 1.3); return 1;
+      case 'drip': { const ls = Math.random() < .5 ? [pick(lanes)] : others; for (const l of ls) this.put('drip', l, s); return 1; }
+      case 'arch': this.put('arch', 9, s); if (Math.random() < .6) this.gemLine(pick(lanes), s - .3, 2, .9, () => .35); return 1;
+      case 'chasm': { const len = rnd(3, 4.5) + d * 1.2; this.chasms.push({ s0: s, s1: s + len }); this.gemLine(pick(lanes), s + .4, 3, (len - .8) / 2, () => 1.15); return len; }
+      case 'glide': { const len = rnd(9, 13); this.chasms.push({ s0: s, s1: s + len, glide: true }); const l = pick(lanes), l2 = pick(lanes); this.gemLine(l, s + 1, 4, 1.2, () => 1.0); this.gemLine(l2, s + 6.5, 4, 1.2, () => 1.0); return len; }
+      case 'mix': { // pillar in one lane, something to jump or slide in another, the third is open or jumpable
+        const pl = pick(lanes), rest = lanes.filter(l => l !== pl); this.put('pillar', pl, s);
+        if (Math.random() < .5) { this.put('pile', rest[0], s); this.put('stal', rest[1], s + .1); } else { this.put('drip', rest[0], s); if (Math.random() < .5) this.put('drip', rest[1], s); }
+        return 1;
+      }
+      default: { const l = pick(lanes), l2 = pick(lanes); this.gemLine(l, s, 5, 1.5); this.gemLine(l2, s + 9, 5, 1.5); return 14; }
+    }
+  }
+  /* ---- update ---- */
+  update(time, delta) {
+    const rdt = Math.min(delta, 50) / 1000;
+    if (this.paused) return;
+    this.clock += rdt;
+    if (this.mode === 'play') this.updPlay(rdt);
+    else if (this.mode === 'caught') { this.caughtT += rdt; this.danger = Math.min(1.6, this.danger + rdt * 1.4); this.boulderA += rdt * 4; if (this.caughtT > 1.5 && this.mode === 'caught') { this.mode = 'over'; gameOver(this); } }
+    else if (this.mode === 'over') this.overT += rdt;
+    else if (this.mode === 'title') { this.s += 6 * rdt; this.t += rdt; this.p.anim += rdt * 6 / 2.2; this.boulderA += rdt * 2; this.generate(); this.objs = this.objs.filter(o => o.s - this.s + ZP > .6); this.chasms = this.chasms.filter(c => c.s1 - this.s + ZP > .6); }
+    for (const q of this.parts) { q.vy -= (q.g == null ? 18 : q.g) * rdt; q.x += q.vx * rdt; q.y += q.vy * rdt; q.s += q.vs * rdt; q.life -= rdt; if (q.y < 0 && q.bounce) { q.y = 0; q.vy = -q.vy * .35; q.vx *= .6; q.bounce--; } }
+    this.parts = this.parts.filter(q => q.life > 0);
+    this.draw();
+  }
+  updPlay(dt) {
+    const p = this.p;
+    this.t += dt;
+    this.v = V0 + (VMAX - V0) * (1 - Math.exp(-this.t / VRAMP));
+    this.generate();
+    // buffered actions
+    for (let i = 0; i < queue.length; i++) {
+      const q = queue[i]; if (this.clock - q.t > BUFFER_T) { queue.splice(i--, 1); continue; }
+      if (this.doAct(q.a)) queue.splice(i--, 1);
+    }
+    // advance in small steps so nothing tunnels
+    const dist = this.v * dt, n = Math.max(1, Math.ceil(dist / .2)), sdt = dt / n;
+    for (let k = 0; k < n && this.mode === 'play'; k++) this.step(sdt);
+    p.x += (p.lane * LANE_W - p.x) * Math.min(1, dt * 16);
+    this.camX += (p.x * .45 - this.camX) * Math.min(1, dt * 7);
+    p.anim += dt * this.v / 2.4;
+    this.danger = Math.max(0, this.danger - dt / DANGER_T);
+    if (p.inv > 0) p.inv -= dt; if (p.stumbleT > 0) p.stumbleT -= dt; if (this.introT > 0) this.introT -= dt;
+    this.curv = .0011 * Math.sin(this.s / 110) + .0006 * Math.sin(this.s / 47 + 1);
+    // zone change
+    const z = Math.floor(this.s / ZONE_LEN) % ZONES.length; if (z !== this.zone) { this.zone = z; banner(ZONES[z].name, 1.6); sfx.zone(); }
+    // crumbling ceiling debris behind and beside the dragon
+    this.debrisT -= dt * (1 + this.danger * 2);
+    if (this.debrisT <= 0) { this.debrisT = rnd(.08, .22); const side = Math.random() < .5 ? -1 : 1, near = Math.random() < .55; this.parts.push({ kind: 'rock', x: near ? rnd(-2.4, 2.4) : side * rnd(1.4, 2.3), y: CEIL - .2, s: this.s - ZP + (near ? rnd(.9, 2.6) : rnd(2, 10)), vx: rnd(-.4, .4), vy: rnd(-2, 0), vs: this.v * (near ? .6 : 1), r: rnd(.1, near ? .24 : .2), life: 2.2, bounce: 1, spin: rnd(-6, 6) }); }
+    this.shake = .6 + this.danger * 1.6;
+    if (rumble) rumble.gain.setTargetAtTime(muted ? 0 : .18 + this.danger * .35, ac.currentTime, .1);
+    // tutorial hints
+    if (this.tut >= 0) for (const o of [...this.objs, ...this.chasms]) if (o.hint && !o.hinted) { const zz = (o.s0 != null ? o.s0 : o.s) - this.s + ZP; if (zz < this.v * 1.6 + ZP) { o.hinted = true; showHint(o.hint); } }
+    // cleanup
+    for (const o of this.objs) if (o.seenT != null && !o.reached && o.s <= this.s) { o.reached = true; this.stats.react.push(+(this.t - o.seenT).toFixed(3)); this.stats.reactV.push(+this.v.toFixed(2)); }
+    this.objs = this.objs.filter(o => o.s + o.d - this.s + ZP > .5); this.chasms = this.chasms.filter(c => c.s1 - this.s + ZP > .5);
+    hud(this);
+  }
+  doAct(a) {
+    const p = this.p;
+    if (a === 'L' || a === 'R') { const nl = clamp(p.lane + (a === 'L' ? -1 : 1), -1, 1); if (nl !== p.lane) { p.lane = nl; sfx.lane(); } return true; }
+    if (a === 'U') {
+      if (p.air) return false;
+      p.slideT = 0; p.air = true; p.vy = JUMP_V; sfx.jump(); return true;
+    }
+    if (a === 'D') {
+      if (p.glide) return true;
+      if (p.air) { if (p.vy > -14) p.vy = -16; return false; } // fast-drop, then slide on landing
+      if (p.slideT <= 0) sfx.slide(); p.slideT = SLIDE_T; return true;
+    }
+    return true;
+  }
+  overChasm(s) { for (const c of this.chasms) if (s > c.s0 + .15 && s < c.s1 - .1) return c; return null; }
+  step(dt) {
+    const p = this.p; this.s += this.v * dt;
+    const ch = this.overChasm(this.s);
+    if (p.air) {
+      if (ch && (p.vy < 0 || p.rescue)) { // wings out: glide across
+        if (!p.glide) { p.glide = true; sfx.glide(); }
+        if (p.rescue) { p.vy -= GRAV * .5 * dt; if (p.vy < 0) p.rescue = false; p.y += p.vy * dt; }
+        else { p.vy = 0; p.y += ((ch.glide ? 1.0 : .85) - p.y) * Math.min(1, dt * 3); }
+      } else {
+        if (p.glide && !ch) p.glide = false;
+        p.vy -= GRAV * dt; p.y += p.vy * dt;
+        if (p.y <= 0 && !ch) { p.y = 0; p.vy = 0; p.air = false; p.landT = .12; sfx.land(); }
+        else if (p.y <= 0 && ch) { p.y = 0; this.fall(); }
+      }
+    } else {
+      if (p.slideT > 0) p.slideT -= dt;
+      if (ch) this.fall();
+    }
+    // collisions
+    const lane = Math.round(p.x / LANE_W), ps = this.s;
+    for (const o of this.objs) {
+      if (o.hit) continue;
+      if (o.s > ps + .3 || o.s + o.d < ps - .3) continue;
+      const ln = o.type === 'arch' ? lane : o.lane;
+      if (ln !== lane) continue;
+      if (o.type === 'gem') { if (Math.abs((o.y || .45) - (p.y + .45)) < .8) { o.hit = true; this.gems++; sfx.gem(this.gems); this.sparkle(o); } continue; }
+      if (p.inv > 0 && o.type !== 'pillar') continue;
+      let hit = false;
+      if (o.type === 'stal') hit = p.y < OBJ.stal.h - .2;
+      else if (o.type === 'pile') hit = p.y < OBJ.pile.h - .15;
+      else if (o.type === 'pillar') hit = true;
+      else if (o.type === 'drip' || o.type === 'arch') hit = p.slideT <= 0;
+      if (hit) { o.hit = true; if (o.type === 'pillar') { if (p.inv > 0) { o.hit = false; continue; } this.caught('pillar'); return; } this.smash(o); this.stumble(o.type); if (this.mode !== 'play') return; }
+    }
+  }
+  fall() { // dropped into a chasm: flap back out, but it costs a stumble
+    const p = this.p; if (p.rescue) return;
+    p.air = true; p.rescue = true; p.vy = 7.5; p.glide = true; sfx.flap();
+    this.stumble('chasm');
+  }
+  stumble(kind) {
+    const p = this.p; this.stats.stumbles++;
+    if (this.danger > 0) { this.caught(kind); return; }
+    this.danger = 1; p.stumbleT = .55; p.inv = .7; sfx.stumble(); this.cameras.main.shake(220, .008);
+    banner(kind === 'chasm' ? 'Flap flap! Watch out!' : 'Stumble! The rocks are close!', 1.2);
+  }
+  caught(kind) { this.mode = 'caught'; this.caughtT = 0; this.why = kind; this.p.stumbleT = 2; sfx.caught(); this.cameras.main.shake(700, .014); seqOn = false; if (rumble) rumble.gain.setTargetAtTime(0, ac.currentTime, .6); }
+  smash(o) { sfx.crumble(); for (let i = 0; i < 10; i++) this.parts.push({ kind: 'rock', x: o.lane * LANE_W + rnd(-.4, .4), y: rnd(.1, .8), s: o.s, vx: rnd(-2.5, 2.5), vy: rnd(2, 6), vs: this.v * rnd(.7, 1.1), r: rnd(.08, .2), life: .9, bounce: 1, spin: rnd(-8, 8) }); }
+  sparkle(o) { for (let i = 0; i < 8; i++) this.parts.push({ kind: 'spark', x: o.lane * LANE_W, y: o.y || .45, s: o.s, vx: rnd(-2, 2), vy: rnd(-1, 3), vs: this.v * .9, r: rnd(.05, .1), life: .45, g: 3, col: GEMC[o.c || 0] }); }
+  /* ---- drawing ---- */
+  cssPerUnit(z) { return this.F / z * this.U / (window.devicePixelRatio > 2 ? 2 : (window.devicePixelRatio || 1)); }
+  proj(x, y, z) { const k = this.F / z, cz = Math.max(0, z - ZP); return { x: this.VW / 2 + (x + this.curv * cz * cz - this.camX) * k, y: this.HOR + (this.camH - y) * k, k }; }
+  spr(key) { let im = this.pool[this.poolI]; if (!im) { im = this.add.image(0, 0, key); this.pool.push(im); } else if (im.texture.key !== key) im.setTexture(key); this.poolI++; im.setVisible(true).setAlpha(1).setAngle(0).setTint(0xffffff).setBlendMode(0); return im; }
+  zoneCols() {
+    const pos = this.s / ZONE_LEN, i = Math.floor(pos) % ZONES.length, f = pos - Math.floor(pos), A = ZONES[i], B = ZONES[(i + 1) % ZONES.length], t = clamp((f - .9) / .1, 0, 1), o = {};
+    for (const k in A) if (typeof A[k] === 'number') o[k] = mixC(A[k], B[k], t);
+    return o;
+  }
+  draw() {
+    const g = this.g, fg = this.fg, Z = this.zoneCols(), VW = this.VW, VH = this.VH, p = this.p;
+    g.clear(); fg.clear(); this.poolI = 0;
+    // backdrop: dark rock fading into the glow of the way out
+    g.fillStyle(Z.ceil, 1); g.fillRect(0, 0, VW, VH);
+    const far = this.proj(0, 0, ZFAR), farTop = this.proj(0, CEIL, ZFAR);
+    g.fillStyle(Z.fog, .25); g.fillEllipse(far.x, (far.y + farTop.y) / 2, (WALL_X * 4) * far.k, (CEIL * 2) * far.k);
+    g.fillStyle(Z.fog, 1); g.fillEllipse(far.x, (far.y + farTop.y) / 2, (WALL_X * 2.1) * far.k, (CEIL * 1.05) * far.k);
+    const fogAt = z => Math.pow(clamp((z - 10) / (ZFAR - 10), 0, 1), 1.3);
+    const Q = (a, b, c, d, col, al = 1) => { g.fillStyle(col, al); g.fillPoints([a, b, c, d], true); };
+    // tunnel segments, far to near
+    const camS = this.s - ZP, i0 = Math.floor(camS / SEG);
+    for (let i = i0 + Math.ceil(ZFAR / SEG); i >= i0; i--) {
+      let z1 = i * SEG - camS, z2 = z1 + SEG; if (z2 < .7) continue; z1 = Math.max(.7, z1); z2 = Math.min(ZFAR, z2); if (z1 >= z2) continue;
+      const f = fogAt((z1 + z2) / 2), alt = i % 2 === 0, rib = ((i % 5) + 5) % 5 === 0;
+      const fl1 = this.proj(-HALF, 0, z1), fr1 = this.proj(HALF, 0, z1), fl2 = this.proj(-HALF, 0, z2), fr2 = this.proj(HALF, 0, z2);
+      const wl1 = this.proj(-WALL_X, CEIL, z1), wr1 = this.proj(WALL_X, CEIL, z1), wl2 = this.proj(-WALL_X, CEIL, z2), wr2 = this.proj(WALL_X, CEIL, z2);
+      Q(wl1, wr1, wr2, wl2, mixC(rib ? Z.rib : Z.ceil, Z.fog, f * .9));
+      Q(wl1, fl1, fl2, wl2, mixC(rib ? Z.rib : (alt ? Z.wall : Z.wallB), Z.fog, f));
+      Q(wr1, fr1, fr2, wr2, mixC(rib ? Z.rib : (alt ? Z.wallB : Z.wall), Z.fog, f));
+      Q(fl1, fr1, fr2, fl2, mixC(alt ? Z.floorA : Z.floorB, Z.fog, f));
+      if (alt) for (const lx of [-LANE_W / 2, LANE_W / 2]) { const a = this.proj(lx - .03, 0, z1), b = this.proj(lx + .03, 0, z1), c = this.proj(lx + .03, 0, z2), d = this.proj(lx - .03, 0, z2); Q(a, b, c, d, 0xffffff, .13 * (1 - f)); }
+      // wall crystals
+      const hs = hash(i);
+      if (hs < .32 && z1 > 1) {
+        const side = hs < .16 ? -1 : 1, zc = (z1 + z2) / 2, yb = .5 + hash(i + 7) * 1.6, xb = side * (HALF + (WALL_X - HALF) * yb / CEIL);
+        const col = mixC(Z.crystal, Z.fog, f * .6), b0 = this.proj(xb, yb, zc);
+        g.fillStyle(col, .13 * (1 - f)); g.fillCircle(b0.x, b0.y - .18 * b0.k, .34 * b0.k);
+        for (let j = 0; j < 3; j++) {
+          const a = (j - 1) * .5 - side * .35, L = .45 - Math.abs(j - 1) * .14, wd = .07;
+          const bx = xb - side * .02 * j, P0 = this.proj(bx - wd, yb, zc), P1 = this.proj(bx + wd, yb, zc), T = this.proj(bx + Math.sin(a) * L, yb + Math.cos(a) * L, zc), M = this.proj(bx + Math.sin(a) * L * .7 + wd, yb + Math.cos(a) * L * .7, zc);
+          g.fillStyle(col, 1); g.fillPoints([P0, P1, M, T], true); g.fillStyle(0xffffff, .5 * (1 - f)); g.fillTriangle(P0.x, P0.y, T.x, T.y, (P0.x + P1.x) / 2, (P0.y + P1.y) / 2);
+        }
+      }
+    }
+    // chasms (in the floor plane)
+    for (const c of this.chasms) {
+      const z0 = Math.max(.7, c.s0 - this.s + ZP), z1 = Math.min(ZFAR, c.s1 - this.s + ZP); if (z1 <= z0 || z0 > ZFAR) continue;
+      const f = fogAt(z1);
+      const a = this.proj(-HALF, 0, z0), b = this.proj(HALF, 0, z0), cc = this.proj(HALF, 0, z1), d = this.proj(-HALF, 0, z1);
+      Q(a, b, cc, d, mixC(0x0c0814, Z.fog, f * .7));
+      const fb = this.proj(-HALF, -1.6, z1), fbr = this.proj(HALF, -1.6, z1), clipY = Math.max(a.y, b.y);
+      const yb = Math.min(fb.y, clipY), ybr = Math.min(fbr.y, clipY);
+      Q(d, cc, { x: fbr.x, y: ybr }, { x: fb.x, y: yb }, mixC(Z.wallB, Z.fog, f));
+      if (z1 - z0 > .8) { const zm0 = z0 + .3, zm1 = z1 - .3; Q(this.proj(-HALF * .75, 0, zm0), this.proj(HALF * .75, 0, zm0), this.proj(HALF * .6, 0, zm1), this.proj(-HALF * .6, 0, zm1), Z.deep, .22 * (1 - f)); }
+      g.lineStyle(Math.max(1.5, .05 * d.k), 0xffffff, .35 * (1 - f)); g.lineBetween(d.x, d.y, cc.x, cc.y);
+    }
+    // objects, far to near (depth sorts them against the dragon)
+    const objs = this.objs.slice().sort((A, B) => B.s - A.s);
+    for (const o of objs) {
+      if (o.hit) continue;
+      const z = o.s - this.s + ZP; if (z > ZFAR || z < .75) continue;
+      const fade = clamp((ZFAR - z) / FADE, 0, 1), f = fogAt(z), tint = mixC(0xffffff, Z.sil, f * .75);
+      if (o.type !== 'gem' && o.seenT == null && fade > .9 && Math.min(OBJ[o.type].w, OBJ[o.type].h) * this.cssPerUnit(z) >= 20) o.seenT = this.t;
+      if (o.type === 'gem') {
+        const bob = Math.sin(this.clock * 4 + o.id) * .06, q = this.proj(o.lane * LANE_W, (o.y || .45) + bob, z), im = this.spr('gem' + o.c);
+        im.setOrigin(.5, .5).setPosition(q.x, q.y).setScale(q.k / TPPU * (.75 + .25 * Math.abs(Math.cos(this.clock * 3 + o.id))), q.k / TPPU).setDepth(100 + (ZFAR - z) * 10).setAlpha(fade);
+        const gl = this.spr('glow'); gl.setOrigin(.5).setPosition(q.x, q.y).setScale(q.k * .9 / 128).setDepth(99 + (ZFAR - z) * 10).setAlpha(.5 * fade).setTint(parseInt(GEMC[o.c].slice(1), 16)).setBlendMode(Phaser.BlendModes.ADD);
+        continue;
+      }
+      const def = OBJ[o.type], x = o.type === 'arch' ? 0 : o.lane * LANE_W, base = def.top || 0;
+      const q = this.proj(x, base, z), im = this.spr(o.type);
+      im.setOrigin(.5, 1).setPosition(q.x, q.y + (def.top ? 0 : .03 * q.k)).setScale(q.k / TPPU).setDepth(100 + (ZFAR - z) * 10).setAlpha(fade).setTint(tint);
+      if (!def.top) { g.fillStyle(0x000000, .25 * fade * (1 - f)); g.fillEllipse(q.x, q.y, def.w * q.k * 1.05, .25 * q.k); }
+      if (o.type === 'pillar' && fade > 0) { const gl = this.spr('glow'); gl.setOrigin(.5).setPosition(q.x, q.y - .1 * q.k).setScale(q.k * 1.6 / 128, q.k * .5 / 128).setDepth(99 + (ZFAR - z) * 10).setAlpha(.35 * fade).setTint(0xff6040).setBlendMode(Phaser.BlendModes.ADD); }
+    }
+    // particles
+    for (const q of this.parts) {
+      const z = q.s - this.s + ZP; if (z < .6 || z > ZFAR) continue;
+      const P = this.proj(q.x, Math.max(0, q.y), z);
+      if (q.kind === 'spark') { const im = this.spr('glow'); im.setOrigin(.5).setPosition(P.x, P.y).setScale(q.r * 4 * P.k / 128).setDepth(100 + (ZFAR - z) * 10).setAlpha(clamp(q.life * 3, 0, 1)).setTint(parseInt(q.col.slice(1), 16)).setBlendMode(Phaser.BlendModes.ADD); continue; }
+      const im = this.spr('pebble'); im.setOrigin(.5).setPosition(P.x, P.y - q.r * P.k).setScale(q.r * 2 * P.k / 64).setDepth(100 + (ZFAR - z) * 10).setAngle(q.life * q.spin * 57).setAlpha(clamp(q.life * 3, 0, 1));
+    }
+    // the dragon
+    const dz = ZP, dp = this.proj(p.x, p.y, dz), gp = this.proj(p.x, 0, dz);
+    if (!this.overChasm(this.s)) { g.fillStyle(0x000000, .32 / (1 + p.y)); g.fillEllipse(gp.x, gp.y, .85 * gp.k / (1 + p.y * .4), .22 * gp.k / (1 + p.y * .4)); }
+    let key;
+    if (p.glide) key = 'd_glide' + (Math.floor(this.clock * (p.rescue ? 10 : 3)) % 2);
+    else if (p.air) key = 'd_jump';
+    else if (p.slideT > 0) key = 'd_slide' + (Math.floor(this.clock * 10) % 2);
+    else if ((this.danger > .55 && Math.floor(this.clock * 1.5) % 3 === 0) || this.mode === 'caught') key = 'd_look';
+    else key = 'd_run' + (Math.floor(p.anim * 6) % 6 + 6) % 6;
+    const sc = dp.k / (DPPU * DRES), d = this.dragon;
+    if (d.texture.key !== key) d.setTexture(key);
+    d.setPosition(dp.x, dp.y + (p.landT > 0 ? .04 * dp.k : 0)).setScale(sc * (p.landT > 0 ? 1.06 : 1), sc * (p.landT > 0 ? .94 : 1)).setDepth(100 + (ZFAR - dz) * 10 + 5);
+    d.setAngle(p.stumbleT > 0 ? Math.sin(this.clock * 30) * 8 : (p.lane * LANE_W - p.x) * -10);
+    d.setVisible(!(p.inv > 0 && p.stumbleT <= 0 && Math.floor(this.clock * 14) % 2 === 0) && !(this.mode === 'caught' && this.caughtT > .9));
+    if (p.landT > 0) p.landT -= 1 / 60;
+    for (let i = this.poolI; i < this.pool.length; i++) this.pool[i].setVisible(false);
+    // the chasing boulder, looming from behind the camera
+    this.drawBoulder(fg, Z);
+  }
+  drawBoulder(fg, Z) {
+    const VW = this.VW, VH = this.VH, R = this.Rb, dg = this.mode === 'caught' ? this.danger * 1.4 : this.danger;
+    const dragonX = this.proj(this.p.x, 0, ZP).x;
+    const sh = this.mode === 'title' ? .4 : this.shake, jx = Math.sin(this.clock * 37) * sh * 2, jy = Math.cos(this.clock * 31) * sh * 2;
+    const cx = VW / 2 + (dragonX - VW / 2) * .35 + jx, cy = VH + R * (.62 - dg * .34) + jy + (this.mode === 'play' && this.introT > 0 ? this.introT * R * .3 : 0);
+    // dust kicked up in front of it
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI + this.clock * .7, w = Math.sin(this.clock * 5 + i * 1.7); fg.fillStyle(mixC(0xd8c4ae, Z.fog, .2), .22 + .08 * w); fg.fillCircle(cx + Math.cos(a) * R * 1.15, cy - Math.abs(Math.sin(a)) * R * .95 + R * .05, R * (.16 + .05 * w)); }
+    fg.fillStyle(0x24170f, 1); fg.fillCircle(cx, cy, R * 1.02);
+    fg.fillStyle(0x7a5d48, 1); fg.fillCircle(cx, cy, R);
+    fg.fillStyle(0x94735a, 1); fg.fillCircle(cx - R * .12, cy - R * .1, R * .86);
+    fg.fillStyle(0xb08d70, .8); fg.fillEllipse(cx - R * .3, cy - R * .62, R * .7, R * .3);
+    // craters rolling toward the viewer (rotation about the horizontal axis)
+    const rot = this.boulderA;
+    for (let i = 0; i < 16; i++) {
+      const lon = (hash(i + 3) - .5) * 2.4, lat = hash(i + 11) * TAU + rot, cl = Math.cos(lat); if (cl < .05) continue;
+      const x = cx + Math.sin(lon) * R * .92, y = cy - Math.sin(lat) * R * .92 * Math.cos(lon * .6), r = R * (.06 + hash(i + 5) * .07);
+      fg.fillStyle(0x4f3a2c, .9); fg.fillEllipse(x, y, r * 2 * Math.cos(lon * .8), r * 2 * cl);
+      fg.fillStyle(0xc6a78c, .55); fg.fillEllipse(x - r * .2, y - r * .5 * cl, r * 1.4 * Math.cos(lon * .8), r * .6 * cl);
+    }
+    fg.lineStyle(Math.max(2, R * .012), 0x3a281c, .8);
+    for (let i = 0; i < 5; i++) { const lat = hash(i + 40) * TAU + rot, cl = Math.cos(lat); if (cl < .1) continue; const lon = (hash(i + 50) - .5) * 1.8, x = cx + Math.sin(lon) * R * .9, y = cy - Math.sin(lat) * R * .9; fg.lineBetween(x - R * .12, y, x, y + R * .05 * cl); fg.lineBetween(x, y + R * .05 * cl, x + R * .1, y - R * .03 * cl); }
+    fg.lineStyle(Math.max(3, R * .02), 0x24170f, 1); fg.strokeCircle(cx, cy, R);
+    if (this.mode === 'caught' && this.caughtT > .6) { fg.fillStyle(0xe8d8c4, clamp((this.caughtT - .6) * 1.5, 0, .9)); fg.fillRect(0, 0, VW, VH); }
+  }
+}
+
+/* ---------- UI ---------- */
+let bannerTO = 0, hintTO = 0, lastHud = '';
+function banner(text, dur) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerTO); bannerTO = setTimeout(() => b.classList.remove('on'), dur * 1000); }
+const HINTS = {
+  dodge: [() => desk ? 'Press ← or → to dodge the rocks!' : 'Swipe left or right to dodge!', 1.8],
+  jump: [() => desk ? 'Press ↑ or Space to jump!' : 'Swipe up to jump!', 1.8],
+  slide: [() => desk ? 'Press ↓ to slide under!' : 'Swipe down to slide under!', 1.8],
+  chasm: [() => 'Jump the chasm! Your wings will help.', 2],
+  pillar: [() => 'Big pillars can\'t be jumped. Go around!', 2.2]
+};
+function showHint(k) { const h = $('hint'), H = HINTS[k]; if (!H) return; h.textContent = H[0](); h.classList.add('on'); clearTimeout(hintTO); hintTO = setTimeout(() => h.classList.remove('on'), H[1] * 1000); }
+function hud(s) {
+  const t = Math.floor(s.s) + ' m|' + s.gems; if (t !== lastHud) { lastHud = t; $('dist').textContent = Math.floor(s.s) + ' m'; $('gemN').textContent = s.gems; }
+  $('danger').style.opacity = (s.mode === 'play' ? s.danger * (.7 + .3 * Math.sin(s.clock * 10)) : 0).toFixed(2);
+}
+function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); $('hint').classList.remove('on'); scene.start(); }
+function gameOver(s) {
+  document.body.classList.remove('playing'); $('danger').style.opacity = 0; $('hint').classList.remove('on');
+  const dist = Math.floor(s.s), nb = dist > best; if (nb) { best = dist; store.set('best', best); }
+  const gb = store.get('bestGems', 0); if (s.gems > gb) store.set('bestGems', s.gems);
+  $('oTitle').textContent = s.why === 'pillar' ? 'Bonk!' : 'Caught!';
+  $('oWhy').textContent = s.why === 'pillar' ? 'You ran into a big rock pillar, and the boulder rolled up. Phew, dragons are tough!' : 'The rockfall caught up with you. Dust off those wings and try again!';
+  $('oDist').textContent = dist + ' m';
+  $('oInfo').textContent = (nb ? 'New best distance! ' : 'Best: ' + best + ' m · ') + s.gems + ' gem' + (s.gems === 1 ? '' : 's');
+  $('bestT').textContent = 'Best: ' + best + ' m';
+  $('over').classList.add('show');
+}
+function togglePause(f) {
+  if (!scene || scene.mode !== 'play') return;
+  scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused);
+  if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
+}
+$('play').onclick = startGame; $('again').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best) $('bestT').textContent = 'Best: ' + best + ' m';
+window.gameHome = { inRun: () => !!scene && (scene.mode === 'play' || scene.mode === 'caught'), pause: () => togglePause(true) };
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#1c1630', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Run] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) scene.layout(); }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? document.fonts.load('700 40px Fredoka') : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
