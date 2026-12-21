@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Two Heads</title>
+<meta name="description" content="A snake game where you steer both ends at once. A long, stretchy creature has a head at each end and each head goes its own way. Eat fruit to grow from the middle, and don't let either head bump into the body, the other head or a wall. One thumb per head on a tablet, or WASD and the arrow keys.">
+<meta name="theme-color" content="#1a1430">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<script src="/home.js" defer></script>
+<style>
+:root{color-scheme:dark;--ink:#fff6ec;--a:#ff8a3d;--b:#3ec8ff;--mid:#e86ad0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1a1430;color:var(--ink);font-family:Nunito,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900;color:var(--a)}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+#probe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* touch helpers: a faint divider and a label in each half */
+#divider{position:fixed;left:50%;top:22%;bottom:22%;width:0;border-left:2px dashed rgba(255,255,255,.1);z-index:2;pointer-events:none}
+.zhint{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2;font-weight:900;font-size:15px;pointer-events:none;text-align:center;width:50%;opacity:.55;letter-spacing:.02em}
+#zl{left:0;color:var(--a)}#zr{right:0;color:var(--b)}
+.zhint b{display:inline-block;transition:transform .12s}
+.zhint.flash b{transform:scale(1.35)}
+body:not(.playing) .zhint,body:not(.playing) #divider,body.desk .zhint,body.desk #divider{display:none}
+/* HUD: top-left corner stays free for the shared home button */
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:flex-end;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(80px + env(safe-area-inset-left));pointer-events:none;font-weight:900}
+#mid{position:absolute;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);text-align:center;white-space:nowrap}
+#score{font-family:'Lilita One',Nunito,sans-serif;font-size:36px;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#len{font-size:14px;opacity:.75}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,14,40,.55);color:#fff;font:900 18px system-ui,sans-serif;padding:0}
+body:not(.playing) #hud{display:none}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(18,12,36,.6);padding:20px calc(20px + env(safe-area-inset-right)) 20px calc(20px + env(safe-area-inset-left));overflow:auto}
+.veil.show{display:grid}
+.card{text-align:center;max-width:560px}
+.card h1{margin:0;font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:clamp(58px,13vmin,112px);line-height:.92;letter-spacing:.02em}
+.card h1 span{display:block}
+.card h1 .ha{color:var(--a);text-shadow:0 6px 0 #8a3a12}
+.card h1 .hb{color:var(--b);text-shadow:0 6px 0 #135a80}
+.card h2{margin:0 0 6px;font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:clamp(40px,8vmin,64px);color:var(--mid);text-shadow:0 5px 0 #6d1f5c}
+.card p{margin:10px 0;font-size:clamp(16px,2.6vmin,20px);line-height:1.4;color:#efe6ff}
+.card .big{font-family:'Lilita One',Nunito,sans-serif;font-size:clamp(46px,9vmin,72px);color:#fff;margin:2px 0}
+.card button,.card a.sec{display:inline-block;margin-top:18px;min-width:230px;min-height:62px;border:0;border-radius:31px;background:linear-gradient(90deg,var(--a),var(--mid) 55%,var(--b));color:#fff;font:400 28px 'Lilita One',Nunito,sans-serif;letter-spacing:.03em;text-shadow:0 2px 0 rgba(0,0,0,.3);box-shadow:0 6px 0 #5a2a6a;cursor:pointer}
+.card button:active{transform:translateY(4px);box-shadow:0 2px 0 #5a2a6a}
+.card a.sec{display:block;width:max-content;margin:14px auto 0;min-width:170px;min-height:0;padding:12px 26px;font-size:20px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);box-shadow:none;text-decoration:none;color:#fff;text-shadow:none}
+.card .ctl{font-size:16px;color:#c9bde8}
+.card .ctl b{font-weight:900}
+.ca{color:var(--a)}.cb{color:var(--b)}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Waking both heads…</div></div>
+<div id="touch"></div>
+<div id="probe"></div>
+<div id="divider"></div>
+<div class="zhint" id="zl"><b>⬅︎</b> swipe here: orange head</div><div class="zhint" id="zr">swipe here: blue head <b>➡︎</b></div>
+<div id="hud">
+  <div id="mid"><div id="score">0</div><div id="len">length 8</div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div class="veil show" id="title"><div class="card">
+  <h1><span class="ha">TWO</span><span class="hb">HEADS</span></h1>
+  <p>This creature has a head at <b>each end</b>, and you steer both at once. Each head drags its half of the body behind it; the stretchy middle grows whenever a head eats. Don't let either head hit the body, the other head or a wall.</p>
+  <p class="ctl" id="ctlText"></p>
+  <p class="ctl">Any head can eat any fruit, but a head scores double for fruit in its own colour.</p>
+  <button id="play" type="button">Play</button>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><p>Both heads are holding their breath.</p><button id="resume" type="button">Keep going</button><a class="sec" href="/">Games</a></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Tangled!</h2><p id="oWhy"></p><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Play again</button><a class="sec" href="/">Games</a></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = n => Math.floor(Math.random() * n);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+const store = { get(k, d) { try { const v = localStorage.getItem('twoHeads-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('twoHeads-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', 0), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+/* ---------- rules ----------
+   The creature is two halves joined at their tails by a stretchy middle.
+   Every tick BOTH heads step one cell; each half's last cell (the one next to the middle) is dropped,
+   so length stays constant. Eating sends a lump down the eater's half; when it reaches the middle,
+   each half keeps its last cell for one tick: +2 length, added at the middle. */
+const DIR = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }, OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };
+const HALF0 = 4, TICK0 = 300, TICK_MIN = 115, TICK_STEP = 7, READY = 2.4, SHORT = 16;
+const PTS = { own: 20, other: 10, star: 50 };
+const COL = [{ main: 0xff8a3d, dark: 0x8a3a12, light: 0xffc28f, name: 'orange' }, { main: 0x3ec8ff, dark: 0x135a80, light: 0xa8e6ff, name: 'blue' }];
+const MIDC = 0xe86ad0;
+function mix(c1, c2, t) { const r = lerp(c1 >> 16, c2 >> 16, t), g = lerp((c1 >> 8) & 255, (c2 >> 8) & 255, t), b = lerp(c1 & 255, c2 & 255, t); return (r << 16) | (g << 8) | (b | 0); }
+
+/* ---------- sound ---------- */
+let ac = null, master = null, noiseBuf = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended' && !(scene && scene.paused)) ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .6; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(master); env(g, t, .004, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, f0, f1, type = 'lowpass', q = 6) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(master); env(g, t, .005, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+const N = n => 440 * Math.pow(2, (n - 69) / 12);
+const sfx = {
+  steer(h) { if (!ac) return; const t = ac.currentTime; tone('triangle', h ? 1250 : 950, 0, t, .035, .05); },
+  chomp(h, own) { if (!ac) return; const t = ac.currentTime, k = h ? 1.26 : 1; noise(t, .07, .35, 2600, 500); tone('square', 330 * k, 180 * k, t, .07, .06); if (own) [0, 4, 7].forEach((s, i) => tone('triangle', N((h ? 76 : 72) + s), 0, t + .05 + i * .05, .14, .08)); },
+  gulp() { if (!ac) return; const t = ac.currentTime; tone('sine', 140, 300, t, .16, .25); tone('sine', 300, 200, t + .1, .1, .1); },
+  star() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 16].forEach((s, i) => { tone('triangle', N(79 + s), 0, t + i * .05, .22, .07); tone('sine', N(91 + s), 0, t + i * .05, .1, .03); }); },
+  starIn() { if (!ac) return; const t = ac.currentTime; tone('sine', N(84), N(96), t, .25, .05); },
+  count(go) { if (!ac) return; const t = ac.currentTime; tone('triangle', go ? 990 : 660, 0, t, go ? .3 : .12, .1); },
+  crash() { if (!ac) return; const t = ac.currentTime; noise(t, .5, .6, 1800, 80); tone('sawtooth', 220, 50, t, .45, .12); tone('sine', 120, 40, t + .05, .5, .3); },
+  speed() { if (!ac) return; const t = ac.currentTime; tone('sine', N(67), N(79), t, .18, .04); }
+};
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .6; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- input: per-head buffered steering ---------- */
+let scene = null;
+function steer(h, d) {
+  const s = scene; if (!s || s.paused || (s.mode !== 'play' && s.mode !== 'ready')) return;
+  const hd = s.heads[h], last = hd.q.length ? hd.q[hd.q.length - 1] : hd.dir;
+  if (d === last || d === OPP[last] || hd.q.length >= 3) return; // ignore repeats and turning back into your own neck
+  hd.q.push(d); hd.flash = 1; sfx.steer(h);
+  const z = $(h ? 'zr' : 'zl'); z.classList.add('flash'); clearTimeout(z._t); z._t = setTimeout(() => z.classList.remove('flash'), 120);
+}
+const KEYS = { KeyW: [0, 'U'], KeyA: [0, 'L'], KeyS: [0, 'D'], KeyD: [0, 'R'], ArrowUp: [1, 'U'], ArrowLeft: [1, 'L'], ArrowDown: [1, 'D'], ArrowRight: [1, 'R'] };
+addEventListener('keydown', e => {
+  const k = KEYS[e.code];
+  if (k || e.code === 'Space') e.preventDefault();
+  if (k || /^(Space|KeyP|KeyM|Enter)$/.test(e.code)) setDesk(true);
+  if (e.repeat && !k) return;
+  audioOn();
+  if (k) { steer(k[0], k[1]); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  else if (e.code === 'KeyM') setMute(!muted);
+  else if ((e.code === 'Enter' || e.code === 'Space') && scene && (scene.mode === 'title' || scene.mode === 'over')) { if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.code === 'Space') return; startGame(); }
+  else if (e.code === 'Space' && scene && scene.paused) togglePause(false);
+});
+// swipes: each half of the screen tracks its own fingers; a drag can chain several turns without lifting
+const tz = $('touch'), swipes = new Map();
+const swipeLen = () => clamp(Math.min(innerWidth, innerHeight) * .028, 16, 30);
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse');
+  swipes.set(e.pointerId, { side: e.clientX < innerWidth / 2 ? 0 : 1, x: e.clientX, y: e.clientY });
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+});
+tz.addEventListener('pointermove', e => {
+  const s = swipes.get(e.pointerId); if (!s) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y, L = swipeLen();
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < L) return;
+  steer(s.side, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+  s.x = e.clientX; s.y = e.clientY;
+});
+const tEnd = e => swipes.delete(e.pointerId);
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, tEnd));
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+// controls text follows whatever was used last: keys or mouse switch to desktop, a touch switches back
+let desk = null;
+function setDesk(on) {
+  if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
+  $('ctlText').innerHTML = on ? '<b class="ca">WASD</b> steers the orange head.  <b class="cb">Arrow keys</b> steer the blue head.  P pauses.'
+    : 'One thumb per head: swipe on the <b class="ca">left half</b> to steer the orange head and on the <b class="cb">right half</b> to steer the blue head, wherever they wander.';
+}
+setDesk(!isTouch);
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+
+/* ---------- game ---------- */
+const key = (x, y) => y * 64 + x;
+class Garden extends Phaser.Scene {
+  constructor() { super('garden'); }
+  create() {
+    this.bg = this.add.graphics().setDepth(0);
+    this.g = this.add.graphics().setDepth(5);
+    this.fx = this.add.graphics().setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
+    this.mode = 'title'; this.parts = []; this.cols = 0; this.rows = 0;
+    scene = this; window.__th = this;
+    this.layout(true);
+    this.newRun(true);
+  }
+  insets() { const cs = getComputedStyle($('probe')); return ['Top', 'Right', 'Bottom', 'Left'].map(s => parseFloat(cs['padding' + s]) || 0); }
+  layout(regrid) {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height, dpr = w / innerWidth;
+    this.U = Math.min(w, h) / 720; this.VW = w / this.U; this.VH = h / this.U;
+    cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    const k = dpr / this.U, [st, sr, sb, sl] = this.insets();
+    const top = (st + 70) * k, bot = (sb + (isTouch ? 30 : 12)) * k, left = (sl + 10) * k, right = (sr + 10) * k;
+    const aw = this.VW - left - right, ah = this.VH - top - bot;
+    if (regrid || !this.cols) {
+      const asp = aw / ah;
+      if (asp >= 1) { this.rows = SHORT; this.cols = clamp(Math.round(SHORT * asp), SHORT, 30); } else { this.cols = SHORT; this.rows = clamp(Math.round(SHORT / asp), SHORT, 30); }
+    }
+    this.cs = Math.floor(Math.min(aw / this.cols, ah / this.rows));
+    this.ox = left + (aw - this.cs * this.cols) / 2; this.oy = top + (ah - this.cs * this.rows) / 2;
+    this.drawBg();
+  }
+  drawBg() {
+    const g = this.bg, cs = this.cs, W = this.cols * cs, H = this.rows * cs, x0 = this.ox, y0 = this.oy; g.clear();
+    g.fillGradientStyle(0x221a40, 0x221a40, 0x15102a, 0x15102a, 1); g.fillRect(0, 0, this.VW, this.VH);
+    // soft dots of moss light around the garden
+    let seed = 7; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 60; i++) { g.fillStyle(i % 3 ? 0x6b4fa8 : 0x2f6b5a, .12 + r() * .12); g.fillCircle(r() * this.VW, r() * this.VH, 6 + r() * 26); }
+    g.fillStyle(0x000000, .35); g.fillRoundedRect(x0 - 8, y0 - 2, W + 16, H + 16, 18);
+    g.fillStyle(0x5a3f8c, 1); g.fillRoundedRect(x0 - 8, y0 - 8, W + 16, H + 16, 18);
+    g.fillStyle(0x2c2250, 1); g.fillRoundedRect(x0 - 3, y0 - 3, W + 6, H + 6, 12);
+    for (let y = 0; y < this.rows; y++) for (let x = 0; x < this.cols; x++) { g.fillStyle((x + y) % 2 ? 0x2e2554 : 0x342a5e, 1); g.fillRect(x0 + x * cs, y0 + y * cs, cs, cs); }
+    g.fillStyle(0xffffff, .05); for (let y = 0; y < this.rows; y++) for (let x = 0; x < this.cols; x++) if ((x * 7 + y * 13) % 11 === 0) g.fillCircle(x0 + (x + .5) * cs, y0 + (y + .5) * cs, cs * .08);
+  }
+  /* ----- run setup ----- */
+  newRun(attract) {
+    const cx = Math.floor(this.cols / 2), cy = Math.floor(this.rows / 2), wide = this.cols >= this.rows;
+    const mk = (h, sgn) => { const cells = []; for (let i = 0; i < HALF0; i++) { const o = sgn < 0 ? -HALF0 + i : HALF0 - 1 - i; cells.push(wide ? { x: cx + o, y: cy } : { x: cx, y: cy + o }); } return { h, cells, dir: wide ? (sgn < 0 ? 'L' : 'R') : (sgn < 0 ? 'U' : 'D'), q: [], prevTail: null, prevHead: null, grow: 0, flash: 0, blink: rnd(1, 4), tongue: 0, dead: false, ang: null }; };
+    // a straight line through the middle along the long side of the garden, the two heads facing away from each other
+    this.heads = [mk(0, -1), mk(1, 1)];
+    this.foods = []; this.bulges = []; this.parts = []; this.pops = [];
+    this.score = 0; this.eaten = 0; this.acc = 0; this.interval = attract ? 210 : TICK0; this.starT = rnd(12, 20); this.dying = 0; this.why = '';
+    this.mode = attract ? 'title' : 'ready'; this.readyT = READY; this.lastCount = 4;
+    this.addFood(0); this.addFood(1);
+    if (!attract) hud(this);
+  }
+  occupied() { const o = new Set(); for (const hd of this.heads) for (const c of hd.cells) o.add(key(c.x, c.y)); return o; }
+  addFood(kind) {
+    const o = this.occupied(); for (const f of this.foods) o.add(key(f.x, f.y));
+    const near = (x, y) => this.heads.some(hd => { const c = hd.cells[0], [dx, dy] = DIR[hd.dir]; return Math.abs(c.x + dx * 2 - x) + Math.abs(c.y + dy * 2 - y) < 3; });
+    for (let tries = 0; tries < 400; tries++) {
+      const x = ri(this.cols), y = ri(this.rows);
+      if (o.has(key(x, y)) || (tries < 300 && near(x, y))) continue;
+      if (tries < 200 && (x === 0 || y === 0 || x === this.cols - 1 || y === this.rows - 1)) continue;
+      this.foods.push({ x, y, kind, t: 0, life: kind === 2 ? 9 : Infinity, seed: rnd(0, 9) }); return;
+    }
+  }
+  /* ----- simulation ----- */
+  step() {
+    const H = this.heads;
+    for (const hd of H) while (hd.q.length) { const d = hd.q.shift(), c = hd.cells[0], n = hd.cells[1]; if (n && c.x + DIR[d][0] === n.x && c.y + DIR[d][1] === n.y) continue; hd.dir = d; break; }
+    const nxt = H.map(hd => ({ x: hd.cells[0].x + DIR[hd.dir][0], y: hd.cells[0].y + DIR[hd.dir][1] }));
+    // the middle: each half drops its last cell unless a swallowed lump has just arrived there
+    for (const hd of H) { hd.prevHead = hd.cells[0]; if (hd.grow > 0) { hd.grow--; hd.prevTail = null; } else hd.prevTail = hd.cells.pop(); }
+    const occ = new Map(); H.forEach((hd, i) => hd.cells.forEach((c, j) => occ.set(key(c.x, c.y), [i, j])));
+    const dead = [];
+    H.forEach((hd, i) => {
+      const n = nxt[i];
+      if (n.x < 0 || n.y < 0 || n.x >= this.cols || n.y >= this.rows) dead.push([i, 'wall']);
+      else if (occ.has(key(n.x, n.y))) { const [oi, oj] = occ.get(key(n.x, n.y)); dead.push([i, oi !== i && oj === 0 ? 'heads' : 'body', oi]); }
+    });
+    if (!dead.length && nxt[0].x === nxt[1].x && nxt[0].y === nxt[1].y) dead.push([0, 'heads'], [1, 'heads']);
+    if (dead.length) {
+      // undo the tail pop so the corpse looks right, then crash
+      for (const hd of H) if (hd.prevTail) { hd.cells.push(hd.prevTail); hd.prevTail = null; }
+      return this.crash(dead, nxt);
+    }
+    H.forEach((hd, i) => hd.cells.unshift(nxt[i]));
+    // eating
+    H.forEach((hd, i) => {
+      const c = hd.cells[0], fi = this.foods.findIndex(f => f.x === c.x && f.y === c.y); if (fi < 0) return;
+      const f = this.foods.splice(fi, 1)[0];
+      if (this.mode === 'play') {
+        const pts = f.kind === 2 ? PTS.star : f.kind === i ? PTS.own : PTS.other; this.score += pts; this.eaten++;
+        this.floatText('+' + pts, c, f.kind === 2 ? 0xffe36b : COL[f.kind].light);
+        const ni = Math.max(TICK_MIN, TICK0 - this.eaten * TICK_STEP); if (Math.floor((TICK0 - ni) / 35) > Math.floor((TICK0 - this.interval) / 35)) sfx.speed(); this.interval = ni;
+        hud(this);
+      }
+      if (f.kind === 2) sfx.star(); else sfx.chomp(i, f.kind === i);
+      this.bulges.push({ h: i, i: 0, big: f.kind === 2 ? 1.25 : 1 });
+      this.burst(c.x, c.y, f.kind === 2 ? 0xffe36b : COL[f.kind].main, 10);
+      hd.tongue = 0;
+      if (f.kind !== 2) this.addFood(f.kind);
+    });
+  }
+  crash(dead, nxt) {
+    const names = ['orange', 'blue'];
+    const [i, why, other] = dead[0];
+    this.why = why === 'wall' ? `The ${names[i]} head bonked a wall.` : why === 'heads' ? 'The two heads ran into each other.' : other === i ? `The ${names[i]} head bit its own half.` : `The ${names[i]} head bit the ${names[other]} half.`;
+    for (const [d] of dead) { this.heads[d].dead = true; }
+    const c = nxt[i]; this.crashAt = { x: clamp(c.x, -.4, this.cols - .6), y: clamp(c.y, -.4, this.rows - .6) };
+    sfx.crash(); this.shakeT = .35;
+    this.burst(this.crashAt.x, this.crashAt.y, 0xffffff, 18); this.burst(this.crashAt.x, this.crashAt.y, COL[i].main, 14);
+    if (this.mode === 'title') { this.dying = 1.4; this.mode = 'titleDying'; return; }
+    this.mode = 'dying'; this.dying = 1.5; document.body.classList.remove('playing');
+  }
+  burst(cx, cy, col, n) { const p = this.px(cx, cy); for (let k = 0; k < n; k++) { const a = rnd(0, TAU), sp = rnd(60, 320); this.parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(2, 6) * this.cs / 40, col, life: rnd(.35, .8), max: .8 }); } }
+  floatText(s, c, col) {
+    const p = this.px(c.x, c.y), t = this.add.text(p.x, p.y - this.cs * .4, s, { fontFamily: '"Lilita One", sans-serif', fontSize: Math.round(this.cs * .7) + 'px', color: '#' + col.toString(16).padStart(6, '0') }).setOrigin(.5).setDepth(20).setStroke('#1a1430', Math.max(4, this.cs * .14));
+    this.tweens.add({ targets: t, y: p.y - this.cs * 1.6, alpha: 0, duration: 800, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+  }
+  banner(text, col = '#ffffff') {
+    if (this.bannerT) this.bannerT.destroy();
+    const t = this.bannerT = this.add.text(this.ox + this.cols * this.cs / 2, this.oy + this.rows * this.cs * .3, text, { fontFamily: '"Lilita One", sans-serif', fontSize: '84px', color: col }).setOrigin(.5).setDepth(21).setStroke('#1a1430', 12).setScale(.4);
+    this.tweens.add({ targets: t, scale: 1, duration: 260, ease: 'Back.easeOut' }); this.tweens.add({ targets: t, alpha: 0, delay: 560, duration: 260, onComplete: () => { if (this.bannerT === t) this.bannerT = null; t.destroy(); } });
+  }
+  px(x, y) { return { x: this.ox + (x + .5) * this.cs, y: this.oy + (y + .5) * this.cs }; }
+  /* a simple autopilot: steers the title-screen demo (and test bots) */
+  autoSteer(i) {
+    const hd = this.heads[i], o = this.occupied(), other = this.heads[1 - i], oc = other.cells[0], [odx, ody] = DIR[other.dir];
+    o.add(key(oc.x + odx, oc.y + ody));
+    const free = (x, y) => x >= 0 && y >= 0 && x < this.cols && y < this.rows && !o.has(key(x, y));
+    const room = (sx, sy) => { const seen = new Set([key(sx, sy)]), st = [[sx, sy]]; while (st.length && seen.size < 50) { const [x, y] = st.pop(); for (const d of 'UDLR') { const nx = x + DIR[d][0], ny = y + DIR[d][1], k = key(nx, ny); if (!seen.has(k) && free(nx, ny)) { seen.add(k); st.push([nx, ny]); } } } return seen.size; };
+    const c = hd.cells[0], foods = this.foods.filter(f => f.kind === i || f.kind === 2); const tgt = (foods.length ? foods : this.foods).reduce((b, f) => { const d = Math.abs(f.x - c.x) + Math.abs(f.y - c.y); return !b || d < b.d ? { f, d } : b; }, null);
+    let bestD = hd.dir, bestS = -1e9;
+    for (const d of 'UDLR') {
+      if (d === OPP[hd.dir]) continue; const nx = c.x + DIR[d][0], ny = c.y + DIR[d][1];
+      if (!free(nx, ny)) continue;
+      let s = Math.min(room(nx, ny), 40) * 10 + (d === hd.dir ? 3 : 0) + rnd(0, 4);
+      if (tgt) s -= (Math.abs(tgt.f.x - nx) + Math.abs(tgt.f.y - ny)) * 2;
+      if (s > bestS) { bestS = s; bestD = d; }
+    }
+    if (bestD !== hd.dir) hd.q = [bestD];
+  }
+  update(time, delta) {
+    if (this.paused) { this.lastNow = 0; return; }
+    const now = performance.now(), rd = Math.min(250, this.lastNow ? now - this.lastNow : delta); this.lastNow = now;
+    const dt = Math.min(rd, 60) / 1000, gdt = rd / 1000, t = time / 1000;
+    const m = this.mode;
+    if (m === 'ready') {
+      this.readyT -= gdt; const c = Math.ceil(this.readyT / (READY / 3));
+      if (c !== this.lastCount && c > 0 && c <= 3) { this.lastCount = c; this.banner(String(c)); sfx.count(false); }
+      if (this.readyT <= 0) { this.mode = 'play'; this.banner('Go!', '#ffe36b'); sfx.count(true); this.acc = 0; }
+    } else if (m === 'play' || m === 'title') {
+      this.acc += rd;
+      if (this.acc >= this.interval) {
+        this.acc -= this.interval; if (this.acc > this.interval) this.acc = 0;
+        if (m === 'title' || this.bot) { this.autoSteer(0); this.autoSteer(1); }
+        this.step();
+      }
+      // swallowed lumps travel to the middle, then the middle grows
+      for (const b of this.bulges) { b.i += gdt * 16; const hd = this.heads[b.h]; if (b.i >= hd.cells.length - 1) { b.done = true; this.heads[0].grow++; this.heads[1].grow++; this.pops.push({ t: 0 }); sfx.gulp(); } }
+      this.bulges = this.bulges.filter(b => !b.done);
+      if (this.mode === 'play' || this.mode === 'title') {
+        this.starT -= gdt; if (this.starT <= 0 && !this.foods.some(f => f.kind === 2)) { this.addFood(2); sfx.starIn(); this.starT = rnd(14, 22); }
+        for (const f of this.foods) if (f.kind === 2) { f.life -= gdt; if (f.life <= 0) { f.gone = true; this.burst(f.x, f.y, 0xffe36b, 6); } }
+        this.foods = this.foods.filter(f => !f.gone);
+      }
+    } else if (m === 'dying' || m === 'titleDying') {
+      this.dying -= gdt;
+      if (this.dying <= 0) { if (m === 'dying') { this.mode = 'over'; gameOver(this); } else { this.layout(true); this.newRun(true); } }
+    }
+    const cam = this.cameras.main;
+    if (this.shakeT > 0) { this.shakeT -= dt; const a = this.cs * .25 * Math.max(0, this.shakeT) / .35; cam.setScroll(rnd(-a, a), rnd(-a, a)); } else if (cam.scrollX || cam.scrollY) cam.setScroll(0, 0);
+    for (const hd of this.heads) { hd.flash = Math.max(0, hd.flash - dt * 4); hd.tongue += dt; }
+    for (const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < .5);
+    for (const f of this.foods) f.t += dt;
+    for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(.12, dt); p.vy *= Math.pow(.12, dt); p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    this.draw(t);
+  }
+  /* ----- drawing ----- */
+  halfPts(hd, f) {
+    const cs = this.cs, P = c => this.px(c.x, c.y), cells = hd.cells, pts = [];
+    const stepping = this.mode === 'play' || this.mode === 'title';
+    if (stepping && hd.prevHead && cells.length > 1) { const a = P(cells[1]), b = P(cells[0]); pts.push({ x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f) }); }
+    else pts.push(P(cells[0]));
+    for (let i = 1; i < cells.length; i++) pts.push(P(cells[i]));
+    if (stepping && hd.prevTail) { const a = P(hd.prevTail), b = P(cells[cells.length - 1]); pts.push({ x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f) }); }
+    return pts;
+  }
+  ptAt(pts, i) { const a = Math.max(0, Math.min(pts.length - 1, Math.floor(i))), b = Math.min(pts.length - 1, a + 1), k = i - a; return { x: lerp(pts[a].x, pts[b].x, k), y: lerp(pts[a].y, pts[b].y, k) }; }
+  draw(t) {
+    const g = this.g, fx = this.fx, cs = this.cs; g.clear(); fx.clear();
+    const f = clamp(this.acc / this.interval, 0, 1);
+    // food
+    for (const fd of this.foods) {
+      const p = this.px(fd.x, fd.y), bob = Math.sin(t * 4 + fd.seed) * cs * .05, sc = Math.min(1, fd.t * 5) * (1 + Math.sin(t * 5 + fd.seed) * .04), r = cs * .3 * sc;
+      g.fillStyle(0x000000, .25); g.fillEllipse(p.x, p.y + cs * .32, cs * .5 * sc, cs * .14 * sc);
+      if (fd.kind === 0) {
+        fx.fillStyle(0xff8a3d, .18); fx.fillCircle(p.x, p.y + bob, r * 1.8);
+        g.fillStyle(0xd9561c, 1); g.fillCircle(p.x, p.y + bob + r * .1, r * 1.05);
+        g.fillStyle(0xff9a3d, 1); g.fillCircle(p.x, p.y + bob, r);
+        g.fillStyle(0xffffff, .45); g.fillCircle(p.x - r * .35, p.y + bob - r * .35, r * .28);
+        g.fillStyle(0x5fd06a, 1); g.fillEllipse(p.x + r * .35, p.y + bob - r * 1.05, r * .8, r * .38);
+        g.lineStyle(Math.max(2, r * .14), 0x6b3a1a, 1); g.lineBetween(p.x, p.y + bob - r * .8, p.x + r * .05, p.y + bob - r * 1.25);
+      } else if (fd.kind === 1) {
+        fx.fillStyle(0x3ec8ff, .18); fx.fillCircle(p.x, p.y + bob, r * 1.8);
+        const bs = [[-.45, .25], [.45, .25], [0, -.35]];
+        for (const [bx, by] of bs) { g.fillStyle(0x1f74b8, 1); g.fillCircle(p.x + bx * r, p.y + bob + by * r + r * .08, r * .62); }
+        for (const [bx, by] of bs) { g.fillStyle(0x4fd0ff, 1); g.fillCircle(p.x + bx * r, p.y + bob + by * r, r * .56); g.fillStyle(0xffffff, .5); g.fillCircle(p.x + (bx - .2) * r, p.y + bob + (by - .2) * r, r * .14); }
+        g.fillStyle(0x5fd06a, 1); g.fillTriangle(p.x - r * .2, p.y + bob - r * .8, p.x + r * .2, p.y + bob - r * .8, p.x, p.y + bob - r * 1.25);
+      } else {
+        const blink = fd.life < 3 && Math.floor(t * 8) % 2; if (blink) continue;
+        fx.fillStyle(0xffe36b, .3 + Math.sin(t * 8) * .1); fx.fillCircle(p.x, p.y + bob, r * 2.2);
+        const sp = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5 + t * 1.2, rr = k % 2 ? r * .5 : r * 1.25; sp.push({ x: p.x + Math.cos(a) * rr, y: p.y + bob + Math.sin(a) * rr }); }
+        g.fillStyle(0xffe36b, 1); g.fillPoints(sp, true); g.fillStyle(0xffffff, .55); g.fillCircle(p.x - r * .2, p.y + bob - r * .25, r * .2);
+      }
+    }
+    const H = this.heads, pts = H.map(hd => this.halfPts(hd, f)), bw = cs * .64;
+    // the stretchy middle that joins the two tails (harmless to cross)
+    const ta = pts[0][pts[0].length - 1], tb = pts[1][pts[1].length - 1], dx = tb.x - ta.x, dy = tb.y - ta.y, dl = Math.hypot(dx, dy) || 1;
+    const stretch = clamp(dl / (cs * 6), 0, 1), sag = Math.min(cs * 1.4, dl * .25) * (1 - stretch * .7), wob = Math.sin(t * 3) * cs * .25 * (1 - stretch);
+    const nx = -dy / dl, ny = dx / dl, cpx = (ta.x + tb.x) / 2 + nx * (sag + wob), cpy = (ta.y + tb.y) / 2 + ny * (sag + wob) + sag * .4;
+    const curve = []; for (let k = 0; k <= 24; k++) { const u = k / 24, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; curve.push({ x: a * ta.x + b * cpx + c * tb.x, y: a * ta.y + b * cpy + c * tb.y }); }
+    const tw = bw * lerp(.42, .2, stretch), popK = this.pops.length ? 1 + .5 * Math.sin(Math.min(1, this.pops[this.pops.length - 1].t * 2) * Math.PI) : 1;
+    g.lineStyle(tw * popK + 5, 0x1a1430, .9); g.strokePoints(curve, false);
+    for (let k = 0; k < curve.length - 1; k++) { g.lineStyle(tw * popK, mix(mix(COL[0].main, MIDC, .8), mix(COL[1].main, MIDC, .8), k / 24), 1); g.lineBetween(curve[k].x, curve[k].y, curve[k + 1].x, curve[k + 1].y); }
+    fx.lineStyle(tw * .4, 0xffb0ee, .25 + .15 * Math.sin(t * 6)); fx.strokePoints(curve, false);
+    // bodies: shadow, outline, colour that fades toward the middle, belly shine and spots
+    for (const ps of pts) { g.lineStyle(bw, 0x000000, .22); for (let k = 0; k < ps.length - 1; k++) g.lineBetween(ps[k].x + 3, ps[k].y + 6, ps[k + 1].x + 3, ps[k + 1].y + 6); }
+    H.forEach((hd, i) => {
+      const ps = pts[i], n = ps.length, C = COL[i], dead = hd.dead;
+      g.fillStyle(0x1a1430, 1); for (const p of ps) g.fillCircle(p.x, p.y, bw / 2 + 3);
+      g.lineStyle(bw + 6, 0x1a1430, 1); for (let k = 0; k < n - 1; k++) g.lineBetween(ps[k].x, ps[k].y, ps[k + 1].x, ps[k + 1].y);
+      for (let k = 0; k < n - 1; k++) { const col = dead ? mix(mix(C.main, MIDC, k / n * .8), 0x888888, .35) : mix(C.main, MIDC, k / Math.max(1, n - 1) * .8); g.lineStyle(bw, col, 1); g.lineBetween(ps[k].x, ps[k].y, ps[k + 1].x, ps[k + 1].y); g.fillStyle(col, 1); g.fillCircle(ps[k + 1].x, ps[k + 1].y, bw / 2); }
+      for (let k = 1; k < n; k++) { if (k % 2) continue; const p = ps[k], q = ps[k - 1]; g.fillStyle(0xffffff, .22); g.fillCircle(lerp(p.x, q.x, .5) - bw * .12, lerp(p.y, q.y, .5) - bw * .14, bw * .14); g.fillStyle(mix(C.dark, MIDC, k / n * .6), .55); g.fillCircle(p.x + bw * .05, p.y + bw * .08, bw * .16); }
+    });
+    // lumps on their way to the middle
+    for (const b of this.bulges) { const ps = pts[b.h], p = this.ptAt(ps, b.i), col = mix(COL[b.h].main, MIDC, b.i / ps.length * .8); g.fillStyle(0x1a1430, 1); g.fillCircle(p.x, p.y, bw * .62 * b.big + 3); g.fillStyle(col, 1); g.fillCircle(p.x, p.y, bw * .62 * b.big); g.fillStyle(0xffffff, .35); g.fillCircle(p.x - bw * .2, p.y - bw * .22, bw * .18); }
+    // heads
+    H.forEach((hd, i) => this.drawHead(g, fx, hd, i, pts[i], t));
+    if (this.crashAt && (this.mode === 'dying' || this.mode === 'titleDying' || this.mode === 'over')) {
+      const p = this.px(this.crashAt.x, this.crashAt.y), k = 1 + Math.sin(t * 10) * .1;
+      g.lineStyle(cs * .14, 0xffffff, .9); g.strokeCircle(p.x, p.y, cs * .55 * k);
+      fx.fillStyle(0xff4a6a, .3); fx.fillCircle(p.x, p.y, cs * .8 * k);
+    }
+    for (const p of this.parts) { const k = p.life / p.max; fx.fillStyle(p.col, k * .9); fx.fillCircle(p.x, p.y, p.r * (.4 + .6 * k)); }
+  }
+  drawHead(g, fx, hd, i, ps, t) {
+    const cs = this.cs, C = COL[i], p = ps[0], q = ps[1] || { x: p.x - 1, y: p.y }, dir = DIR[hd.dir];
+    let tgtAng = Math.atan2(p.y - q.y, p.x - q.x); if (!(Math.hypot(p.x - q.x, p.y - q.y) > .5)) tgtAng = Math.atan2(dir[1], dir[0]);
+    if (hd.ang == null) hd.ang = tgtAng; let da = ((tgtAng - hd.ang + Math.PI * 3) % TAU) - Math.PI; hd.ang += da * .35;
+    const a = hd.ang, ca = Math.cos(a), sa = Math.sin(a), fw = (u, v) => ({ x: p.x + ca * u - sa * v, y: p.y + sa * u + ca * v });
+    const ell = (u, v, rx, ry, n = 18) => { const o = []; for (let k = 0; k < n; k++) { const b = k / n * TAU; o.push(fw(u + Math.cos(b) * rx, v + Math.sin(b) * ry)); } return o; };
+    const R = cs * .46;
+    if (hd.flash > 0) { fx.fillStyle(C.main, hd.flash * .35); fx.fillCircle(p.x, p.y, R * 1.9); }
+    // a little marker so each head can always be told apart: orange has horns, blue has a frill
+    if (i === 0) { for (const s of [-1, 1]) { const b1 = fw(-R * .3, s * R * .5), b2 = fw(-R * .1, s * R * .75), tip = fw(-R * .85, s * R * 1.05); g.fillStyle(0x1a1430, 1); g.fillTriangle(b1.x, b1.y, b2.x, b2.y, tip.x, tip.y); const c1 = fw(-R * .3, s * R * .45), c2 = fw(-R * .12, s * R * .66), ct = fw(-R * .72, s * R * .92); g.fillStyle(0xffe1a8, 1); g.fillTriangle(c1.x, c1.y, c2.x, c2.y, ct.x, ct.y); } }
+    else { g.fillStyle(0x1a1430, 1); g.fillPoints(ell(-R * .35, 0, R * .55, R * 1.05), true); g.fillStyle(0x7fe0ff, 1); g.fillPoints(ell(-R * .35, 0, R * .45, R * .95), true); g.fillStyle(0x1f74b8, 1); for (const s of [-1, 0, 1]) { const d = fw(-R * .5, s * R * .55); g.fillCircle(d.x, d.y, R * .1); } }
+    // tongue flicks out now and then
+    const tg = hd.tongue % 3.2; if (!hd.dead && tg < .35) { const ext = Math.sin(tg / .35 * Math.PI) * R * .9, b = fw(R * .9, 0), e = fw(R * .9 + ext, 0), e1 = fw(R * .9 + ext + R * .25, -R * .18), e2 = fw(R * .9 + ext + R * .25, R * .18); g.lineStyle(Math.max(2, R * .12), 0xff4a6a, 1); g.lineBetween(b.x, b.y, e.x, e.y); g.lineBetween(e.x, e.y, e1.x, e1.y); g.lineBetween(e.x, e.y, e2.x, e2.y); }
+    g.fillStyle(0x1a1430, 1); g.fillPoints(ell(R * .1, 0, R * 1.02 + 3, R * .86 + 3), true);
+    const col = hd.dead ? mix(C.main, 0x888888, .3) : C.main;
+    g.fillStyle(col, 1); g.fillPoints(ell(R * .1, 0, R * 1.02, R * .86), true);
+    g.fillStyle(C.light, .55); g.fillPoints(ell(R * .35, -R * .02, R * .55, R * .4), true);
+    for (const s of [-1, 1]) { const n = fw(R * .92, s * R * .2); g.fillStyle(C.dark, .8); g.fillCircle(n.x, n.y, R * .07); }
+    const blink = ((t + hd.blink) % 3.7) < .12;
+    for (const s of [-1, 1]) {
+      const e = fw(R * .15, s * R * .44), er = R * .3;
+      if (hd.dead) { g.lineStyle(Math.max(2, er * .32), 0x1a1430, 1); const d = er * .6; g.lineBetween(e.x - d, e.y - d, e.x + d, e.y + d); g.lineBetween(e.x - d, e.y + d, e.x + d, e.y - d); continue; }
+      g.fillStyle(0x1a1430, 1); g.fillCircle(e.x, e.y, er + 2);
+      if (blink) { g.fillStyle(col, 1); g.fillCircle(e.x, e.y, er); g.lineStyle(Math.max(2, er * .25), 0x1a1430, 1); g.lineBetween(e.x - er * .7, e.y, e.x + er * .7, e.y); continue; }
+      g.fillStyle(0xffffff, 1); g.fillCircle(e.x, e.y, er);
+      // pupils look toward the nearest fruit
+      const c0 = hd.cells[0], fd = this.foods.reduce((b, f) => { const d = Math.abs(f.x - c0.x) + Math.abs(f.y - c0.y); return !b || d < b.d ? { f, d } : b; }, null);
+      let lx = ca, ly = sa; if (fd) { const fp = this.px(fd.f.x, fd.f.y), l = Math.hypot(fp.x - e.x, fp.y - e.y) || 1; lx = (fp.x - e.x) / l; ly = (fp.y - e.y) / l; }
+      g.fillStyle(0x1a1430, 1); g.fillCircle(e.x + lx * er * .42, e.y + ly * er * .42, er * .52); g.fillStyle(0xffffff, 1); g.fillCircle(e.x + lx * er * .42 - er * .15, e.y + ly * er * .42 - er * .18, er * .16);
+    }
+  }
+}
+
+/* ---------- UI ---------- */
+function hud(s) { $('score').textContent = s.score; $('len').textContent = 'length ' + (s.heads[0].cells.length + s.heads[1].cells.length) + (best ? ' · best ' + best : ''); }
+function startGame() {
+  audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
+  swipes.clear(); scene.paused = false; scene.crashAt = null; scene.layout(true); scene.newRun(false);
+}
+function gameOver(s) {
+  const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
+  const len = s.heads[0].cells.length + s.heads[1].cells.length;
+  $('oTitle').textContent = pickTitle(s.why); $('oWhy').textContent = s.why;
+  $('oScore').textContent = s.score; $('oInfo').textContent = (nb && s.score ? 'New best score!' : 'Best: ' + best) + ' · grew to length ' + len;
+  $('over').classList.add('show'); setTimeout(() => $('again').focus({ preventScroll: true }), 50);
+}
+function pickTitle(w) { return /each other/.test(w) ? 'Bonk!' : /wall/.test(w) ? 'Ouch!' : 'Tangled!'; }
+function togglePause(f) {
+  if (!scene || (scene.mode !== 'play' && scene.mode !== 'ready')) return;
+  scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); swipes.clear();
+  if (scene.paused) { scene.heads.forEach(h => h.q = []); if (scene.mode === 'play') { scene.mode = 'ready'; scene.readyT = READY; scene.lastCount = 4; } }
+  if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
+}
+$('play').onclick = startGame; $('again').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best) $('bestT').textContent = 'Best: ' + best;
+window.gameHome = { inRun: () => !!scene && (scene.mode === 'play' || scene.mode === 'ready' || scene.mode === 'dying'), pause: () => togglePause(true) };
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#1a1430', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Garden] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) { const run = scene.mode !== 'title' && scene.mode !== 'titleDying'; scene.layout(!run); if (!run) scene.newRun(true); } }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('900 20px Nunito')]) : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
