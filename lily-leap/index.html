@@ -7,6 +7,7 @@
 <title>Lily Leap</title>
 <meta name="description" content="An endless climbing game with a frog. Bounce from lily pad to lily pad, ride drifting logs, dodge diving turtles and swooping herons, and eat flies on the way up. Touch the left or right side to steer, or use the arrow keys.">
 <meta name="theme-color" content="#1f6b5c">
+<script src="/home.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
@@ -25,7 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;width:50%;text-align:center;font-weight:700;font-size:28px;color:rgba(255,255,255,.35);pointer-events:none}
 #zl{left:0}#zr{right:0}
 body:not(.playing) .zhint,body.desk .zhint{display:none}
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(72px + env(safe-area-inset-left));pointer-events:none;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 #height{font-size:34px;line-height:1}
 #sub{font-size:16px;opacity:.9}
 #pow{font-size:15px;color:var(--gold);min-height:20px}
@@ -42,7 +43,10 @@ body:not(.playing) #hud{display:none}
 .card .ctl{font-size:15px;color:#5a7a70}
 .card button{margin-top:14px;min-width:220px;min-height:62px;border:0;border-radius:31px;background:#5cc96b;color:#0f3a1c;font:700 26px Fredoka,system-ui,sans-serif;box-shadow:0 6px 0 #2f9e55}
 .card button:active{transform:translateY(4px);box-shadow:0 2px 0 #2f9e55}
-button:focus-visible{outline:3px solid #173c33;outline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid #173c33;outline-offset:3px}
+.card .acts{display:flex;flex-direction:column;align-items:center}
+.card a.btn2{display:inline-flex;align-items:center;justify-content:center;margin-top:14px;min-width:220px;min-height:54px;border:3px solid #5cc96b;border-radius:29px;background:#fffdf3;color:#2f9e55;font:700 22px Fredoka,system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 0 #bfe8a8}
+.card a.btn2:active{transform:translateY(4px);box-shadow:0 2px 0 #bfe8a8}
 </style>
 </head>
 <body>
@@ -61,8 +65,8 @@ button:focus-visible{outline:3px solid #173c33;outline-offset:3px}
   <button id="play" type="button">Hop!</button>
   <p class="ctl" id="bestT"></p>
 </div></div>
-<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep hopping</button></div></div>
-<div class="veil" id="over"><div class="card"><h2 id="oTitle">Splash!</h2><p class="big" id="oScore">0 m</p><p id="oInfo"></p><button id="again" type="button">Hop again</button></div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="acts"><button id="resume" type="button">Keep hopping</button><a class="btn2" href="/">Games</a></div></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Splash!</h2><p class="big" id="oScore">0 m</p><p id="oInfo"></p><div class="acts"><button id="again" type="button">Hop again</button><a class="btn2" href="/">Games</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script>
 {
@@ -80,6 +84,9 @@ const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoi
 const PW = 480;               // play column width (logical units); the frog wraps at its edges
 const GRAV = 1500, JUMP = 830, SUPER = 1250, MOVE = 380, ACC = 2600;
 const PX_PER_M = 20;
+const WP = PW + 40;             // wrap period: the frog and logs leave one edge 20 units past it and come back on the other
+const SAFE_DX = 215;            // max sideways step onto a plain pad from the platform below it
+const wrapD = dx => { dx = ((dx % WP) + WP) % WP; return dx > WP / 2 ? dx - WP : dx; };
 
 /* ---------- sound ---------- */
 let ac = null, master = null, noiseBuf = null;
@@ -150,33 +157,44 @@ class Pond extends Phaser.Scene {
     Object.assign(this.frog, { x: PW / 2, y: -40, vx: 0, vy: -JUMP, squash: 0 });
     // a wide starting bank, then pads above it
     this.plats.push({ type: 'bank', x: PW / 2, y: 0, w: PW + 40, h: 30 });
-    this.genY = 0; while (this.genY > -1400) this.genPlat();
+    this.genY = 0; this.safeY = 0; this.prevX = PW / 2; this.prevType = 'bank'; this.logRun = 0; while (this.genY > -1400) this.genPlat();
     this.camY = -this.VH * .62; this.cameras.main.setScroll(-this.ox, this.camY);
   }
   difficulty() { return clamp(-this.genY / (PX_PER_M * 800), 0, 1); } // 0 at the bank, 1 at 800 m
+  /* Fairness rules (the jump apex is JUMP^2 / 2GRAV ≈ 229 px; one hop reaches ~270 px sideways at the largest gap):
+     - every gap between consecutive platforms is at most gMax (112 → 172 px), with a margin below the apex;
+     - a sinker or turtle trio is always followed by a plain pad within SAFE_DX sideways, and always sits on top of
+       a pad or log, so the frog can wait there for diving turtles and is never left on a one-use or sinking spot;
+     - a sinker sits inside a gap the frog could also clear without it (pad below → pad above ≤ safeMax), so a used-up
+       sinker never leaves an unjumpable hole;
+     - at most two logs in a row. */
   genPlat() {
-    const d = this.difficulty();
-    this.genY -= rnd(lerp(70, 135, d), lerp(115, 205, d));
-    const r = Math.random(), y = this.genY;
-    let type = 'pad';
-    if (r < lerp(.05, .25, d)) type = 'log'; else if (r < lerp(.08, .42, d)) type = 'sinker'; else if (r < lerp(.1, .55, d)) type = 'turtles'; else if (r < lerp(.15, .62, d) && d > .05) type = 'pad';
-    const w = type === 'log' ? rnd(110, 150) : type === 'turtles' ? 120 : rnd(lerp(86, 64, d), lerp(104, 80, d));
-    const p = { type, x: rnd(w / 2, PW - w / 2), y, w, h: 18, seed: rnd(0, 9) };
-    if (type === 'log') { p.vx = (Math.random() < .5 ? -1 : 1) * rnd(lerp(40, 90, d), lerp(70, 140, d)); }
-    if (type === 'turtles') { p.cycle = rnd(3.2, 4.4) - d; p.t = rnd(0, p.cycle); }
-    this.plats.push(p);
-    // sometimes a springy flower pad sits on a plain pad
-    if (type === 'pad' && Math.random() < .06) p.flower = true;
-    // a guaranteed safe pad when a turtle or sinker would leave too big a gap
-    if (type !== 'pad' && Math.random() < .35) { this.genY -= rnd(40, 70); this.plats.push({ type: 'pad', x: rnd(45, PW - 45), y: this.genY, w: rnd(76, 96), h: 18, seed: rnd(0, 9) }); }
+    const d = this.difficulty(), gMin = lerp(70, 115, d), gMax = lerp(112, 172, d), safeMax = lerp(165, 185, d);
+    const prev = this.prevType;
+    let g = rnd(gMin, gMax), type;
+    if (prev === 'sinker' || prev === 'turtles') type = 'pad';
+    else { const r = Math.random(); type = r < lerp(.05, .25, d) ? 'log' : r < lerp(.08, .42, d) ? 'sinker' : r < lerp(.1, .55, d) ? 'turtles' : 'pad'; }
+    if (type === 'log' && this.logRun >= 2) type = 'pad';
+    if (type === 'sinker') { g = Math.min(g, rnd(gMin * .75, safeMax - 60)); if (this.safeY - (this.genY - g) > safeMax - 50) type = 'pad'; }
+    if (prev === 'sinker') g = clamp(g, 45, safeMax - (this.safeY - this.genY));
+    const y = this.genY - g, prevX = this.prevX;
+    const w = type === 'log' ? rnd(115, 150) : type === 'turtles' ? 120 : rnd(lerp(86, 66, d), lerp(104, 82, d));
+    let x = rnd(w / 2, PW - w / 2);
+    if (type === 'pad' && Math.abs(wrapD(x - prevX)) > SAFE_DX) x = clamp(prevX + rnd(-SAFE_DX, SAFE_DX), w / 2, PW - w / 2);
+    const p = { type, x, y, w, h: 18, seed: rnd(0, 9) };
+    if (type === 'log') p.vx = (Math.random() < .5 ? -1 : 1) * rnd(lerp(40, 75, d), lerp(65, 115, d));
+    if (type === 'turtles') { p.cycle = rnd(3.2, 4.4) - d * .8; p.t = rnd(0, p.cycle); }
+    if (type === 'pad' && Math.random() < .06) p.flower = true; // a springy flower pad now and then
+    this.plats.push(p); this.genY = y; this.prevType = type; this.prevX = x;
+    if (type === 'pad' || type === 'log') { this.safeY = y; this.logRun = type === 'log' ? this.logRun + 1 : 0; }
     if (Math.random() < .22) this.flies.push({ x: rnd(30, PW - 30), y: y - rnd(40, 90), ph: rnd(0, 9), gold: Math.random() < .08 + d * .06 });
   }
-  wrapX(x) { return x < -20 ? x + PW + 40 : x > PW + 20 ? x - PW - 40 : x; }
+  wrapX(x) { return x < -20 ? x + WP : x > PW + 20 ? x - WP : x; }
   update(time, delta) {
     if (this.paused) return;
     const dt = Math.min(delta, 40) / 1000, t = time / 1000;
     for (const p of this.plats) {
-      if (p.type === 'log') { p.x += p.vx * dt; if (p.x < -p.w / 2) p.x += PW + p.w; if (p.x > PW + p.w / 2) p.x -= PW + p.w; }
+      if (p.type === 'log') p.x = this.wrapX(p.x + p.vx * dt);
       if (p.type === 'turtles') { p.t = (p.t + dt) % p.cycle; p.under = p.t > p.cycle * .62; p.warn = !p.under && p.t > p.cycle * .45; }
       if (p.sinking) { p.sinkT += dt; p.y += 60 * dt; }
     }
@@ -201,7 +219,7 @@ class Pond extends Phaser.Scene {
     if (f.vy > 0) for (const p of this.plats) {
       if (p.sinking || (p.type === 'turtles' && p.under)) continue;
       const top = p.y - p.h / 2;
-      if (prevY <= top + 2 && f.y >= top && Math.abs(f.x - p.x) < p.w / 2 + 8) { this.land(p, top); break; }
+      if (prevY <= top + 2 && f.y >= top && Math.abs(wrapD(f.x - p.x)) < p.w / 2 + 8) { this.land(p, top); break; }
     }
     if (f.y - this.camY < this.VH * .42) this.camY = f.y - this.VH * .42;
     this.cameras.main.setScroll(-this.ox, this.camY);
@@ -212,9 +230,14 @@ class Pond extends Phaser.Scene {
     // flies
     for (const q of this.flies) { if (!q.got && Math.hypot(f.x - (q.x + (q.dx || 0)), f.y - 14 - (q.y + (q.dy || 0))) < 30) { q.got = true; this.eat(q); } }
     this.flies = this.flies.filter(q => !q.got);
-    // herons swoop across now and then, higher up
-    const d = this.difficulty(); this.heronT -= dt;
-    if (this.maxH > 60 && this.heronT <= 0) { this.heronT = rnd(lerp(14, 6, d), lerp(20, 10, d)); const left = Math.random() < .5; this.herons.push({ x: left ? -120 : PW + 120, y: this.camY + rnd(this.VH * .15, this.VH * .45), vx: (left ? 1 : -1) * rnd(lerp(120, 200, d), lerp(160, 260, d)), warn: 1.2 }); sfx.croak(); }
+    // herons swoop across now and then, higher up. One at a time, flying a row 70–230 units above the top of the
+    // frog's current hop (and its best height so far), with a warning arrow first, so the frog can keep hopping on the
+    // pad it is on until the heron has passed.
+    const d = this.difficulty(); if (!this.herons.length) this.heronT -= dt;
+    if (this.maxH > 60 && this.heronT <= 0) {
+      const base = Math.min(this.camY + this.VH * .42, f.y - (f.vy < 0 ? f.vy * f.vy / (2 * GRAV) : 0)), hy = base - rnd(70, 230);
+      if (hy < this.camY + 40) this.heronT = .5; // mid super-hop: wait until the row would be on screen
+      else { this.heronT = rnd(lerp(13, 7, d), lerp(19, 11, d)); const left = Math.random() < .5; this.herons.push({ x: left ? -120 : PW + 120, y: hy, vx: (left ? 1 : -1) * rnd(lerp(120, 170, d), lerp(160, 225, d)), warn: 1.5 }); sfx.croak(); } }
     for (const hr of this.herons) { hr.warn -= dt; if (hr.warn <= 0) hr.x += hr.vx * dt; hr.flap = (hr.flap || 0) + dt * 6;
       if (!hr.hit && hr.warn <= 0 && Math.abs(f.x - hr.x) < 42 && Math.abs(f.y - 14 - hr.y) < 26) { hr.hit = true; if (this.shield) { this.shield = false; sfx.bonk(); f.vy = -JUMP; this.burst(f.x, f.y, 0xbfe8ff, 14); hud(this); } else { this.die('heron'); return; } } }
     this.herons = this.herons.filter(hr => hr.x > -200 && hr.x < PW + 200);
@@ -260,14 +283,15 @@ class Pond extends Phaser.Scene {
     // reeds on the banks outside the play column
     for (const side of [-1, 1]) { const bx = side < 0 ? -6 : PW + 6; for (let i = 0; i < 10; i++) { const ry = Math.floor(wy / 90) * 90 + i * 90, sw = Math.sin(t * 1.5 + ry) * 6; dc.lineStyle(5, 0x2f7d3a, .9); dc.lineBetween(bx + side * 10, ry + 80, bx + side * (14 + sw), ry); dc.fillStyle(0x7a4b2a, 1); dc.fillRoundedRect(bx + side * (14 + sw) - 4, ry - 6, 8, 22, 4); } }
     // platforms
-    for (const p of this.plats) this.drawPlat(g, p, t);
+    for (const p of this.plats) { this.drawPlat(g, p, t, p.x);
+      if (p.type === 'log') { if (p.x - p.w / 2 < -20) this.drawPlat(g, p, t, p.x + WP); if (p.x + p.w / 2 > PW + 20) this.drawPlat(g, p, t, p.x - WP); } }
     for (const q of this.flies) this.drawFly(g, q.x + (q.dx || 0), q.y + (q.dy || 0), q.gold, t);
     for (const hr of this.herons) this.drawHeron(fg, hr, t);
     if (this.mode !== 'over' || this.frog.y < this.camY + this.VH) this.drawFrog(fg, this.frog, t);
     for (const p of this.parts) { fg.fillStyle(p.col, p.life / p.max); fg.fillCircle(p.x, p.y, p.r); }
   }
-  drawPlat(g, p, t) {
-    const x = p.x, y = p.y;
+  drawPlat(g, p, t, x) {
+    const y = p.y;
     if (p.type === 'bank') { g.fillStyle(0x6b4a2a, 1); g.fillRect(-40, y - 14, PW + 80, 400); g.fillStyle(0x5cc96b, 1); g.fillRect(-40, y - 18, PW + 80, 12); return; }
     if (p.type === 'log') {
       g.fillStyle(0x6b4423, 1); g.fillRoundedRect(x - p.w / 2, y - 12, p.w, 24, 12); g.fillStyle(0x8a5a30, 1); g.fillRoundedRect(x - p.w / 2 + 4, y - 10, p.w - 8, 9, 5);
@@ -335,6 +359,7 @@ function gameOver(h, flies, nb, why) {
   $('over').classList.add('show');
 }
 function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
+window.gameHome = { inRun: () => scene && scene.mode === 'play', pause: () => togglePause(true) };
 $('play').onclick = startGame; $('again').onclick = startGame;
 $('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
 document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
