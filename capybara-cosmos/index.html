@@ -291,8 +291,10 @@ class Bath extends Phaser.Scene {
     this.popFx(j.x, j.y, 8);
     for (let i = 0; i < 5; i++) { const a = rnd(0, TAU), sp = rnd(40, 150); this.parts.push({ x: j.x, y: j.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(4, 9), bub: 1, life: rnd(.8, 1.4), max: 1.4, rise: 20 }); }
     if (j.size < 2) {
-      sfx.clonk(j.size); const px = -uy, py = ux;
-      for (const s of [-1, 1]) { const sp = rnd(...SIZES[j.size + 1].speed); this.spawn(j.size + 1, j.x + px * s * j.r * .4, j.y + py * s * j.r * .4, 1, j.vx * .4 + px * s * sp, j.vy * .4 + py * s * sp); }
+      sfx.clonk(j.size);
+      // classic rules: the two pieces fly off at random angles, roughly away from each other
+      const base = rnd(0, TAU);
+      for (const a of [base, base + Math.PI + rnd(-1, 1)]) { const sp = rnd(...SIZES[j.size + 1].speed); this.spawn(j.size + 1, j.x + Math.cos(a) * j.r * .35, j.y + Math.sin(a) * j.r * .35, 1, j.vx * .4 + Math.cos(a) * sp, j.vy * .4 + Math.sin(a) * sp); }
       if (j.size === 0 && Math.random() < .12) this.addDuck(j.x, j.y);
     } else sfx.pop();
     hud(this);

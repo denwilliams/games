@@ -319,7 +319,8 @@ class Well extends Phaser.Scene {
     for (let i = 0; i < 10 + (2 - r.size) * 6; i++) { const a = rnd(0, TAU), sp = rnd(60, 260); this.parts.push({ x: r.x, y: r.y, vx: r.vx * .6 + Math.cos(a) * sp, vy: r.vy * .6 + Math.sin(a) * sp, r: rnd(1.5, 3.5), col: pick([0x8a7f9a, 0xb4a8c8, 0x38f2d0]), life: rnd(1.5, 3.5), max: 3.5, grav: 1 }); }
     this.flash(r.x, r.y, 0xffffff, 6);
     for (let i = 0; i < ROCK[r.size].ore; i++) { const a = rnd(0, TAU), sp = rnd(30, 90); this.ores.push({ x: r.x, y: r.y, vx: r.vx * .95 + Math.cos(a) * sp * .5, vy: r.vy * .95 + Math.sin(a) * sp * .5, v: 1, rot: rnd(0, TAU) }); }
-    if (r.size < 2) { const px = -uy, py = ux; for (const sgn of [-1, 1]) { const kick = rnd(50, 95); this.addRock(r.size + 1, r.x + px * sgn * r.r * .4, r.y + py * sgn * r.r * .4, r.vx + px * sgn * kick + ux * 25, r.vy + py * sgn * kick + uy * 25); } }
+    // pieces keep the rock's orbit plus a kick in a random direction (roughly opposite each other)
+    if (r.size < 2) { const base = rnd(0, TAU); for (const a of [base, base + Math.PI + rnd(-1, 1)]) { const kick = rnd(50, 95); this.addRock(r.size + 1, r.x + Math.cos(a) * r.r * .35, r.y + Math.sin(a) * r.r * .35, r.vx + Math.cos(a) * kick + ux * 15, r.vy + Math.sin(a) * kick + uy * 15); } }
     hud(this);
   }
   flash(x, y, col, n) { this.parts.push({ ring: 1, x, y, r: 4, vx: 0, vy: 0, life: .25, max: .25, col }); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), sp = rnd(120, 300); this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(1.5, 3), col, life: .35, max: .35, glow: 1 }); } }

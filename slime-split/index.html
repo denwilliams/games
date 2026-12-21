@@ -234,8 +234,9 @@ class Arena extends Phaser.Scene {
     this.cameras.main.shake(80, .002 * (3 - b.size));
     if (b.size < 2) {
       sfx.squelch(b.size);
-      const px = -uy, py = ux, base = Math.hypot(b.vx, b.vy) * .6 + 40;
-      for (const s of [-1, 1]) { const sp = rnd(...SIZES[b.size + 1].speed) * (1 + Math.min(.6, (this.wave - 1) * .06)); this.spawn(b.size + 1, b.x + px * s * b.r * .4, b.y + py * s * b.r * .4, 1, b.vx * .4 + px * s * sp + ux * 20, b.vy * .4 + py * s * sp + uy * 20, b.col); const c = this.slimes[this.slimes.length - 1]; c.sq = .35; }
+      // classic rules: the two blobs fly off at random angles, roughly away from each other
+      const base = rnd(0, TAU), k = 1 + Math.min(.6, (this.wave - 1) * .06);
+      for (const a of [base, base + Math.PI + rnd(-1, 1)]) { const sp = rnd(...SIZES[b.size + 1].speed) * k; this.spawn(b.size + 1, b.x + Math.cos(a) * b.r * .35, b.y + Math.sin(a) * b.r * .35, 1, b.vx * .4 + Math.cos(a) * sp, b.vy * .4 + Math.sin(a) * sp, b.col); const c = this.slimes[this.slimes.length - 1]; c.sq = .35; }
     } else sfx.pop();
     hud(this);
   }
