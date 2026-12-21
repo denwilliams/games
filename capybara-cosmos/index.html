@@ -25,6 +25,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;font-weight:800;font-size:15px;color:rgba(255,255,255,.4);pointer-events:none;text-align:center;width:50%}
 #zl{left:0}#zr{right:0}
 body:not(.playing) .zhint{display:none}
+body.desk .zhint,body.desk .stick{display:none!important}
+body.desk #touch{cursor:crosshair}
 #hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:800}
 #score{font-size:32px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 #wave{font-size:15px;opacity:.8}
@@ -136,18 +138,25 @@ function stickSet(side, e) {
 const tz = $('touch');
 tz.addEventListener('pointerdown', e => {
   e.preventDefault(); audioOn();
-  if (e.pointerType === 'mouse') { IN.mouseFire = true; IN.mouse = [e.clientX, e.clientY]; return; }
+  if (e.pointerType === 'mouse') { setDesk(true); if (e.button === 0) IN.mouseFire = true; IN.mouse = [e.clientX, e.clientY]; return; }
+  setDesk(false);
   const side = e.clientX < innerWidth / 2 ? 'l' : 'r'; if (sticks[side]) return;
   try { tz.setPointerCapture(e.pointerId); } catch (_) {}
   const el = $(side + 's'); sticks[side] = { id: e.pointerId, x: e.clientX, y: e.clientY, el }; el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.classList.add('on'); el.firstChild.style.transform = '';
   stickSet(side, e);
 });
-tz.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { IN.mouse = [e.clientX, e.clientY]; return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) stickSet(s, e); });
+tz.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { IN.mouse = [e.clientX, e.clientY]; setDesk(true); return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) stickSet(s, e); });
 const tEnd = e => { if (e.pointerType === 'mouse') { IN.mouseFire = false; return; } for (const s of ['l', 'r']) if (sticks[s] && sticks[s].id === e.pointerId) { sticks[s].el.classList.remove('on'); sticks[s] = null; if (s === 'l') IN.mx = IN.my = 0; else IN.fire = false; } };
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, tEnd));
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-$('ctlText').textContent = isTouch ? 'Left thumb: drag to float about.  Right thumb: drag to aim and blow bubbles.' : 'Arrows or WASD: turn and paddle.  Space: bubbles.  Or hold the mouse button to blow bubbles at the pointer.';
+// desktop mode follows whatever input was used last: mouse or keys switch it on, a touch switches it off
+let desk = null;
+function setDesk(on) { if (desk === on) return; desk = on; document.body.classList.toggle('desk', on); $('ctlText').textContent = on ? 'WASD or arrows: float about.  Mouse: aim.  Hold the left button or Space: blow bubbles.' : 'Left thumb: drag to float about.  Right thumb: drag to aim and blow bubbles.'; }
+setDesk(!isTouch);
+addEventListener('keydown', e => { if (/^(Arrow|Key[WASD]|Space)/.test(e.code)) setDesk(true); });
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+addEventListener('blur', () => { IN.mouseFire = false; });
 
 /* ---------- game ---------- */
 let scene = null;
@@ -161,7 +170,7 @@ class Bath extends Phaser.Scene {
     this.mode = 'title'; this.junk = []; this.shots = []; this.parts = []; this.ducks = [];
     this.tub = { x: 0, y: 0, vx: 0, vy: 0, a: 0, aim: 0, alive: true, inv: 0, bob: 0 };
     const K = Phaser.Input.Keyboard.KeyCodes;
-    this.keys = this.input.keyboard.addKeys({ l: K.LEFT, r: K.RIGHT, u: K.UP, a: K.A, d: K.D, w: K.W, sp: K.SPACE });
+    this.keys = this.input.keyboard.addKeys({ l: K.LEFT, r: K.RIGHT, u: K.UP, dn: K.DOWN, a: K.A, d: K.D, w: K.W, s: K.S, sp: K.SPACE });
     this.input.keyboard.on('keydown-P', () => togglePause()); this.input.keyboard.on('keydown-M', () => setMute(!muted));
     this.input.keyboard.on('keydown-ENTER', () => { if (this.mode !== 'play') startGame(); });
     this.layout(); this.scale.on('resize', () => this.layout());
@@ -216,13 +225,15 @@ class Bath extends Phaser.Scene {
     const d = this.tub, k = this.keys;
     if (d.alive) {
       let ax = 0, ay = 0, firing = false;
-      if (k.l.isDown || k.a.isDown) d.a -= 3.6 * dt; if (k.r.isDown || k.d.isDown) d.a += 3.6 * dt;
-      if (k.u.isDown || k.w.isDown) { ax = Math.cos(d.a); ay = Math.sin(d.a); }
-      if (IN.mx || IN.my) { ax = IN.mx; ay = IN.my; d.a = Math.atan2(ay, ax); }
-      d.aim = d.a;
+      // keys move the tub across the screen (same drift as the touch stick)
+      const kx = (k.r.isDown || k.d.isDown ? 1 : 0) - (k.l.isDown || k.a.isDown ? 1 : 0), ky = (k.dn.isDown || k.s.isDown ? 1 : 0) - (k.u.isDown || k.w.isDown ? 1 : 0);
+      if (kx || ky) { const m = Math.hypot(kx, ky); ax = kx / m; ay = ky / m; }
+      if (IN.mx || IN.my) { ax = IN.mx; ay = IN.my; }
+      if (ax || ay) d.a = Math.atan2(ay, ax);
+      // the mouse aims whenever it's on the page; otherwise aim where the tub is heading
+      d.aim = desk && IN.mouse ? Math.atan2(IN.mouse[1] * this.VH / innerHeight - d.y, IN.mouse[0] * this.VW / innerWidth - d.x) : d.a;
       if (IN.fire) { d.aim = Math.atan2(IN.ay, IN.ax); firing = true; }
-      if (IN.mouseFire && IN.mouse) { d.aim = Math.atan2(IN.mouse[1] * this.VH / innerHeight - d.y, IN.mouse[0] * this.VW / innerWidth - d.x); firing = true; }
-      if (k.sp.isDown) { firing = true; if (!IN.fire && !IN.mouseFire) d.aim = d.a; }
+      if (IN.mouseFire || k.sp.isDown) firing = true;
       d.vx += ax * ACCEL * dt; d.vy += ay * ACCEL * dt; d.thrust = Math.hypot(ax, ay);
       d.vx *= Math.pow(DRAG, dt); d.vy *= Math.pow(DRAG, dt);
       const sp = Math.hypot(d.vx, d.vy); if (sp > MAXV) { d.vx *= MAXV / sp; d.vy *= MAXV / sp; }
