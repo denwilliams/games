@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Cinder Keep</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="description" content="A side-on, one-on-one martial arts game. Rin, the last lantern-keeper, climbs the Cinder Keep and duels its guards one at a time to relight the stolen Dawn Lantern. Timing and spacing beat button mashing. Touch gestures on phones and tablets, or a keyboard.">
 <meta name="theme-color" content="#120d1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +29,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 #ctl{display:none}
 body.touch:not(.ingame) #ctl{display:none!important}
 @media (orientation:portrait){
-  body.touch #stage{flex:0 0 auto;height:min(56.25vw,58dvh);margin-top:8px}
+  body.touch #stage{flex:0 0 auto;height:min(56.25vw,58dvh);margin-top:64px}
   body.touch.ingame #ctl{position:relative;display:flex;flex:1;gap:10px;padding:10px clamp(10px,3vw,40px) max(20px,3vh)}
   body.touch.ingame #lzone,body.touch.ingame #rzone{position:relative;flex:1;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
   body.touch.ingame #rzone{flex:1.4}
@@ -74,8 +81,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div id="rzone" aria-label="Attacks: tap to punch, swipe for other strikes, hold to block"><div class="zlabel">strike · block</div></div>
     <div id="guide"><span><div>Drag to <b>walk</b><br>Tap to switch <b>run / fight</b> stance</div></span><span><div><b>Tap</b>: punch · <b>Swipe ↑ / ↓</b>: high / low punch<br><b>Swipe → or ←</b>: kick · <b>Swipe ↗</b>: high kick · <b>Swipe ↘</b>: sweep<br><b>Hold</b>: block (not sweeps)</div></span></div>
   </div>
-  <div class="veil" id="pause"><div class="card"><h2>Paused</h2><button class="pri" id="pResume" type="button">Resume</button><button id="pRestart" type="button">Start over</button></div></div>
-  <div class="veil" id="over"><div class="card"><h2 id="oTitle"></h2><p id="oText"></p><p id="oStats"></p><button class="pri" id="oA" type="button"></button><button id="oB" type="button"></button></div></div>
+  <div class="veil" id="pause"><div class="card"><h2>Paused</h2><button class="pri" id="pResume" type="button">Resume</button><button id="pRestart" type="button">Start over</button><button class="games" type="button">All games</button></div></div>
+  <div class="veil" id="over"><div class="card"><h2 id="oTitle"></h2><p id="oText"></p><p id="oStats"></p><button class="pri" id="oA" type="button"></button><button id="oB" type="button"></button><button class="games" type="button">All games</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script>
@@ -628,6 +635,10 @@ function togglePause(force) {
   if (AU.ctx) { if (k.paused) AU.ctx.suspend().catch(() => {}); else AU.ctx.resume().catch(() => {}); }
 }
 $('bPause').addEventListener('click', () => togglePause());
+document.querySelectorAll('.card .games').forEach(b => b.addEventListener('click', () => { location.href = '/'; }));
+// Home button contract (/home.js): a climb is in progress until it is won or lost.
+// pause() opens the game's own pause screen, so "Keep playing" leaves the player there.
+window.gameHome = { inRun: () => { const k = window.__keep; return !!(k && k.phase !== 'won' && k.phase !== 'over'); }, pause: () => togglePause(true) };
 $('pResume').addEventListener('click', () => togglePause(false));
 $('pRestart').addEventListener('click', () => { const k = window.__keep; togglePause(false); if (k) k.scene.start('keep', { from: 0 }); });
 document.addEventListener('visibilitychange', () => { const k = window.__keep; if (document.hidden && k && !k.paused) togglePause(true); });

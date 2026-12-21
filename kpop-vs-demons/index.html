@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>K-Pop vs. Demons</title>
+<meta name="theme-color" content="#14121c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills, then face a giant boss on a concert stage. Works with on-screen touch controls on phones and tablets or with a keyboard. Similar to classic arcade brawlers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +30,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 #hint{display:none;text-align:center;padding:18px;font-size:17px;color:#c9b8ff;align-self:center}
 body.touch:not(.ingame) #ctl{display:none!important}
 @media (orientation:portrait){
-  body.touch #stage{flex:0 0 auto;height:min(56.25vw,58dvh);margin-top:8px}
+  body.touch #stage{flex:0 0 auto;height:min(56.25vw,58dvh);margin-top:64px}
   body.touch.ingame #ctl{display:flex;flex:1;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px clamp(14px,5vw,60px) max(24px,4vh)}
   body.touch.ingame #zone,body.touch.ingame #rzone{position:relative;align-self:stretch;flex:1}
   body.touch.ingame #ghint{top:0}
@@ -75,7 +83,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div id="ghint"><span>Drag here to move</span><span>Tap: hit · Hold: combo<br>Swipe up: jump<br>Swipe left or right: turn and hit</span></div>
   </div>
   <div id="top"><button id="bMute" aria-label="Sound on or off">♪</button><button id="bPause" aria-label="Pause">II</button></div>
-  <div id="pause"><div><h2>PAUSED</h2><button id="pResume">Resume</button><button id="pSelect">Pick fighter</button></div></div>
+  <div id="pause"><div><h2>PAUSED</h2><button id="pResume">Resume</button><button id="pSelect">Pick fighter</button><button id="pGames">All games</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
 <script>
@@ -735,7 +743,10 @@ class Game extends Phaser.Scene{
       b.fillStyle(i?0x2a1c4a:this.F.color,i?1:.9);b.fillRoundedRect(x-130,y-32,260,64,32);b.lineStyle(3,this.F.color,1);b.strokeRoundedRect(x-130,y-32,260,64,32);
       T(y,lab,24,i?'#ffffff':'#140a2c','Bungee, sans-serif',x);
       const z=this.add.zone(x,y,260,64).setScrollFactor(0).setDepth(9502).setInteractive({useHandCursor:true});let done=false;const go=()=>{if(done)return;done=true;cb()};z.on('pointerdown',go);return {cb:go}});
-    if(!isTouch)T(430,'Enter: '+btns[0][0].toLowerCase()+'    C: '+btns[1][0].toLowerCase(),16,'#c9b8ff')}
+    {const y=440,b=this.add.graphics().setScrollFactor(0).setDepth(9501);b.lineStyle(2,0xc9b8ff,.7);b.strokeRoundedRect(W/2-100,y-24,200,48,24);
+      T(y,'ALL GAMES',18,'#c9b8ff','Bungee, sans-serif');
+      this.add.zone(W/2,y,200,48).setScrollFactor(0).setDepth(9502).setInteractive({useHandCursor:true}).on('pointerdown',()=>{location.href='/'})}
+    if(!isTouch)T(495,'Enter: '+btns[0][0].toLowerCase()+'    C: '+btns[1][0].toLowerCase(),16,'#c9b8ff')}
 
   draw(t,dt){const p=this.p,F=this.F;
     // shadows
@@ -799,6 +810,10 @@ const pr=$('pResume'),ps=$('pSelect');
 $('bPause').addEventListener('click',()=>{const sc=window.__scene;if(sc)sc.togglePause()});
 pr.addEventListener('click',()=>{const sc=window.__scene;if(sc)sc.togglePause(false)});
 ps.addEventListener('click',()=>{const sc=window.__scene;if(sc){sc.togglePause(false);sc.scene.start('select')}});
+$('pGames').addEventListener('click',()=>{location.href='/'});
+// Home button contract (/home.js): a run is in progress while the Game scene is live and not over.
+// pause() opens the game's own pause screen, so "Keep playing" leaves the player there.
+window.gameHome={inRun:()=>{const sc=window.__scene;return !!(sc&&!sc.over)},pause:()=>{const sc=window.__scene;if(sc&&!sc.paused)sc.togglePause(true)}};
 document.addEventListener('visibilitychange',()=>{const sc=window.__scene;if(document.hidden&&sc&&!sc.over&&!sc.paused)sc.togglePause(true)});
 function boot(){if(game)return;$('load').remove();
   game=new Phaser.Game({type:Phaser.AUTO,parent:'game',width:W,height:H,backgroundColor:'#0a0517',

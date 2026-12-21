@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quokka picnic heist</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="claude:search" content="A small arcade stealth game where you play a cheeky quokka sneaking across a sunny park lawn to pinch snacks from picnickers' bags. Tap, drag or use the arrow keys to move, hide in bushes when a picnicker glances around, and carry each snack back to a hollow log before the timer runs out. Bright cartoon art drawn in code, built with Phaser.">
 <meta name="theme-color" content="#1f5130">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -307,6 +315,13 @@ class Park extends Phaser.Scene {
     this.score = 0; this.count = 0; this.lives = LIVES; this.left = ROUND;
     this.showTitle();
 
+    // Home button contract (/home.js): a round is in progress while state is 'play'.
+    window.gameHome = {
+      inRun: () => this.state === 'play',
+      pause: () => this.scene.pause(),
+      resume: () => this.scene.resume()
+    };
+
     const hot = window.claude && window.claude.hot;
     if (hot && hot.snapshot) hot.snapshot(() => ({ best }));
   }
@@ -401,11 +416,11 @@ class Park extends Phaser.Scene {
     }
   }
 
-  button(parent, x, y, w, h, label, fn) {
+  button(parent, x, y, w, h, label, fn, small) {
     const gr = this.add.graphics();
-    gr.fillStyle(0x8a3c12, 1); gr.fillRoundedRect(x - w / 2, y - h / 2 + 8, w, h, h / 2);
-    gr.fillStyle(0xf6a21b, 1); gr.fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
-    const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: '#3a1a06' }).setOrigin(0.5);
+    gr.fillStyle(small ? 0x3f6b2c : 0x8a3c12, 1); gr.fillRoundedRect(x - w / 2, y - h / 2 + (small ? 6 : 8), w, h, h / 2);
+    gr.fillStyle(small ? 0x7fbf5a : 0xf6a21b, 1); gr.fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
+    const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: small ? '30px' : '40px', fontStyle: 'bold', color: small ? '#16331c' : '#3a1a06' }).setOrigin(0.5);
     const z = this.add.zone(x, y, w, h + 10).setInteractive({ useHandCursor: true });
     z.on('pointerdown', () => { audioOn(); fn(); });
     parent.add([gr, t, z]);
@@ -425,8 +440,8 @@ class Park extends Phaser.Scene {
     c.setAlpha(0); this.tweens.add({ targets: c, alpha: 1, duration: 220 });
   }
 
-  soundToggle(c, y) {
-    const t = this.add.text(W / 2, y, soundOn ? 'Sound on' : 'Sound off', { fontFamily: FONT, fontSize: '26px', color: '#5b6b4a' }).setOrigin(0.5).setPadding(20, 10, 20, 10).setInteractive({ useHandCursor: true });
+  soundToggle(c, y, x = W / 2) {
+    const t = this.add.text(x, y, soundOn ? 'Sound on' : 'Sound off', { fontFamily: FONT, fontSize: '26px', color: '#5b6b4a' }).setOrigin(0.5).setPadding(20, 10, 20, 10).setInteractive({ useHandCursor: true });
     t.on('pointerdown', () => {
       soundOn = !soundOn; t.setText(soundOn ? 'Sound on' : 'Sound off');
       try { localStorage.setItem('quokkaHeistSound', soundOn ? 'on' : 'off'); } catch (e) {}
@@ -465,8 +480,9 @@ class Park extends Phaser.Scene {
         const shown = this.haul.slice(-6);
         shown.forEach((k, i) => c.add(this.add.image(W / 2 - (shown.length - 1) * 34 + i * 68, 820, k).setScale(0.9)));
       }
-      this.button(c, W / 2, 918, 380, 100, 'Play again', () => this.startRound());
-      this.soundToggle(c, 1012);
+      this.button(c, W / 2, 888, 380, 100, 'Play again', () => this.startRound());
+      this.button(c, W / 2 - 120, 988, 230, 70, 'All games', () => { location.href = '/'; }, true);
+      this.soundToggle(c, 988, W / 2 + 140);
     });
   }
 

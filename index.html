@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Games</title>
 <meta name="theme-color" content="#14121c">
+<meta name="description" content="Small browser games with touch or keyboard controls.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
 <style>
 :root{color-scheme:dark;--bg:#14121c;--card:#1f1c2b;--line:#34304a;--ink:#f2effa;--dim:#a8a2bd;--accent:#ffc83d}
 *{box-sizing:border-box}
@@ -25,6 +33,14 @@ a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
 @media (prefers-reduced-motion:reduce){a.game{transition:none}a.game:hover{transform:none}}
+#install{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(520px,calc(100% - 28px));display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border:1px solid var(--line);border-radius:14px;background:#262236;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#install[hidden]{display:none}
+#install img{width:40px;height:40px;border-radius:10px;flex:none}
+#install p{margin:0;flex:1;font-size:15px;line-height:1.35}
+#install svg{width:18px;height:18px;vertical-align:-3px;margin:0 1px}
+#install button{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--dim);font-size:26px;line-height:1;cursor:pointer}
+#install button:hover,#install button:focus-visible{color:var(--ink);background:#34304a}
+#install button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -114,5 +130,29 @@ a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
     </a></li>
   </ul>
 </main>
+<div id="install" role="region" aria-label="Install" hidden>
+  <img src="/apple-touch-icon.png" alt="" width="40" height="40">
+  <p>Play full screen: tap Share <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="(the share icon)" role="img"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>, then <b>Add to Home Screen</b>.</p>
+  <button type="button" aria-label="Dismiss">&times;</button>
+</div>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
+(() => {
+  // "Add to Home Screen" hint for iPhone/iPad Safari (iPadOS reports itself as a Mac).
+  const KEY = 'games.installHintDismissed', ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const safari = /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let dismissed = false; try { dismissed = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (!ios || !safari || standalone || dismissed) return;
+  const el = document.getElementById('install');
+  el.hidden = false;
+  document.querySelector('main').style.paddingBottom = '130px';
+  el.querySelector('button').addEventListener('click', () => {
+    el.hidden = true;
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

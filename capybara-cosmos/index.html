@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Capybara Cosmos</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="description" content="A calm, silly space game: a capybara floats through space in a bathtub, blowing bubbles at drifting space junk that breaks into smaller pieces. Collect rubber ducks for bath-time power-ups. Twin-stick touch controls on phones and tablets, or a keyboard.">
 <meta name="theme-color" content="#3b3360">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 body:not(.playing) .zhint{display:none}
 body.desk .zhint,body.desk .stick{display:none!important}
 body.desk #touch{cursor:crosshair}
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:800}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(70px + env(safe-area-inset-left));pointer-events:none;font-weight:800}
 #score{font-size:32px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 #wave{font-size:15px;opacity:.8}
 #lives{display:flex;gap:6px;margin-top:6px;font-size:22px;line-height:1}
@@ -45,6 +52,7 @@ body:not(.playing) #hud{display:none}
 .card button{margin-top:16px;min-width:230px;min-height:62px;border:0;border-radius:31px;background:#8fd9c0;color:#20473b;font:800 26px 'Baloo 2',system-ui,sans-serif;box-shadow:0 6px 0 #5aa58c}
 .card button:active{transform:translateY(4px);box-shadow:0 2px 0 #5aa58c}
 .card .ctl{font-size:15px;color:#7a6c8c}
+.card button.alt{display:block;margin:14px auto 0;min-width:200px;min-height:52px;background:transparent;color:#b5764a;border:3px solid #e8c3a2;box-shadow:none;font-size:20px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
@@ -64,8 +72,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button id="play" type="button">Hop in</button>
   <p class="ctl" id="bestT"></p>
 </div></div>
-<div class="veil" id="pause"><div class="card"><h2>Bath break</h2><button id="resume" type="button">Back to the bath</button></div></div>
-<div class="veil" id="over"><div class="card"><h2>Bath time's over</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Another bath</button></div></div>
+<div class="veil" id="pause"><div class="card"><h2>Bath break</h2><button id="resume" type="button">Back to the bath</button><button class="alt games" type="button">All games</button></div></div>
+<div class="veil" id="over"><div class="card"><h2>Bath time's over</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Another bath</button><button class="alt games" type="button">All games</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script>
 {
@@ -378,6 +386,10 @@ function gameOver(s) {
 function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
 $('play').onclick = startGame; $('again').onclick = startGame;
 $('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.querySelectorAll('.card .games').forEach(b => { b.onclick = () => { location.href = '/'; }; });
+// Home button contract (/home.js): a run is in progress while mode is 'play'.
+// pause() opens the game's own pause screen, so "Keep playing" leaves the player there.
+window.gameHome = { inRun: () => !!(scene && scene.mode === 'play'), pause: () => togglePause(true) };
 document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
 if (best) $('bestT').textContent = 'Best: ' + best;
 

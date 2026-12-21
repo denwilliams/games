@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dragon Gem Flight</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="description" content="Make your own dragon, choose its kingdom, colours and name, then tap to flap through the sky collecting gems. A gentle flying game for kids, made for touch screens.">
 <meta name="theme-color" content="#2b2350">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,7 +50,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
 .big.alt{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:0 6px 0 var(--line)}
 
 /* ---------- in-flight HUD ---------- */
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(68px + env(safe-area-inset-left));pointer-events:none}
 .pill{display:flex;align-items:center;gap:8px;background:rgba(43,35,80,.72);color:#fff;border-radius:999px;padding:6px 16px;font-size:26px;font-weight:800;line-height:1}
 #hearts svg{width:30px;height:30px;transition:transform .2s,opacity .2s}
 #hearts svg.lost{opacity:.25;transform:scale(.75)}
@@ -125,6 +132,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
     <h2>Resting on a cloud</h2>
     <button class="big" id="resume" type="button">Keep flying</button>
     <button class="big alt" id="toMaker1" type="button">Change dragon</button>
+    <button class="big alt" id="toGames1" type="button">All games</button>
   </div>
 </div>
 <div class="veil hide" id="over" role="dialog" aria-label="Flight results">
@@ -139,6 +147,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
     <p class="best" id="oBest"></p>
     <button class="big" id="again" type="button">Fly again</button>
     <button class="big alt" id="toMaker2" type="button">Change dragon</button>
+    <button class="big alt" id="toGames2" type="button">All games</button>
   </div>
 </div>
 
@@ -805,6 +814,10 @@ $('pauseBtn').onclick = () => setPaused(true);
 $('resume').onclick = () => setPaused(false);
 $('toMaker1').onclick = () => { show('pause', false); scene.scene.resume(); showMaker(); };
 $('toMaker2').onclick = () => showMaker();
+$('toGames1').onclick = $('toGames2').onclick = () => { location.href = '/'; };
+// Home button contract (/home.js): a run is in progress while the dragon is flying.
+// pause() opens the game's own pause card, so "Keep playing" leaves the player there.
+window.gameHome = { inRun: () => !!(scene && scene.mode === 'fly'), pause: () => setPaused(true) };
 $('again').onclick = () => { audioOn(); startFlight(); };
 const sndBtn = $('snd');
 const syncSnd = () => { sndBtn.textContent = soundOn ? '🔊' : '🔇'; };

@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Horizon Salvage</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="description" content="A rock-blasting arena game around a black hole. Asteroids orbit the well, your shots bend with gravity, and debris spirals in. Mine ore from the rocks and spend it between waves on upgrades so every run builds differently. Twin-stick touch controls or a keyboard.">
 <meta name="theme-color" content="#05040c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .zhint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3);pointer-events:none;text-align:center;width:50%}
 #zl{left:0}#zr{right:0}
 body:not(.playing) .zhint{display:none}
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(70px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
 #score{font-size:30px;line-height:1}
 .sub{font-size:14px;opacity:.8;margin-top:4px;display:flex;gap:12px;align-items:center}
 #ore{color:var(--ore)}
@@ -44,6 +51,7 @@ body:not(.playing) #hud{display:none}
 .card .big{font-size:clamp(38px,8vmin,60px);font-weight:800;color:#fff;margin:2px 0}
 .card button.go{margin-top:16px;min-width:240px;min-height:60px;border:0;border-radius:30px;background:var(--teal);color:#062a24;font:800 24px 'Exo 2',system-ui,sans-serif;box-shadow:0 0 24px rgba(56,242,208,.45)}
 .card button.go:active{transform:translateY(2px)}
+.card button.alt{display:block;margin:14px auto 0;min-width:200px;min-height:50px;border:2px solid var(--teal);border-radius:25px;background:transparent;color:var(--teal);font:800 19px 'Exo 2',system-ui,sans-serif}
 .offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
 .offer{border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);border-radius:18px;padding:14px 12px;color:var(--ink);text-align:left;min-height:132px;display:flex;flex-direction:column;gap:6px;font:inherit}
 .offer b{font-size:19px}
@@ -80,8 +88,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="owned" id="owned"></div>
   <button class="go" id="launch" type="button">Launch wave 2</button>
 </div></div>
-<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button class="go" id="resume" type="button">Resume</button></div></div>
-<div class="veil" id="over"><div class="card"><h2 id="oTitle">Hull lost</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><p class="owned" id="oBuild"></p><button class="go" id="again" type="button">New run</button></div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button class="go" id="resume" type="button">Resume</button><button class="alt games" type="button">All games</button></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Hull lost</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><p class="owned" id="oBuild"></p><button class="go" id="again" type="button">New run</button><button class="alt games" type="button">All games</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script>
 {
@@ -415,6 +423,10 @@ function gameOver(s) {
 function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
 $('play').onclick = startGame; $('again').onclick = startGame;
 $('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.querySelectorAll('.card .games').forEach(b => { b.onclick = () => { location.href = '/'; }; });
+// Home button contract (/home.js): a run is in progress during waves and in the upgrade shop
+// between them. pause() opens the game's own pause screen mid-wave (the shop is already still).
+window.gameHome = { inRun: () => !!(scene && (scene.mode === 'play' || scene.mode === 'shop')), pause: () => togglePause(true) };
 document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
 if (best.score) $('bestT').textContent = 'Best: ' + best.score + ' (wave ' + best.wave + ')';
 

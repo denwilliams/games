@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quokka picnic heist 3D</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="claude:search" content="A 3D arcade stealth game where you play a cheeky quokka sneaking across a sunny park lawn to pinch snacks from picnickers' bags. Tap, drag or use the arrow keys to move, hide in bushes when a picnicker turns to look around, and carry each snack back to a hollow log before the timer runs out. Cartoon low-poly art built from simple shapes with Three.js.">
 <meta name="theme-color" content="#1f5130">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,6 +53,10 @@ body{font:16px/1.4 Fredoka,system-ui,sans-serif;color:#fff;-webkit-user-select:n
 #go{font:700 26px Fredoka,system-ui,sans-serif;color:#3a1a06;background:#f6a21b;border:0;border-radius:40px;padding:14px 46px;box-shadow:0 6px 0 #8a3c12;cursor:pointer;margin-top:8px;min-height:44px}
 #go:active{transform:translateY(4px);box-shadow:0 2px 0 #8a3c12}
 #go:focus-visible,#snd:focus-visible{outline:3px solid #2d8fd9;outline-offset:3px}
+#games{display:inline-block;font:700 19px Fredoka,system-ui,sans-serif;color:#16331c;background:#7fbf5a;border-radius:40px;padding:10px 28px;box-shadow:0 5px 0 #3f6b2c;text-decoration:none;margin:14px 6px 0;min-height:44px;line-height:24px}
+#games:active{transform:translateY(3px);box-shadow:0 2px 0 #3f6b2c}
+#games:focus-visible{outline:3px solid #2d8fd9;outline-offset:3px}
+@media (max-width:700px){#hud{padding-left:calc(env(safe-area-inset-left) + 64px)}}
 #snd{font:500 16px Fredoka,system-ui,sans-serif;color:#5b6b4a;background:none;border:0;padding:12px 20px;cursor:pointer;min-height:44px}
 #best{color:var(--brown);font-weight:700}
 #haul{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;font-size:14px;color:#5b6b4a}
@@ -428,14 +440,14 @@ function showOver(reason) {
   <p>${state.count === 1 ? 'You pinched 1 snack.' : 'You pinched ' + state.count + ' snacks.'}</p>
   ${names.length ? `<div id="haul">${names.map(n => `<span>${n}</span>`).join('<span>·</span>')}</div>` : ''}
   <p id="best" style="color:${nb ? '#2a8a4a' : ''}">${nb ? 'New best score!' : 'Best: ' + best + ' points'}</p>
-  <button id="go" type="button">Play again</button>${soundBtn()}`);
+  <button id="go" type="button">Play again</button><br><a id="games" href="/">All games</a>${soundBtn()}`);
 }
 
 /* ---------- round flow ---------- */
 function startRound() {
   if (state.mode === 'play') return;
   $('panel').classList.add('hide');
-  Object.assign(state, { mode: 'play', score: 0, count: 0, lives: LIVES, left: ROUND, carry: null, inv: 0, rum: 0, rumGroup: null, haul: [], target: null, sendingHome: null, everGrabbed: false, everBanked: false, lastSec: ROUND });
+  Object.assign(state, { paused: false, mode: 'play', score: 0, count: 0, lives: LIVES, left: ROUND, carry: null, inv: 0, rum: 0, rumGroup: null, haul: [], target: null, sendingHome: null, everGrabbed: false, everBanked: false, lastSec: ROUND });
   clearCarry();
   quokka.position.set(HOME.x, 0, HOME.z); quokka.rotation.y = Math.PI; state.face = Math.PI;
   groups.forEach(g => { g.stock = 3; g.mode = 'relax'; g.t = rand(2.2, 4.5); g.refill = 0; g.bub.hidden = true; g.bag.scale.setScalar(1); setFace(g); setPips(g); });
@@ -473,7 +485,7 @@ const KEYMAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp:
 addEventListener('keydown', e => {
   audioOn();
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
-  if ((e.code === 'Space' || e.code === 'Enter') && state.mode !== 'play' && !$('panel').classList.contains('hide') && document.activeElement !== $('snd')) { e.preventDefault(); startRound(); }
+  if ((e.code === 'Space' || e.code === 'Enter') && state.mode !== 'play' && !$('panel').classList.contains('hide') && document.activeElement !== $('snd') && document.activeElement !== $('games')) { e.preventDefault(); startRound(); }
 });
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; down = false; });
@@ -683,7 +695,7 @@ let last = 0;
 function frame(now) {
   const t = now / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
   state.walk += dt;
-  if (state.mode === 'play' && !state.frozen) {
+  if (state.mode === 'play' && !state.frozen && !state.paused) {
     state.left -= dt;
     const sec = Math.ceil(state.left);
     if (sec !== state.lastSec) { state.lastSec = sec; if (sec <= 10 && sec > 0) sfx.tick(); }
@@ -718,6 +730,8 @@ function start(data) {
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ best }));
 }
+// Home button contract (/home.js): a round is in progress while mode is 'play'.
+window.gameHome = { inRun: () => state.mode === 'play', pause: () => { state.paused = true; }, resume: () => { state.paused = false; } };
 window.__quokka = { state, startRound, get groups() { return groups; }, get quokka() { return quokka; }, get renderer() { return renderer; }, get camera() { return camera; } };
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});

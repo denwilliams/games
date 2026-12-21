@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Slime Split</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
 <meta name="description" content="Classic space-rock blasting with gooey slime blobs. Fly a little hover-drone, zap wobbly slimes that squelch and split into smaller slimes, and keep the arena clean. Twin-stick touch controls on phones and tablets, or a keyboard.">
 <meta name="theme-color" content="#151a3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .zhint{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;font-weight:700;font-size:15px;color:rgba(255,255,255,.4);pointer-events:none;text-align:center;width:50%}
 #zl{left:0}#zr{right:0}
 body:not(.playing) .zhint{display:none}
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(70px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
 #score{font-size:32px;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #wave{font-size:15px;opacity:.75}
 #lives{display:flex;gap:6px;margin-top:6px}
@@ -43,6 +50,7 @@ body:not(.playing) #hud{display:none}
 .card button{margin-top:18px;min-width:230px;min-height:62px;border:0;border-radius:31px;background:var(--lime);color:#173a12;font:700 26px Fredoka,system-ui,sans-serif;box-shadow:0 6px 0 #3e8f2a}
 .card button:active{transform:translateY(4px);box-shadow:0 2px 0 #3e8f2a}
 .card .ctl{font-size:15px;color:#aab6e8}
+.card button.alt{display:block;margin:14px auto 0;min-height:52px;min-width:200px;background:transparent;color:var(--lime);border:2px solid var(--lime);box-shadow:none;font-size:20px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
@@ -62,8 +70,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button id="play" type="button">Play</button>
   <p class="ctl" id="bestT"></p>
 </div></div>
-<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep zapping</button></div></div>
-<div class="veil" id="over"><div class="card"><h2>Splatted!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Play again</button></div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep zapping</button><button class="alt games" type="button">All games</button></div></div>
+<div class="veil" id="over"><div class="card"><h2>Splatted!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Play again</button><button class="alt games" type="button">All games</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script>
 {
@@ -299,6 +307,10 @@ function gameOver(s) {
 function togglePause(f) { if (!scene || scene.mode !== 'play') return; scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused); if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); } }
 $('play').onclick = startGame; $('again').onclick = startGame;
 $('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.querySelectorAll('.card .games').forEach(b => { b.onclick = () => { location.href = '/'; }; });
+// Home button contract (/home.js): a run is in progress while mode is 'play'.
+// pause() opens the game's own pause screen, so "Keep playing" leaves the player there.
+window.gameHome = { inRun: () => !!(scene && scene.mode === 'play'), pause: () => togglePause(true) };
 document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
 if (best) $('bestT').textContent = 'Best: ' + best;
 
