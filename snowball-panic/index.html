@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Snowball Panic</title>
+<meta name="description" content="A penguin sprints down a snowy mountain toward you while a giant snowball rolls after it, growing as it goes. Swipe or use the arrow keys to switch lanes, jump crevasses, slide under signs and grab fish.">
+<meta name="theme-color" content="#8fd0ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<script src="/home.js" defer></script>
+<style>
+:root{color-scheme:light;--ink:#14284a;--ice:#4fc3ff;--red:#ff4d5e;--org:#ff9a2e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#cfe6f8;color:var(--ink);font-family:Fredoka,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:700;color:#2a6fb0}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(80px + env(safe-area-inset-left));pointer-events:none;font-weight:700}
+#dist{font-size:34px;line-height:1;color:#fff;text-shadow:0 2px 0 #2a5f99,0 0 8px rgba(20,60,110,.45)}
+#sub{display:flex;gap:14px;align-items:center;margin-top:4px;font-size:18px;color:#fff;text-shadow:0 2px 0 #2a5f99}
+#sub svg{width:26px;height:16px;vertical-align:-2px;margin-right:4px}
+#warn{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;font-weight:700;font-size:20px;color:#fff;background:var(--red);border-radius:20px;padding:4px 14px;pointer-events:none;opacity:0;transition:opacity .15s}
+#warn.on{opacity:1;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.08)}}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(30,70,120,.45);color:#fff;font:700 18px system-ui,sans-serif;padding:0}
+body:not(.playing) #hud,body:not(.playing) #warn{display:none}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(18,46,90,.5);padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));overflow:auto}
+.veil.show{display:grid}
+.card{text-align:center;max-width:540px;background:rgba(255,255,255,.93);border-radius:28px;padding:22px 26px 24px;box-shadow:0 10px 0 rgba(20,50,100,.25)}
+.card h1{margin:0;font-size:clamp(46px,10vmin,90px);line-height:.92;font-weight:700;color:#fff;-webkit-text-stroke:0;text-shadow:0 4px 0 #2a6fb0,0 8px 0 #18457a,0 0 2px #18457a;letter-spacing:.01em}
+.card h1 span{color:#ffd23f}
+.card h2{margin:0 0 6px;font-size:clamp(34px,7vmin,54px);font-weight:700;color:#2a6fb0}
+.card p{margin:10px 0;font-size:clamp(16px,2.6vmin,20px);line-height:1.4;color:#24406a}
+.card .big{font-size:clamp(40px,8vmin,64px);font-weight:700;color:#14284a;margin:4px 0}
+.card button,.card a.alt{display:inline-block;margin-top:16px;min-width:220px;min-height:60px;border:0;border-radius:30px;background:var(--org);color:#fff;font:700 26px Fredoka,system-ui,sans-serif;box-shadow:0 6px 0 #c4661a;cursor:pointer;text-decoration:none;line-height:60px;padding:0 20px}
+.card button:active{transform:translateY(4px);box-shadow:0 2px 0 #c4661a}
+.card a.alt{display:block;margin:14px auto 0;min-width:0;width:max-content;min-height:48px;line-height:48px;font-size:20px;background:#e3eefa;color:#2a5f99;box-shadow:0 4px 0 #b6cde6}
+.card .ctl{font-size:15px;color:#4a6a95}
+button:focus-visible,a:focus-visible{outline:3px solid #14284a;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Packing snow…</div></div>
+<div id="touch"></div>
+<div id="hud">
+  <div><div id="dist">0 m</div><div id="sub"><span><svg viewBox="0 0 26 16"><path d="M2 8c4-6 12-7 17-1l5-5v12l-5-5C14 15 6 14 2 8z" fill="#ff9a2e" stroke="#fff" stroke-width="1.5"/><circle cx="8" cy="7" r="1.6" fill="#14284a"/></svg><b id="fish">0</b></span><span id="bestH"></span></div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div id="warn">It's right behind you!</div>
+<div class="veil show" id="title"><div class="card">
+  <h1>SNOWBALL<br><span>PANIC</span></h1>
+  <p>A giant snowball is rolling down the mountain, and it's getting bigger. Run, little penguin! Dodge, jump and slide, and grab fish on the way.</p>
+  <p class="ctl" id="ctlText"></p>
+  <button id="play" type="button">Run!</button>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep running</button><a class="alt" href="/">Games</a></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oHead">Snowballed!</h2><p class="big" id="oScore">0 m</p><p id="oInfo"></p><button id="again" type="button">Run again</button><a class="alt" href="/">Games</a></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, k) => a + (b - a) * k;
+const TAU = Math.PI * 2;
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const store = { get(k, d) { try { const v = localStorage.getItem('snowballPanic-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('snowballPanic-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', 0), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+
+/* ---------- tuning (world units: lanes 1.6 apart, penguin 1.3 tall) ---------- */
+const LW = 1.6, DC = 20, ZN = 10.6, PEN_H = 1.3, TRACK = 2.75;
+const V0 = 7.5, VMAX = 12.3, RAMP = 1400;        // speed ramps over ~1400 m
+const JUMP_T = .62, JUMP_H = 1.25, SLIDE_T = .62, BUF_T = .28;
+const GAP0 = 5.5, GAP_HIT = 1.5, DANGER_T = 4.2;  // snowball distance behind the penguin
+const SPAWN_D = 13.5;                             // obstacles appear this far ahead (screen bottom is ~9 ahead)
+// obstacle kinds: low = jump it, high = slide under it, wall = dodge it, pit = jump it or fall
+const KINDS = {
+  rock:  { kind: 'low', depth: .7, hurt: 'stumble' },
+  log:   { kind: 'low', depth: .6, hurt: 'stumble' },
+  sign:  { kind: 'high', depth: .35, hurt: 'stumble' },
+  igloo: { kind: 'wall', depth: 1.5, hurt: 'caught' },
+  ice:   { kind: 'wall', depth: 1.1, hurt: 'caught' },
+  crev:  { kind: 'pit', depth: 2.0, hurt: 'caught' },
+  patch: { kind: 'patch', depth: 2.2 },
+  fish:  { kind: 'fish', depth: .5 }
+};
+
+/* ---------- sound ---------- */
+let ac = null, master = null, musG = null, noiseBuf = null, rumG = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended' && !(scene && scene.paused)) ac.resume().catch(() => {}); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .6; master.connect(ac.destination);
+    musG = ac.createGain(); musG.gain.value = .32; musG.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // rolling rumble: looped noise through a low lowpass, level follows how close the snowball is
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 140; lp.Q.value = 2;
+    rumG = ac.createGain(); rumG.gain.value = 0; src.connect(lp); lp.connect(rumG); rumG.connect(master); src.start();
+    musT = ac.currentTime + .1;
+  } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol, out) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(out || master); env(g, t, .005, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, type, f0, f1, out) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(out || master); env(g, t, .004, vol, dur); s.start(t, Math.random()); s.stop(t + dur + .05); }
+const sfx = {
+  lane() { if (!ac) return; const t = ac.currentTime; noise(t, .09, .12, 'bandpass', 2400, 900); },
+  jump() { if (!ac) return; const t = ac.currentTime; tone('sine', 380, 900, t, .16, .22); tone('triangle', 760, 1500, t + .02, .1, .06); },
+  land() { if (!ac) return; noise(ac.currentTime, .08, .12, 'lowpass', 900, 300); },
+  slide() { if (!ac) return; const t = ac.currentTime; noise(t, .4, .18, 'bandpass', 3000, 700); tone('sine', 500, 260, t, .18, .08); },
+  fish() { if (!ac) return; const t = ac.currentTime, k = 1 + (scene ? (scene.fishRun % 5) * .06 : 0); tone('square', 988 * k, 0, t, .06, .05); tone('square', 1480 * k, 0, t + .06, .1, .05); tone('sine', 1976 * k, 0, t + .06, .14, .08); },
+  bump() { if (!ac) return; tone('sine', 140, 90, ac.currentTime, .08, .12); },
+  stumble() { if (!ac) return; const t = ac.currentTime; noise(t, .3, .5, 'lowpass', 1500, 150); tone('sine', 220, 70, t, .3, .45); tone('square', 600, 300, t + .05, .12, .05); },
+  crunch() { if (!ac) return; noise(ac.currentTime, .25, .3, 'bandpass', 1800, 400); },
+  ice() { if (!ac) return; const t = ac.currentTime; [2093, 2637, 3136].forEach((f, i) => tone('sine', f, f * .9, t + i * .04, .2, .06)); noise(t, .3, .1, 'highpass', 5000, 3000); },
+  caught() { if (!ac) return; const t = ac.currentTime; noise(t, 1.2, .7, 'lowpass', 1200, 60); tone('sine', 160, 35, t, 1, .5); [0, -3, -7, -12].forEach((s, i) => tone('triangle', 523 * Math.pow(2, s / 12), 0, t + .35 + i * .16, .22, .12)); },
+  go() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12].forEach((s, i) => tone('triangle', 523 * Math.pow(2, s / 12), 0, t + i * .07, .16, .1)); }
+};
+/* light bouncy loop: I-vi-IV-V with a plucky lead, synthesized step by step */
+let musT = 0, musStep = 0;
+const ROOTS = [48, 45, 41, 43], CH = [[0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7]];
+const MEL = [12, -1, 16, -1, 19, 16, 21, -1, 19, -1, 16, -1, 14, 16, -1, -1, 12, -1, 16, -1, 19, -1, 24, 21, 19, -1, 16, -1, 19, -1, -1, -1, 9, -1, 12, -1, 16, 12, 17, -1, 16, -1, 12, -1, 14, -1, 12, -1, 7, -1, 11, -1, 14, 11, 19, -1, 17, -1, 14, -1, 11, 14, -1, -1];
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+function musTick() {
+  if (!ac || ac.state !== 'running' || !scene) return;
+  const on = scene.mode === 'play' || scene.mode === 'title';
+  if (musT < ac.currentTime) musT = ac.currentTime + .02;
+  while (musT < ac.currentTime + .15) {
+    const sp = scene.mode === 'play' ? scene.v : V0, bpm = 138 + (sp - V0) * 4.5, st = 60 / bpm / 4;
+    if (on && !muted) {
+      const s = musStep % 16, bar = Math.floor(musStep / 16) % 4, r = ROOTS[bar], t = musT, title = scene.mode === 'title';
+      if (s % 4 === 0) { tone('sine', 150, 45, t, .12, title ? .12 : .28, musG); }
+      if (s % 4 === 2) noise(t, .04, .08, 'highpass', 7000, 0, musG);
+      if (!title && s % 2 === 1 && Math.random() < .4) noise(t, .02, .03, 'highpass', 9000, 0, musG);
+      if ([0, 3, 6, 8, 11, 14].includes(s)) tone('triangle', mf(r - 12 + (s === 6 || s === 14 ? 12 : 0)), 0, t, .14, .22, musG);
+      if (s === 2 || s === 10) CH[bar].forEach(c => tone('square', mf(r + 12 + c), 0, t, .07, .025, musG));
+      const m = MEL[(musStep % 64)];
+      if (m >= 0 && !title) { tone('square', mf(60 + m), 0, t, .11, .045, musG); tone('sine', mf(72 + m), 0, t, .09, .03, musG); }
+    }
+    musT += st; musStep++;
+  }
+}
+setInterval(musTick, 40);
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .6; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- input: swipes anywhere, or keys; actions are buffered briefly ---------- */
+function act(a) { audioOn(); if (scene && scene.mode === 'play' && !scene.paused) scene.queue(a); }
+const SWIPE = () => clamp(Math.min(innerWidth, innerHeight) * .045, 18, 40);
+const touches = new Map();
+const tz = $('touch');
+function swipeDir(dx, dy) { return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'jump' : 'slide'); }
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse');
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), fired: false });
+});
+tz.addEventListener('pointermove', e => {
+  const s = touches.get(e.pointerId); if (!s) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  // fire as soon as the finger has travelled far enough, then re-arm from here so one drag can chain moves
+  if (Math.hypot(dx, dy) > SWIPE()) { act(swipeDir(dx, dy)); s.x = e.clientX; s.y = e.clientY; s.fired = true; s.t = performance.now(); }
+});
+const tEnd = e => {
+  const s = touches.get(e.pointerId); if (!s) return; touches.delete(e.pointerId);
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (!s.fired && Math.hypot(dx, dy) > SWIPE() * .55 && performance.now() - s.t < 700) act(swipeDir(dx, dy));
+};
+['pointerup', 'pointercancel'].forEach(n => tz.addEventListener(n, tEnd));
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide' };
+addEventListener('keydown', e => {
+  const a = KEYMAP[e.code];
+  if (a) { setDesk(true); e.preventDefault(); }
+  if (e.repeat) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  if (e.code === 'KeyM') { setMute(!muted); return; }
+  const go = e.code === 'Enter' || e.code === 'Space';
+  if (go && scene && scene.paused) { e.preventDefault(); togglePause(false); return; }
+  if (go && scene && ($('title').classList.contains('show') || $('over').classList.contains('show'))) { e.preventDefault(); startGame(); return; }
+  if (a) act(a);
+});
+let desk = null;
+function setDesk(on) { if (desk === on) return; desk = on; document.body.classList.toggle('desk', on); $('ctlText').textContent = on ? 'Left / Right or A / D: change lane.  Up, W or Space: jump.  Down or S: slide.  P: pause.' : 'Swipe left or right to change lane.  Swipe up to jump, swipe down to slide.'; }
+setDesk(!isTouch);
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+
+/* ---------- game ---------- */
+let scene = null;
+class Slope extends Phaser.Scene {
+  constructor() { super('slope'); }
+  create() {
+    this.bg = this.add.graphics().setDepth(0);
+    this.g = this.add.graphics().setDepth(5);
+    this.fx = this.add.graphics().setDepth(8);
+    this.mode = 'title'; this.obs = []; this.parts = []; this.flakes = [];
+    this.dist = 0; this.v = V0; this.rt = 0; this.ballR = 1.5; this.gap = GAP0; this.roll = 0; this.ballX = 0;
+    this.p = this.freshPenguin();
+    this.stats = { vis: [] };
+    this.layout();
+    for (let i = 0; i < 70; i++) this.flakes.push({ x: Math.random(), y: Math.random(), r: rnd(1, 3), sp: rnd(.03, .09), sw: rnd(0, TAU) });
+    scene = this; window.__sp = this;
+  }
+  freshPenguin() { return { lane: 1, x: 1, jt: -1, drop: false, sl: 0, h: 0, run: 0, buf: [], stum: 0, danger: 0, spin: 0, fell: 0, slip: 0 }; }
+  layout() {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height;
+    this.U = Math.min(w, h) / 720; this.VW = w / this.U; this.VH = h / this.U;
+    cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    const VW = this.VW, VH = this.VH, portrait = VH > VW;
+    // pseudo-3D: camera stands down-slope, in front of the penguin, looking back up the hill at it.
+    // depth z = DC - d (d = distance ahead of the penguin, toward the camera). Screen bottom is z = ZN.
+    const pY = VH * (portrait ? .56 : .6);
+    this.K = (VH - pY) / (1 / ZN - 1 / DC); this.yh = VH - this.K / ZN; this.cx = VW / 2;
+    this.S = Math.min(VW / 2 * ZN / (portrait ? 1.95 : 2.35), VH * (portrait ? .135 : .155) * DC / PEN_H);
+    this.crestD = -46; this.crestY = this.P(this.crestD, 0).y;
+    const g = this.bg; g.clear();
+    g.fillGradientStyle(0x6fbcf2, 0x6fbcf2, 0xd6efff, 0xd6efff, 1); g.fillRect(0, 0, VW, this.crestY + 2);
+    // distant peaks
+    const cy = this.crestY;
+    const peaks = (col, base, amp, n, seed) => { const pts = [{ x: 0, y: cy + 2 }]; for (let i = 0; i <= n; i++) { const x = i / n * VW; pts.push({ x, y: cy - base - amp * (.4 + .6 * hash(seed + i)) * (i % 2 ? 1 : .55) }); } pts.push({ x: VW, y: cy + 2 }); g.fillStyle(col, 1); g.fillPoints(pts, true); return pts; };
+    const back = peaks(0xa9cbe8, VH * .03, VH * .1, 9, 3);
+    const front = peaks(0xc6dcf0, VH * .01, VH * .06, 13, 17);
+    g.fillStyle(0xffffff, .85); for (let i = 2; i < front.length - 1; i += 2) { const p = front[i], l = front[i - 1], r = front[i + 1]; if (p.y < l.y && p.y < r.y) g.fillTriangle(p.x, p.y, lerp(p.x, l.x, .3), lerp(p.y, l.y, .3), lerp(p.x, r.x, .3), lerp(p.y, r.y, .3)); }
+    // snowfield
+    g.fillGradientStyle(0xd7e8f6, 0xd7e8f6, 0xeef6fd, 0xeef6fd, 1); g.fillRect(0, cy, VW, VH - cy);
+    // the run (slightly brighter, groomed)
+    const P = (d, X) => this.P(d, X);
+    g.fillStyle(0xf8fcff, 1); g.fillPoints([P(15, -TRACK), P(15, TRACK), P(this.crestD, TRACK), P(this.crestD, -TRACK)].map(o => ({ x: o.x, y: o.y })), true);
+    g.fillStyle(0xbfd6ec, 1);
+    for (const s of [-1, 1]) g.fillPoints([P(15, s * TRACK), P(15, s * (TRACK + .35)), P(this.crestD, s * (TRACK + .35)), P(this.crestD, s * TRACK)].map(o => ({ x: o.x, y: o.y })), true);
+    g.fillStyle(0xffffff, .9); g.fillRect(0, cy - 1, VW, 3);
+  }
+  P(d, X, e = 0) { const z = Math.max(DC - d, .6), s = this.S / z; return { x: this.cx + X * s, y: this.yh + this.K / z - e * s, s }; }
+  laneX(l) { return (l - 1) * LW; }
+
+  /* ---------- run lifecycle ---------- */
+  start() {
+    this.obs = []; this.parts = []; this.dist = 0; this.v = V0; this.rt = 0; this.fish = 0; this.fishRun = 0; this.fishT = 0;
+    this.gap = GAP0 + 3; this.gapT = GAP0; this.ballR = 1.5; this.ballX = 0; this.slow = 1; this.shake = 0;
+    this.p = this.freshPenguin(); this.nextRow = 16; this.prevFree = 1; this.lastKind = '';
+    this.stats = { vis: [] }; this.mode = 'play'; this.caughtT = 0; this.paused = false;
+    sfx.go(); hud(this);
+  }
+  queue(a) { this.p.buf.push({ a, t: this.rt }); }
+  speedNow() { return lerp(V0, VMAX, clamp(this.dist / RAMP, 0, 1)); }
+
+  /* ---------- level generator: rows of obstacles, always with a way through ---------- */
+  addOb(type, lanes, w, extra = {}) { const o = Object.assign({ type, lanes, w, ...KINDS[type], seed: Math.random() * 99 }, extra); this.obs.push(o); return o; }
+  fishLine(lane, w0, n, arc) { for (let i = 0; i < n; i++) this.addOb('fish', [lane], w0 + i * 1.25, { e: arc ? .5 + 1.05 * Math.sin(Math.PI * (i + .5) / n) : .5 }); }
+  genRow(w) {
+    const diff = clamp(this.dist / 1500, 0, 1), L = [0, 1, 2];
+    const others = l => L.filter(x => x !== l);
+    let free = Math.floor(Math.random() * 3);
+    if (Math.abs(free - this.prevFree) === 2 && Math.random() < .5 + diff * .4) free = 1;
+    const r = Math.random();
+    const wts = [['rock', 1.2], ['walls', 1.4 + diff], ['log', .8], ['sign', .5 + diff * .9], ['crev', .3 + diff * .9], ['patch', .45], ['combo', diff * 1.6], ['iceline', .4]];
+    let tot = wts.reduce((s, x) => s + x[1], 0), q = r * tot, kind = 'rock';
+    for (const [k, wt] of wts) { if ((q -= wt) < 0) { kind = k; break; } }
+    if (kind === this.lastKind && (kind === 'crev' || kind === 'patch' || kind === 'log')) kind = 'walls';
+    this.lastKind = kind;
+    switch (kind) {
+      case 'rock': { const ls = Math.random() < .4 + diff * .4 ? others(free) : [pick(L)]; ls.forEach(l => this.addOb('rock', [l], w)); if (ls.length === 1) this.fishLine(pick(others(ls[0])), w - 2, 4); else this.fishLine(free, w - 1.5, 3); break; }
+      case 'walls': { const n = Math.random() < .35 + diff * .5 ? 2 : 1; const ls = n === 2 ? others(free) : [pick(L)]; ls.forEach(l => this.addOb(Math.random() < .5 ? 'igloo' : 'ice', [l], w)); this.fishLine(n === 2 ? free : pick(others(ls[0])), w - 2.5, 4); break; }
+      case 'log': { const full = Math.random() < .6; const ls = full ? L : (Math.random() < .5 ? [0, 1] : [1, 2]); this.addOb('log', ls, w); this.fishLine(pick(ls), w - 2.2, 4, true); break; }
+      case 'sign': { const full = Math.random() < .5; const ls = full ? L : (Math.random() < .5 ? [0, 1] : [1, 2]); this.addOb('sign', ls, w); this.fishLine(pick(ls), w - 1, 3); break; }
+      case 'crev': { const full = Math.random() < .55; const ls = full ? L : [pick(L)]; this.addOb('crev', ls, w); this.fishLine(pick(ls), w - 2.4, 4, true); break; }
+      case 'patch': { const l = pick(L), dir = l === 0 ? 1 : l === 2 ? -1 : (Math.random() < .5 ? -1 : 1); this.addOb('patch', [l], w, { dir }); this.fishLine(pick(others(l)), w - 1.5, 3); break; }
+      case 'combo': { others(free).forEach(l => this.addOb(Math.random() < .5 ? 'igloo' : 'ice', [l], w)); this.addOb(Math.random() < .55 ? 'rock' : 'sign', [free], w); break; }
+      case 'iceline': { const l = pick(L); this.addOb('ice', [l], w); this.addOb('ice', [l], w + 3.2); this.fishLine(pick(others(l)), w - 1, 5); break; }
+    }
+    this.prevFree = free;
+  }
+
+  /* ---------- update ---------- */
+  update(time, delta) {
+    if (this.paused) return;
+    const dt = Math.min(delta, 50) / 1000;
+    this.T = time / 1000;
+    if (this.mode === 'play') this.updPlay(dt);
+    else if (this.mode === 'caught') this.updCaught(dt);
+    else if (this.mode === 'over') this.overT = (this.overT || 0) + dt;
+    else { this.dist += 4 * dt; this.p.run += dt * 9; this.roll += 4 * dt / this.ballR; this.gap = GAP0 + Math.sin(this.T * .9) * .6; }
+    for (const p of this.parts) { p.X += p.vX * dt; p.w += p.vw * dt; p.e += p.ve * dt; p.ve -= 9 * dt; if (p.e < 0) { p.e = 0; p.ve *= -.2; p.vX *= .7; p.vw *= .7; } p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
+    if (rumG && ac) { const near = this.mode === 'play' || this.mode === 'caught' ? clamp(1.15 - this.gap / 7, .12, 1) : .06; rumG.gain.setTargetAtTime(muted ? 0 : near * .55, ac.currentTime, .1); }
+    this.draw();
+  }
+  updPlay(dt) {
+    const p = this.p; this.rt += dt;
+    this.slow = Math.min(1, this.slow + dt * .45);
+    this.v = this.speedNow() * this.slow;
+    const step = this.v * dt; this.dist += step; this.roll += step / this.ballR;
+    this.ballR = 1.5 + Math.min(1.4, this.dist / 1100);
+    // obstacles stream in from the camera side
+    while (this.nextRow < this.dist + SPAWN_D) { this.genRow(this.nextRow); this.nextRow += this.speedNow() * lerp(1.35, .86, clamp(this.dist / 1500, 0, 1)) + rnd(0, 1.2); }
+    // input buffer: lane changes are instant; jumps/slides wait (briefly) until they're possible
+    const grounded = p.jt < 0;
+    p.buf = p.buf.filter(b => {
+      if (this.rt - b.t > BUF_T) return false;
+      if (b.a === 'left' || b.a === 'right') { const nl = clamp(p.lane + (b.a === 'left' ? -1 : 1), 0, 2); if (nl === p.lane) sfx.bump(); else { p.lane = nl; sfx.lane(); } return false; }
+      if (b.a === 'jump') { if (p.jt < 0 && p.fell <= 0) { p.jt = 0; p.drop = false; p.sl = 0; p.jumps = (p.jumps || 0) + 1; sfx.jump(); return false; } return true; }
+      if (b.a === 'slide') { if (p.jt >= 0) { p.drop = true; return true; } if (p.sl < SLIDE_T * .5) { p.sl = SLIDE_T; sfx.slide(); return false; } return true; }
+      return false;
+    });
+    // lateral movement toward the lane
+    const tx = p.lane; p.x += clamp(tx - p.x, -dt * 9, dt * 9);
+    // jump arc (a down-swipe mid-air drops you fast)
+    if (p.jt >= 0) { p.jt += dt * (p.drop ? 3.2 : 1); const u = p.jt / JUMP_T; if (u >= 1) { p.jt = -1; p.h = 0; p.drop = false; sfx.land(); this.puff(p.x, 4); } else p.h = 4 * JUMP_H * u * (1 - u); } else p.h = 0;
+    if (p.sl > 0) { p.sl -= dt; if (Math.random() < dt * 30) this.spray(p.x, .35); }
+    p.run += dt * this.v * 1.25;
+    if (p.stum > 0) p.stum -= dt; if (p.spin > 0) p.spin -= dt;
+    if (p.danger > 0) { p.danger -= dt; this.gapT = lerp(GAP0, GAP_HIT, clamp(p.danger / DANGER_T, 0, 1) ** .6); } else this.gapT = GAP0;
+    this.gap += (this.gapT - this.gap) * Math.min(1, dt * (this.gap > this.gapT ? 7 : 1.6));
+    this.ballX += (this.laneX(p.x) - this.ballX) * Math.min(1, dt * 1.6);
+    if (p.h === 0 && p.sl <= 0 && Math.random() < dt * 8) this.spray(p.x, .15);
+    // collisions
+    const lane = Math.round(p.x), latOK = Math.abs(p.x - lane) < .45;
+    for (const o of this.obs) {
+      const d = o.w - this.dist;
+      if (o.done) continue;
+      if (o.visT == null && this.isVisible(o)) o.visT = this.rt;
+      if (d < -1.6 && !o.rec && o.type !== 'fish' && o.type !== 'patch') { o.rec = 1; if (o.visT != null && o.dImpactT != null) this.stats.vis.push({ type: o.type, lead: +(o.dImpactT - o.visT).toFixed(3), v: +this.v.toFixed(2) }); }
+      if (o.dImpactT == null && d <= o.depth / 2 + .35) o.dImpactT = this.rt;
+      if (Math.abs(d) > o.depth / 2 + .35) continue;
+      if (!o.lanes.includes(lane) && !(o.lanes.length > 1 && o.lanes.some(l => Math.abs(l - p.x) < .45))) continue;
+      if (!latOK && o.kind !== 'pit') continue;
+      switch (o.kind) {
+        case 'fish': if (Math.abs(p.h + .6 - o.e) < .9) { o.done = true; this.fish++; this.fishRun++; this.fishT = .8; sfx.fish(); this.sparkle(o); hud(this); } break;
+        case 'low': if (p.h < .32) this.hit(o); break;
+        case 'high': if (p.sl <= 0) this.hit(o); break;
+        case 'wall': this.hit(o); break;
+        case 'pit': if (p.h < .05 && Math.abs(d) < o.depth / 2 - .15) { p.fell = 1; this.hit(o); } break;
+        case 'patch': if (p.h < .05 && !o.used && Math.abs(d) < o.depth / 2) { o.used = true; const nl = clamp(p.lane + o.dir, 0, 2); if (nl !== p.lane) { p.lane = nl; p.spin = .55; sfx.ice(); } } break;
+      }
+      if (this.mode !== 'play') return;
+    }
+    if (this.fishT > 0) { this.fishT -= dt; if (this.fishT <= 0) this.fishRun = 0; }
+    // the snowball flattens whatever the penguin leaves behind
+    for (const o of this.obs) { const d = o.w - this.dist; if (!o.done && d < -this.gap && o.kind !== 'pit' && o.kind !== 'patch' && o.kind !== 'fish') { o.done = true; this.debris(o, 5); } }
+    this.obs = this.obs.filter(o => o.w - this.dist > -this.gap - 2 && !(o.done && o.type === 'fish'));
+    hud(this);
+  }
+  isVisible(o) { // any part of it on screen?
+    const d = o.w - this.dist, X = this.laneX(o.lanes[0]), b = this.P(d + o.depth / 2, X), top = b.y - (o.kind === 'wall' ? 1.2 : o.kind === 'high' ? 1.3 : o.kind === 'fish' ? o.e + .3 : .55) * b.s;
+    return top < this.VH;
+  }
+  hit(o) {
+    const p = this.p;
+    if (o.hurt === 'caught' || p.danger > 0) { this.caught(o); return; }
+    o.done = true; this.debris(o, 14); sfx.stumble(); this.shake = .35;
+    p.stum = .7; p.danger = DANGER_T; this.slow = .62; p.jt = -1; p.h = 0; p.sl = 0;
+  }
+  caught(o) {
+    const p = this.p; this.mode = 'caught'; this.caughtT = 0; sfx.caught(); this.shake = .6; this.why = o ? o.type : '';
+    if (o && o.kind !== 'pit') { o.done = true; this.debris(o, 14); }
+    p.stum = 2; p.buf = []; $('warn').classList.remove('on');
+  }
+  updCaught(dt) {
+    const p = this.p; this.caughtT += dt;
+    const v = Math.max(3, this.v * (1 - this.caughtT));
+    this.dist += v * dt * (p.fell ? 0 : .4); this.roll += (v + 10) * dt / this.ballR;
+    if (p.fell) p.fell += dt;
+    this.gap -= dt * (4 + this.caughtT * 10);       // the snowball runs the penguin down and keeps coming
+    this.ballX += (this.laneX(p.x) - this.ballX) * Math.min(1, dt * 4);
+    if (this.caughtT > 1.8 && this.mode === 'caught') { this.mode = 'over'; this.overT = 0; gameOver(this); }
+  }
+  /* ---------- particles (world space: they stay on the slope as it scrolls) ---------- */
+  spray(lx, k) { const X = this.laneX(lx) + rnd(-.25, .25); this.parts.push({ X, w: this.dist - .1, e: .05, vX: rnd(-1.5, 1.5), vw: rnd(-2, 0), ve: rnd(1, 2.5) * k * 4, r: rnd(.05, .11), col: 0xffffff, life: rnd(.3, .6), max: .6 }); }
+  puff(lx, n) { for (let i = 0; i < n * 2; i++) this.spray(lx, .4); }
+  debris(o, n) {
+    const cols = { rock: [0x8a97a8, 0xffffff], log: [0x8a5a34, 0x3f8a4c], sign: [0xffc43a, 0x7a4b28], igloo: [0xeaf4ff, 0xb9d3ea], ice: [0x9fe7ff, 0xe5fbff], crev: [0xffffff, 0xffffff] }[o.type] || [0xffffff, 0xddeeff];
+    for (const l of o.lanes) for (let i = 0; i < n; i++) this.parts.push({ X: this.laneX(l) + rnd(-.5, .5), w: o.w, e: rnd(.1, .9), vX: rnd(-3, 3), vw: rnd(-2, 3), ve: rnd(2, 6), r: rnd(.06, .16), col: pick(cols), life: rnd(.5, 1), max: 1 });
+  }
+  sparkle(o) { for (let i = 0; i < 8; i++) this.parts.push({ X: this.laneX(o.lanes[0]) + rnd(-.3, .3), w: o.w, e: o.e, vX: rnd(-2, 2), vw: rnd(-1, 1), ve: rnd(1, 4), r: rnd(.04, .08), col: pick([0xffe066, 0xffffff, 0xff9a2e]), life: .5, max: .5, glow: 1 }); }
+
+  /* ---------- drawing ---------- */
+  draw() {
+    const g = this.g, fx = this.fx, VW = this.VW, VH = this.VH, T = this.T, dist = this.dist;
+    g.clear(); fx.clear();
+    const sh = this.shake > 0 ? this.shake * 14 : 0, ox = sh ? rnd(-sh, sh) : 0, oy = sh ? rnd(-sh, sh) : 0;
+    this.cameras.main.setScroll(ox, oy);
+    const P = (d, X, e) => this.P(d, X, e), pts = a => a.map(o => ({ x: o.x, y: o.y }));
+    const dMin = this.crestD, dMax = 14;
+    // scrolling groomer ridges + lane grooves
+    for (let k = Math.ceil((dist + dMin) / 2.2); k * 2.2 < dist + dMax; k++) {
+      const d = k * 2.2 - dist; const a = P(d, -TRACK), b = P(d, TRACK); const f = clamp((d - dMin) / 20, 0, 1);
+      g.lineStyle(Math.max(1, a.s * .035), 0xd5e6f5, .35 + .4 * f); g.lineBetween(a.x, a.y, b.x, b.y);
+    }
+    for (const X of [-LW / 2, LW / 2]) {
+      for (let k = Math.ceil((dist + dMin) / 2.4); k * 2.4 < dist + dMax; k++) {
+        const d0 = k * 2.4 - dist, a = P(d0, X), b = P(Math.min(d0 + 1.3, dMax), X);
+        g.lineStyle(Math.max(1.5, a.s * .06), 0xc8ddf0, .9); g.lineBetween(a.x, a.y, b.x, b.y);
+      }
+    }
+    // sparkles and moguls beside the run
+    for (let k = Math.ceil((dist + dMin) / 1.3); k * 1.3 < dist + dMax; k++) {
+      const d = k * 1.3 - dist, hX = hash(k), side = hash(k + .5) < .5 ? -1 : 1, X = side * (TRACK + .8 + hX * 6), m = P(d, X);
+      g.fillStyle(0xc9dcef, .8); g.fillEllipse(m.x, m.y, .9 * m.s, .18 * m.s);
+      g.fillStyle(0xffffff, 1); g.fillEllipse(m.x - .08 * m.s, m.y - .04 * m.s, .7 * m.s, .12 * m.s);
+      const sp = P(d + .5, (hash(k + .3) - .5) * TRACK * 2); g.fillStyle(0xffffff, .5 + .5 * Math.sin(T * 6 + k)); g.fillCircle(sp.x, sp.y, Math.max(1, sp.s * .03));
+    }
+    // ground decals: crevasses and ice patches
+    for (const o of this.obs) {
+      if (o.kind !== 'pit' && o.kind !== 'patch') continue;
+      const d = o.w - dist; if (d > dMax + 2 || d < dMin) continue;
+      const x1 = this.laneX(Math.min(...o.lanes)) - LW / 2 - (o.lanes.length === 3 ? .4 : .02), x2 = this.laneX(Math.max(...o.lanes)) + LW / 2 + (o.lanes.length === 3 ? .4 : .02);
+      const nd = Math.min(d + o.depth / 2, dMax + 4), fd = d - o.depth / 2;
+      if (o.kind === 'pit') {
+        const a = P(nd, x1), b = P(nd, x2), c = P(fd, x2), e = P(fd, x1);
+        g.fillStyle(0x0d2747, 1); g.fillPoints(pts([a, b, c, e]), true);
+        const wall = P(lerp(fd, nd, .45), x1), wall2 = P(lerp(fd, nd, .45), x2);
+        g.fillStyle(0x4f9fd6, 1); g.fillPoints(pts([e, c, wall2, wall]), true);
+        g.fillStyle(0x87c9f0, 1); g.fillPoints(pts([e, c, P(lerp(fd, nd, .14), x2), P(lerp(fd, nd, .14), x1)]), true);
+        // jagged snowy lips
+        const n = Math.max(4, Math.round((x2 - x1) / .35));
+        g.fillStyle(0xffffff, 1);
+        for (let i = 0; i < n; i++) { const X0 = lerp(x1, x2, i / n), X1 = lerp(x1, x2, (i + 1) / n), Xm = (X0 + X1) / 2;
+          const p0 = P(nd, X0), p1 = P(nd, X1), pm = P(nd - .2 - .15 * hash(i + o.seed), Xm); g.fillTriangle(p0.x, p0.y, p1.x, p1.y, pm.x, pm.y);
+          const q0 = P(fd, X0), q1 = P(fd, X1), qm = P(fd + .12 + .1 * hash(i * 3 + o.seed), Xm); g.fillTriangle(q0.x, q0.y, q1.x, q1.y, qm.x, qm.y); }
+      } else {
+        const a = P(nd, x1 + .1), b = P(nd, x2 - .1), c = P(fd, x2 - .1), e = P(fd, x1 + .1);
+        g.fillStyle(0x9fdcff, .9); g.fillPoints(pts([a, b, c, e]), true);
+        g.lineStyle(Math.max(2, a.s * .04), 0xffffff, .9); g.strokePoints(pts([a, b, c, e]), true);
+        const xm = (x1 + x2) / 2;
+        // a fat screen-space arrow so the push direction reads even when the patch is foreshortened
+        const m = P(d, xm), aw = .55 * m.s * o.dir, ah = Math.max(.16 * m.s, (P(d - .6, xm).y - P(d + .6, xm).y) * .5);
+        g.fillStyle(0x2a8fd6, .9); g.fillPoints([{ x: m.x - aw, y: m.y - ah * .35 }, { x: m.x + aw * .15, y: m.y - ah * .35 }, { x: m.x + aw * .15, y: m.y - ah }, { x: m.x + aw, y: m.y }, { x: m.x + aw * .15, y: m.y + ah }, { x: m.x + aw * .15, y: m.y + ah * .35 }, { x: m.x - aw, y: m.y + ah * .35 }], true);
+        const gl = P(lerp(fd, nd, .3), x1 + .3), gl2 = P(lerp(fd, nd, .6), x2 - .5); g.lineStyle(Math.max(1, gl.s * .03), 0xffffff, .8); g.lineBetween(gl.x, gl.y, gl2.x, gl2.y);
+      }
+    }
+    // upright things, far to near
+    const list = [];
+    for (let k = Math.ceil((dist + dMin) / 3.1); k * 3.1 < dist + 9.5; k++) for (const side of [-1, 1]) {
+      const hh = hash(k * 2 + (side > 0 ? 1 : 0)); if (hh < .25) continue;
+      const d = k * 3.1 - dist + hh * 1.2, X = side * (TRACK + 1.1 + hh * 2.6);
+      list.push({ z: DC - d, f: () => this.tree(g, P(d, X), .9 + hh * .9, hh) });
+    }
+    for (const o of this.obs) {
+      if (o.done || o.kind === 'pit' || o.kind === 'patch') continue;
+      const d = o.w - dist; if (d > dMax + 3 || d < dMin) continue;
+      list.push({ z: DC - d, f: () => this.drawObs(g, o, d) });
+    }
+    const p = this.p;
+    {
+      const showPen = !(this.mode === 'caught' && this.gap < -.2 && !p.fell) && !(p.fell > .5);
+      if (showPen) list.push({ z: DC - .01, f: () => this.penguin(g, p) });
+    }
+    const bz = DC + this.gap + this.ballR; list.push({ z: bz, f: () => this.ball(g, -this.gap - this.ballR) });
+    for (const pa of this.parts) list.push({ z: DC - (pa.w - dist) - .02, f: () => { const q = P(pa.w - dist, pa.X, pa.e), k = pa.life / pa.max; (pa.glow ? fx : g).fillStyle(pa.col, pa.glow ? k : Math.min(1, k * 1.6)); (pa.glow ? fx : g).fillCircle(q.x, q.y, Math.max(1, pa.r * q.s)); } });
+    list.sort((a, b) => b.z - a.z);
+    for (const it of list) it.f();
+    // early-warning ticks at the bottom edge for things still just off screen
+    for (const o of this.obs) {
+      const d = o.w - dist; if (o.done || o.kind === 'fish' || o.kind === 'patch' || d < 8.5 || this.isVisible(o)) continue;
+      const k = clamp((SPAWN_D - d) / 3.5, 0, 1), col = o.kind === 'wall' || o.kind === 'pit' ? 0xff4d5e : 0xffb21e;
+      for (const l of o.lanes) { const x = P(9, this.laneX(l)).x, y = VH - 10, r = 16 + 4 * Math.sin(T * 18);
+        fx.fillStyle(col, .35 + .5 * k); fx.fillTriangle(x - r, y, x + r, y, x, y - r * 1.1); }
+    }
+    // falling snow
+    for (const f of this.flakes) { f.y += f.sp * .016 * (1 + this.v * .05); if (f.y > 1.05) { f.y = -.05; f.x = Math.random(); } fx.fillStyle(0xffffff, .75); fx.fillCircle((f.x + .02 * Math.sin(T + f.sw)) * VW, f.y * VH, f.r); }
+    // danger vignette
+    if (this.mode === 'play' && p.danger > 0) { const a = .18 + .14 * Math.sin(T * 14); fx.fillGradientStyle(0xff4d5e, 0xff4d5e, 0xff4d5e, 0xff4d5e, a, a, 0, 0); fx.fillRect(0, 0, VW, VH * .28); }
+    if ((this.mode === 'caught' || this.mode === 'over') && this.gap < -2) { const a = clamp((-this.gap - 2) / 6, 0, 1) * (this.mode === 'over' ? clamp(1 - this.overT * 1.2, 0, 1) : 1); fx.fillStyle(0xffffff, a); fx.fillRect(-20, -20, VW + 40, VH + 40); }
+  }
+  tree(g, b, k, hh) {
+    const s = b.s * k, x = b.x, y = b.y;
+    g.fillStyle(0xb9cfe4, .6); g.fillEllipse(x, y, 1.3 * s, .25 * s);
+    g.fillStyle(0x6b4a2f, 1); g.fillRect(x - .1 * s, y - .5 * s, .2 * s, .5 * s);
+    const tiers = [[.35, 1.25, .95], [1.0, 1.0, .85], [1.6, .75, .75]];
+    for (const [e, w, h] of tiers) {
+      g.fillStyle(hh > .6 ? 0x2f7a55 : 0x23654a, 1); g.fillTriangle(x - w / 2 * s, y - e * s, x + w / 2 * s, y - e * s, x, y - (e + h) * s);
+      g.fillStyle(0xffffff, .95); g.fillTriangle(x - w * .22 * s, y - (e + h * .55) * s, x + w * .22 * s, y - (e + h * .55) * s, x, y - (e + h) * s);
+      g.fillEllipse(x - w * .25 * s, y - e * s, w * .3 * s, .1 * s);
+    }
+  }
+  drawObs(g, o, d) {
+    const T = this.T, P = (dd, X, e) => this.P(dd, X, e);
+    if (o.type === 'fish') {
+      const X = this.laneX(o.lanes[0]), b = P(d, X, o.e + .08 * Math.sin(T * 5 + o.seed)), s = b.s, sp = Math.cos(T * 4 + o.seed), w = Math.max(.25, Math.abs(sp));
+      const gnd = P(d, X); g.fillStyle(0x9fbfdc, .35); g.fillEllipse(gnd.x, gnd.y, .4 * s, .1 * s);
+      this.fx.fillStyle(0xfff3a0, .22); this.fx.fillCircle(b.x, b.y, .27 * s);
+      const dir = sp > 0 ? 1 : -1;
+      g.fillStyle(0xff8c42, 1); g.fillTriangle(b.x - dir * .2 * s * w, b.y, b.x - dir * .38 * s * w, b.y - .14 * s, b.x - dir * .38 * s * w, b.y + .14 * s);
+      g.fillStyle(0xff9a2e, 1); g.fillEllipse(b.x, b.y, .46 * s * w, .24 * s);
+      g.fillStyle(0xffd28a, 1); g.fillEllipse(b.x, b.y + .04 * s, .3 * s * w, .1 * s);
+      g.fillStyle(0x14284a, 1); g.fillCircle(b.x + dir * .12 * s * w, b.y - .03 * s, Math.max(1, .035 * s));
+      return;
+    }
+    const xs = o.lanes.map(l => this.laneX(l)), X = xs.reduce((a, c) => a + c, 0) / xs.length, b = P(d, X), s = b.s, x = b.x, y = b.y;
+    if (o.type === 'rock') {
+      g.fillStyle(0x9fbfdc, .5); g.fillEllipse(x, y, 1.2 * s, .22 * s);
+      g.fillStyle(0x6d7c90, 1); g.fillPoints([{ x: x - .55 * s, y }, { x: x - .45 * s, y: y - .32 * s }, { x: x - .15 * s, y: y - .55 * s }, { x: x + .2 * s, y: y - .5 * s }, { x: x + .5 * s, y: y - .25 * s }, { x: x + .55 * s, y }], true);
+      g.fillStyle(0x8d9cb0, 1); g.fillPoints([{ x: x - .4 * s, y: y - .3 * s }, { x: x - .12 * s, y: y - .5 * s }, { x: x + .1 * s, y: y - .3 * s }, { x: x - .2 * s, y: y - .12 * s }], true);
+      g.fillStyle(0xffffff, 1); g.fillEllipse(x - .05 * s, y - .5 * s, .55 * s, .16 * s); g.fillEllipse(x - .4 * s, y - .02 * s, .4 * s, .12 * s); g.fillEllipse(x + .35 * s, y - .02 * s, .45 * s, .14 * s);
+    } else if (o.type === 'log') {
+      const x1 = P(d, Math.min(...xs) - .75).x, x2 = P(d, Math.max(...xs) + .75).x, r = .24 * s, cy = y - r;
+      g.fillStyle(0x9fbfdc, .5); g.fillRect(x1, y - .06 * s, x2 - x1, .14 * s);
+      g.fillStyle(0x7a4f2c, 1); g.fillRect(x1, cy - r, x2 - x1, r * 2);
+      g.fillStyle(0x94643a, 1); g.fillRect(x1, cy - r * .55, x2 - x1, r * .35);
+      // stubby snow-laden branches
+      for (let i = 0; i < 6; i++) { const bx = lerp(x1, x2, (i + .5 + .2 * hash(i + o.seed)) / 6); g.fillStyle(0x2c7350, 1); g.fillTriangle(bx - .3 * s, cy - r * .6, bx + .3 * s, cy - r * .6, bx + (i % 2 ? .15 : -.15) * s, cy - r - .38 * s); g.fillStyle(0xffffff, 1); g.fillEllipse(bx + (i % 2 ? .08 : -.08) * s, cy - r - .18 * s, .22 * s, .08 * s); }
+      g.fillStyle(0xffffff, 1); g.fillRect(x1 + r, cy - r - .04 * s, x2 - x1 - 2 * r, .1 * s);
+      for (const ex of [x1, x2]) { g.fillStyle(0xe2b980, 1); g.fillEllipse(ex, cy, r * 1.2, r * 2); g.lineStyle(Math.max(1, .025 * s), 0xa9773f, 1); g.strokeEllipse(ex, cy, r * .7, r * 1.2); }
+    } else if (o.type === 'sign') {
+      const x1 = P(d, Math.min(...xs) - .72).x, x2 = P(d, Math.max(...xs) + .72).x, top = y - 1.3 * s, bot = y - .78 * s;
+      g.fillStyle(0x9fbfdc, .5); g.fillEllipse(x1, y, .4 * s, .1 * s); g.fillEllipse(x2, y, .4 * s, .1 * s);
+      g.fillStyle(0x6b4a2f, 1); g.fillRect(x1 - .06 * s, top, .12 * s, y - top); g.fillRect(x2 - .06 * s, top, .12 * s, y - top);
+      g.fillStyle(0xffc43a, 1); g.fillRect(x1, top + .04 * s, x2 - x1, bot - top);
+      g.lineStyle(Math.max(1.5, .03 * s), 0x8a5a1e, 1); g.strokeRect(x1, top + .04 * s, x2 - x1, bot - top);
+      const n = Math.max(2, Math.round((x2 - x1) / (.55 * s))); g.lineStyle(Math.max(2, .07 * s), 0x2b2b3a, 1);
+      for (let i = 0; i < n; i++) { const cx = lerp(x1, x2, (i + .5) / n), cy = (top + bot) / 2 + .02 * s; g.lineBetween(cx - .14 * s, cy - .1 * s, cx, cy + .06 * s); g.lineBetween(cx + .14 * s, cy - .1 * s, cx, cy + .06 * s); }
+      g.fillStyle(0xffffff, 1); g.fillRect(x1 - .04 * s, top - .02 * s, x2 - x1 + .08 * s, .09 * s);
+    } else if (o.type === 'igloo') {
+      const w = 1.4 * s, h = 1.15 * s; g.fillStyle(0x9fbfdc, .55); g.fillEllipse(x, y, w * 1.15, .25 * s);
+      const dome = []; for (let i = 0; i <= 20; i++) { const a = Math.PI + i / 20 * Math.PI; dome.push({ x: x + Math.cos(a) * w / 2, y: y + Math.sin(a) * h }); }
+      g.fillStyle(0xeaf4ff, 1); g.fillPoints(dome, true);
+      g.fillStyle(0xcfe2f4, 1); g.fillPoints(dome.slice(12).concat([{ x, y }]), true);
+      g.lineStyle(Math.max(1.5, .03 * s), 0xa7c3de, 1); g.strokePoints(dome, false);
+      for (const f of [.33, .64, .88]) { const hw = Math.sqrt(1 - f * f) * w / 2; g.lineBetween(x - hw, y - f * h, x + hw, y - f * h); }
+      for (const [f0, f1, xs2] of [[0, .33, [-.3, 0, .3]], [.33, .64, [-.15, .15]], [.64, .88, [0]]]) for (const k of xs2) g.lineBetween(x + k * w, y - f0 * h, x + k * w, y - f1 * h);
+      const dw = .5 * s, dh = .55 * s, door = []; for (let i = 0; i <= 12; i++) { const a = Math.PI + i / 12 * Math.PI; door.push({ x: x + Math.cos(a) * dw / 2, y: y + Math.sin(a) * dh }); }
+      g.fillStyle(0x24436b, 1); g.fillPoints(door, true);
+      g.fillStyle(0xffffff, .9); g.fillEllipse(x - w * .2, y - h * .8, w * .25, h * .1);
+    } else if (o.type === 'ice') {
+      const w = 1.3 * s, h = 1.25 * s, tp = .22 * s;
+      g.fillStyle(0x9fbfdc, .55); g.fillEllipse(x, y, w * 1.15, .25 * s);
+      g.fillStyle(0x58b9ea, 1); g.fillRect(x - w / 2, y - h, w, h);
+      g.fillStyle(0xbdf0ff, 1); g.fillPoints([{ x: x - w / 2, y: y - h }, { x: x + w / 2, y: y - h }, { x: x + w * .42, y: y - h - tp }, { x: x - w * .42, y: y - h - tp }], true);
+      g.fillStyle(0x86d6f8, 1); g.fillRect(x - w / 2 + .08 * s, y - h + .08 * s, w - .16 * s, h - .16 * s);
+      g.fillStyle(0xffffff, .55); g.fillPoints([{ x: x - w * .38, y: y - h * .85 }, { x: x - w * .22, y: y - h * .85 }, { x: x - w * .38, y: y - h * .25 }], true);
+      g.lineStyle(Math.max(1.5, .04 * s), 0x2f86c0, 1); g.strokeRect(x - w / 2, y - h, w, h);
+      g.lineStyle(Math.max(1, .025 * s), 0x3f9fd4, .9); g.lineBetween(x + w * .1, y - h, x + w * .02, y - h * .6); g.lineBetween(x + w * .02, y - h * .6, x + w * .2, y - h * .35);
+      g.fillStyle(0xffffff, 1); g.fillEllipse(x, y - h - tp * .6, w * .7, tp * .8);
+    }
+  }
+  penguin(g, p) {
+    const T = this.T, X = this.laneX(p.x), base = this.P(0, X), s = base.s * PEN_H / 100, sx = base.x + (p.stum > 0 && this.mode === 'play' ? Math.sin(p.stum * 40) * 5 * s : 0);
+    let y = base.y;
+    if (p.fell) { const k = clamp(p.fell - 1, 0, 1); y += k * 60 * s; }
+    const h = p.h * base.s;
+    g.fillStyle(0x7f9fc0, .32 / (1 + p.h)); g.fillEllipse(sx, y, 64 * s * (1 - .25 * Math.min(1, p.h)), 14 * s);
+    const by = y - h;
+    if (p.sl > 0) { // belly slide, head first toward the camera
+      g.fillStyle(0x1f2a4d, 1); g.fillEllipse(sx, by - 18 * s, 78 * s, 34 * s);
+      for (const sd of [-1, 1]) { g.fillStyle(0x1f2a4d, 1); g.fillPoints(this.ell(sx + sd * 30 * s, by - 20 * s, 7 * s, 22 * s, -sd * 1.9), true); }
+      g.fillStyle(0xff9a2e, 1); g.fillEllipse(sx - 12 * s, by - 36 * s, 14 * s, 8 * s); g.fillEllipse(sx + 12 * s, by - 36 * s, 14 * s, 8 * s);
+      g.fillStyle(0x1f2a4d, 1); g.fillCircle(sx, by - 22 * s, 22 * s);
+      g.fillStyle(0xffffff, 1); g.fillCircle(sx - 8 * s, by - 24 * s, 10 * s); g.fillCircle(sx + 8 * s, by - 24 * s, 10 * s); g.fillEllipse(sx, by - 14 * s, 26 * s, 12 * s);
+      g.fillStyle(0x14182e, 1); g.fillEllipse(sx - 8 * s, by - 25 * s, 6 * s, 8 * s); g.fillEllipse(sx + 8 * s, by - 25 * s, 6 * s, 8 * s);
+      g.fillStyle(0xffffff, 1); g.fillCircle(sx - 7 * s, by - 27 * s, 1.8 * s); g.fillCircle(sx + 9 * s, by - 27 * s, 1.8 * s);
+      g.fillStyle(0xff9a2e, 1); g.fillTriangle(sx - 6 * s, by - 18 * s, sx + 6 * s, by - 18 * s, sx, by - 8 * s);
+      g.fillStyle(0xe8414f, 1); g.fillEllipse(sx, by - 4 * s, 40 * s, 7 * s);
+      return;
+    }
+    const scared0 = this.mode === 'caught' || p.danger > 0, air = p.jt >= 0, ph = p.run, bob = air ? 0 : Math.abs(Math.sin(ph)) * 4 * s;
+    const spin = p.spin > 0 ? Math.sin(p.spin * 25) : 1;   // twirl on ice: squash horizontally
+    const W = (v) => v * (p.spin > 0 ? (.45 + .55 * Math.abs(spin)) : 1);
+    // feet
+    g.fillStyle(0xff9a2e, 1);
+    if (air) { g.fillEllipse(sx - 12 * s, by - 3 * s, 18 * s, 9 * s); g.fillEllipse(sx + 12 * s, by - 3 * s, 18 * s, 9 * s); }
+    else { const f = Math.sin(ph); g.fillEllipse(sx - W(13) * s, by - 4 * s - Math.max(0, f) * 9 * s, 20 * s, 10 * s * (f > 0 ? .8 : 1)); g.fillEllipse(sx + W(13) * s, by - 4 * s - Math.max(0, -f) * 9 * s, 20 * s, 10 * s * (f < 0 ? .8 : 1)); }
+    const cy = by - 50 * s - bob;
+    // flippers (flail up in the air, pump when running)
+    const fa = air ? 2.4 + Math.sin(T * 30) * .25 : (scared0 ? 1.2 + Math.sin(T * 25) * .5 : .35 + Math.sin(ph) * .3);
+    for (const sd of [-1, 1]) { g.fillStyle(0x1a2342, 1); g.fillPoints(this.ell(sx + sd * W(28) * s, cy - 12 * s, 9 * s, 25 * s, -sd * fa), true); }
+    // body
+    g.fillStyle(0x1f2a4d, 1); g.fillEllipse(sx, cy, W(68) * s, 92 * s);
+    g.fillStyle(0x2c3a66, 1); g.fillEllipse(sx - W(14) * s, cy - 26 * s, W(20) * s, 14 * s);
+    g.fillStyle(0xfdfdff, 1); g.fillEllipse(sx, cy + 12 * s, W(48) * s, 62 * s);
+    // face
+    g.fillCircle(sx - W(10) * s, cy - 22 * s, W(13) * s); g.fillCircle(sx + W(10) * s, cy - 22 * s, W(13) * s);
+    const scared = this.mode === 'caught' || p.danger > 0;
+    if (p.stum > 0 && this.mode === 'play') { g.lineStyle(2.5 * s, 0x14182e, 1); for (const sd of [-1, 1]) { const ex = sx + sd * W(10) * s, ey = cy - 24 * s; g.lineBetween(ex - 4 * s, ey - 4 * s, ex + 4 * s, ey + 4 * s); g.lineBetween(ex - 4 * s, ey + 4 * s, ex + 4 * s, ey - 4 * s); } }
+    else { for (const sd of [-1, 1]) { const ex = sx + sd * W(10) * s, ey = cy - 24 * s; g.fillStyle(0x14182e, 1); g.fillEllipse(ex, ey, W(scared ? 9 : 8) * s, (scared ? 12 : 11) * s); g.fillStyle(0xffffff, 1); g.fillCircle(ex + 1.5 * s, ey - 3 * s, 2.2 * s); } }
+    g.fillStyle(0xff7aa0, .45); g.fillCircle(sx - W(20) * s, cy - 13 * s, 5 * s); g.fillCircle(sx + W(20) * s, cy - 13 * s, 5 * s);
+    g.fillStyle(0xff9a2e, 1); g.fillTriangle(sx - 7 * s, cy - 16 * s, sx + 7 * s, cy - 16 * s, sx, cy - (scared ? 2 : 6) * s);
+    if (scared) { g.fillStyle(0xd9601a, 1); g.fillEllipse(sx, cy - 9 * s, 7 * s, 5 * s); }
+    // red scarf with a flapping tail
+    g.fillStyle(0xe8414f, 1); g.fillEllipse(sx, cy + 1 * s, W(52) * s, 11 * s);
+    const tw = Math.sin(T * 16) * 5 * s; g.fillPoints([{ x: sx + W(14) * s, y: cy + 2 * s }, { x: sx + W(24) * s + tw, y: cy - 18 * s }, { x: sx + W(32) * s + tw, y: cy - 14 * s }, { x: sx + W(22) * s, y: cy + 4 * s }], true);
+    g.fillStyle(0xffffff, .5); g.fillRect(sx - W(18) * s, cy - 1 * s, 4 * s, 4 * s); g.fillRect(sx + W(2) * s, cy - 1 * s, 4 * s, 4 * s);
+    // head tuft
+    g.fillStyle(0x1f2a4d, 1); g.fillTriangle(sx - 6 * s, cy - 42 * s, sx + 2 * s, cy - 44 * s, sx - 4 * s, cy - 55 * s); g.fillTriangle(sx - 1 * s, cy - 43 * s, sx + 7 * s, cy - 42 * s, sx + 5 * s, cy - 52 * s);
+    if (p.stum > 0 && this.mode === 'play') for (let i = 0; i < 3; i++) { const a = T * 8 + i * TAU / 3; g.fillStyle(0xffd23f, 1); this.star(g, sx + Math.cos(a) * 26 * s, cy - 52 * s + Math.sin(a) * 7 * s, 5 * s); }
+  }
+  ell(cx, cy, rx, ry, rot) { const out = [], c = Math.cos(rot), sn = Math.sin(rot); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, px = Math.cos(a) * rx, py = Math.sin(a) * ry + ry * .8; out.push({ x: cx + px * c - py * sn, y: cy + px * sn + py * c }); } return out; }
+  star(g, x, y, r) { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr }); } g.fillPoints(pts, true); }
+  ball(g, dc) {
+    const R = this.ballR, X = this.ballX, z = DC - dc; if (z < .9) return;
+    const gnd = this.P(dc, X), c = this.P(dc, X, R), r = R * c.s, x = c.x, y = c.y;
+    g.fillStyle(0x8fb0d0, .45); g.fillEllipse(x, gnd.y, r * 2.1, r * .35);
+    g.fillStyle(0xbfd5ea, 1); g.fillCircle(x, y, r);
+    g.fillStyle(0xe6f1fb, 1); g.fillCircle(x - r * .06, y - r * .06, r * .94);
+    g.fillStyle(0xf9fcff, 1); g.fillCircle(x - r * .2, y - r * .22, r * .62);
+    // embedded stuff rolling toward the camera: points on the sphere rotated about the left-right axis
+    const th = this.roll;
+    const ct = Math.cos(th), st = Math.sin(th);
+    for (let i = 0; i < 34; i++) {
+      const lon = hash(i * 7.3) * TAU, lat = Math.asin(hash(i * 3.1) * 2 - 1);
+      const vx = Math.cos(lat) * Math.sin(lon), vy = Math.sin(lat), vz = Math.cos(lat) * Math.cos(lon);
+      const y2 = vy * ct + vz * st, z2 = -vy * st + vz * ct;
+      if (z2 < .05) continue;
+      const px = x + vx * r, py = y + y2 * r, k = hash(i * 1.7), sz = r * (.05 + .05 * k) ;
+      const col = k < .3 ? 0x6d7c90 : k < .5 ? 0x7a4f2c : k < .6 ? 0x2c7350 : 0xc6d9ec;
+      g.fillStyle(col, .55 + .45 * z2); g.fillEllipse(px, py, sz * 2 * Math.sqrt(1 - vx * vx * .7), sz * 2 * z2 + sz * .4);
+    }
+    // the penguin, swept up
+    if (this.mode === 'caught' && this.gap < -.2 && !this.p.fell) {
+      const a = th * 1.0, px = x + Math.sin(a) * r * .05, py = y + Math.cos(a * .5) * r * .1, s = r / 120;
+      g.fillStyle(0x1f2a4d, 1); g.fillEllipse(px, py, 50 * s, 60 * s); g.fillStyle(0xffffff, 1); g.fillEllipse(px, py + 6 * s, 34 * s, 40 * s);
+      g.fillStyle(0xff9a2e, 1); g.fillEllipse(px - 30 * s, py + 30 * s + Math.sin(this.T * 30) * 6 * s, 18 * s, 10 * s); g.fillEllipse(px + 30 * s, py + 28 * s - Math.sin(this.T * 30) * 6 * s, 18 * s, 10 * s);
+      g.fillStyle(0x14182e, 1); g.lineStyle(3 * s, 0x14182e, 1); for (const sd of [-1, 1]) { const ex = px + sd * 9 * s, ey = py - 14 * s; g.lineBetween(ex - 4 * s, ey - 4 * s, ex + 4 * s, ey + 4 * s); g.lineBetween(ex - 4 * s, ey + 4 * s, ex + 4 * s, ey - 4 * s); }
+    }
+    // powder thrown up around the base
+    const n = 6; for (let i = 0; i < n; i++) { const a = this.T * 3 + i; this.fx.fillStyle(0xffffff, .55); this.fx.fillCircle(x + (i / (n - 1) - .5) * r * 2.1, gnd.y - Math.abs(Math.sin(a * 2.3)) * r * .25, r * (.08 + .05 * Math.sin(a))); }
+  }
+}
+
+/* ---------- UI ---------- */
+let lastHud = '';
+function hud(s) {
+  const t = Math.floor(s.dist) + ' m|' + s.fish; if (t === lastHud) { $('warn').classList.toggle('on', s.mode === 'play' && s.p.danger > 0); return; } lastHud = t;
+  $('dist').textContent = Math.floor(s.dist) + ' m'; $('fish').textContent = s.fish; $('bestH').textContent = best ? 'Best ' + best + ' m' : '';
+  $('warn').classList.toggle('on', s.mode === 'play' && s.p.danger > 0);
+}
+function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; lastHud = ''; scene.start(); }
+function gameOver(s) {
+  document.body.classList.remove('playing');
+  const m = Math.floor(s.dist), nb = m > best; if (nb) { best = m; store.set('best', best); }
+  $('oHead').textContent = s.p.fell ? 'Down the crack!' : s.why === 'igloo' || s.why === 'ice' ? 'Bonk! Snowballed!' : 'Snowballed!';
+  $('oScore').textContent = m + ' m'; $('oInfo').textContent = s.fish + ' fish · ' + (nb ? 'New best distance!' : 'Best: ' + best + ' m');
+  $('over').classList.add('show'); $('bestT').textContent = 'Best: ' + best + ' m';
+}
+function togglePause(f) {
+  if (!scene || (scene.mode !== 'play' && scene.mode !== 'caught')) return;
+  scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused);
+  if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
+}
+window.gameHome = { inRun: () => !!scene && (scene.mode === 'play' || scene.mode === 'caught'), pause: () => togglePause(true) };
+$('play').onclick = startGame; $('again').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best) $('bestT').textContent = 'Best: ' + best + ' m';
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#cfe6f8', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Slope] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) scene.layout(); }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game; window.__act = act;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? document.fonts.load('700 40px Fredoka') : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
