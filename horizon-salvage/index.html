@@ -144,7 +144,7 @@ function stickSet(side, e) {
   const m = Math.min(1, Math.hypot(dx, dy) / STICK_R), a = Math.atan2(dy, dx);
   s.el.firstChild.style.transform = `translate(${Math.cos(a) * m * STICK_R}px,${Math.sin(a) * m * STICK_R}px)`;
   const v = m < .15 ? 0 : m;
-  if (side === 'l') { IN.mx = Math.cos(a) * v; IN.my = Math.sin(a) * v; } else { if (v > 0) { IN.ax = Math.cos(a); IN.ay = Math.sin(a); } IN.fire = v > .3; }
+  if (side === 'l') { const c = m < .15 ? 0 : Math.pow((m - .15) / .85, 1.7); IN.mx = Math.cos(a) * c; IN.my = Math.sin(a) * c; } else { if (v > 0) { IN.ax = Math.cos(a); IN.ay = Math.sin(a); } IN.fire = v > .3; }
 }
 const tz = $('touch');
 tz.addEventListener('pointerdown', e => {
@@ -172,6 +172,7 @@ class Well extends Phaser.Scene {
     this.g = this.add.graphics().setDepth(5);
     this.glow = this.add.graphics().setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
     this.hole = this.add.graphics().setDepth(4);
+    this.sg = this.add.graphics().setDepth(7);
     this.mode = 'title'; this.rocks = []; this.shots = []; this.parts = []; this.ores = []; this.dust = [];
     this.ship = { x: 0, y: 0, vx: 0, vy: 0, a: -Math.PI / 2, aim: -Math.PI / 2, alive: false, inv: 0 };
     this.up = {}; this.mass = 1;
@@ -268,15 +269,17 @@ class Well extends Phaser.Scene {
     let ax = 0, ay = 0, firing = false;
     if (k.l.isDown || k.a.isDown) s.a -= 4 * dt; if (k.r.isDown || k.d.isDown) s.a += 4 * dt;
     if (k.u.isDown || k.w.isDown) { ax = Math.cos(s.a); ay = Math.sin(s.a); }
-    if (IN.mx || IN.my) { ax = IN.mx; ay = IN.my; s.a = Math.atan2(ay, ax); }
+    let touchFly = false;
+    if (IN.mx || IN.my) { ax = IN.mx; ay = IN.my; s.a = Math.atan2(ay, ax); touchFly = true; }
     s.aim = s.a;
     if (IN.fire) { s.aim = Math.atan2(IN.ay, IN.ax); firing = true; }
     if (IN.mouseFire && IN.mouse) { s.aim = Math.atan2(IN.mouse[1] * this.VH / innerHeight - s.y, IN.mouse[0] * this.VW / innerWidth - s.x); firing = true; }
     if (k.sp.isDown) { firing = true; if (!IN.fire && !IN.mouseFire) s.aim = s.a; }
     const [gx, gy, d] = this.grav(s, 1 - this.damp());
-    s.vx += (ax * acc + gx) * dt; s.vy += (ay * acc + gy) * dt; s.thrust = Math.hypot(ax, ay);
+    const accNow = touchFly ? acc * .5 : acc; // the touch stick pushes more gently than the thrust key
+    s.vx += (ax * accNow + gx) * dt; s.vy += (ay * accNow + gy) * dt; s.thrust = Math.hypot(ax, ay);
     s.vx *= Math.pow(.86, dt); s.vy *= Math.pow(.86, dt);
-    const sp = Math.hypot(s.vx, s.vy), lim = maxV * (d < 200 ? 1.5 : 1); if (sp > lim) { s.vx *= lim / sp; s.vy *= lim / sp; }
+    const sp = Math.hypot(s.vx, s.vy), lim = maxV * (touchFly ? .72 : 1) * (d < 200 ? 1.5 : 1); if (sp > lim) { s.vx *= lim / sp; s.vy *= lim / sp; }
     s.x += s.vx * dt; s.y += s.vy * dt; this.wrap(s, SHIP_R);
     if (s.thrust > .1 && Math.random() < dt * 30) this.parts.push({ x: s.x - Math.cos(s.a) * 14, y: s.y - Math.sin(s.a) * 14, vx: -Math.cos(s.a) * 160 + rnd(-30, 30), vy: -Math.sin(s.a) * 160 + rnd(-30, 30), r: rnd(2, 4), col: 0x38f2d0, life: .3, max: .3, glow: 1 });
     if (s.inv > 0) s.inv -= dt;
@@ -332,7 +335,7 @@ class Well extends Phaser.Scene {
   }
   /* ---------- drawing ---------- */
   draw(t) {
-    const g = this.g, gl = this.glow, dk = this.disk, h = this.hole, hr = this.holeR; g.clear(); gl.clear(); dk.clear(); h.clear();
+    const g = this.g, gl = this.glow, dk = this.disk, h = this.hole, hr = this.holeR, sg = this.sg; g.clear(); gl.clear(); dk.clear(); h.clear(); sg.clear();
     // accretion disk: dust streaks plus a hot swirling ring
     for (const p of this.dust) { dk.lineStyle(1.6, p.c, .5); dk.lineBetween(p.x, p.y, p.x - p.vx * .03, p.y - p.vy * .03); }
     for (let i = 0; i < 70; i++) { const a = i / 70 * TAU + t * (1.6 + (i % 3) * .3), rr = hr * (1.5 + (i % 5) * .18 + Math.sin(i * 7.1) * .1); dk.fillStyle(i % 2 ? 0xff9a4a : 0xffd27a, .5); dk.fillEllipse(this.cx + Math.cos(a) * rr, this.cy + Math.sin(a) * rr * .42, 7, 3); }
@@ -346,17 +349,19 @@ class Well extends Phaser.Scene {
       gl.lineStyle(2, 0x38f2d0, .55); const a0 = r.rot + r.vein; gl.lineBetween(r.x + Math.cos(a0) * r.r * .6, r.y + Math.sin(a0) * r.r * .6, r.x - Math.cos(a0 + .5) * r.r * .4, r.y - Math.sin(a0 + .5) * r.r * .4);
       gl.fillStyle(0xffc94a, .8); gl.fillCircle(r.x + Math.cos(a0 + 2) * r.r * .35, r.y + Math.sin(a0 + 2) * r.r * .35, Math.max(2, r.r * .1));
     }
-    for (const o of this.ores) { const s = 6; gl.fillStyle(0xffc94a, .25); gl.fillCircle(o.x, o.y, 12); g.fillStyle(0xffc94a, 1); g.fillPoints([{ x: o.x + Math.cos(o.rot) * s, y: o.y + Math.sin(o.rot) * s }, { x: o.x + Math.cos(o.rot + 1.57) * s * .6, y: o.y + Math.sin(o.rot + 1.57) * s * .6 }, { x: o.x - Math.cos(o.rot) * s, y: o.y - Math.sin(o.rot) * s }, { x: o.x - Math.cos(o.rot + 1.57) * s * .6, y: o.y - Math.sin(o.rot + 1.57) * s * .6 }], true); }
+    for (const o of this.ores) { const s = 4.5; g.fillStyle(0xc9a24a, .14); g.fillCircle(o.x, o.y, 8); g.fillStyle(0xc9a24a, .9); g.fillPoints([{ x: o.x + Math.cos(o.rot) * s, y: o.y + Math.sin(o.rot) * s }, { x: o.x + Math.cos(o.rot + 1.57) * s * .6, y: o.y + Math.sin(o.rot + 1.57) * s * .6 }, { x: o.x - Math.cos(o.rot) * s, y: o.y - Math.sin(o.rot) * s }, { x: o.x - Math.cos(o.rot + 1.57) * s * .6, y: o.y - Math.sin(o.rot + 1.57) * s * .6 }], true); }
     for (const p of this.parts) { const k = Math.max(0, p.life / p.max); if (p.ring) { p.r += 260 * (1 / 60); gl.lineStyle(3 * k, p.col, k); gl.strokeCircle(p.x, p.y, p.r); continue; } (p.glow ? gl : g).fillStyle(p.col, p.glow ? k : Math.min(1, k * 1.5)); (p.glow ? gl : g).fillCircle(p.x, p.y, p.r); }
     for (const b of this.shots) { const tr = b.trail; for (let i = 2; i < tr.length; i += 2) { if (Math.abs(tr[i] - tr[i - 2]) > 60 || Math.abs(tr[i + 1] - tr[i - 1]) > 60) continue; gl.lineStyle(b.small ? 2 : 3, 0xffe08a, i / tr.length * .7); gl.lineBetween(tr[i - 2], tr[i - 1], tr[i], tr[i + 1]); } gl.fillStyle(0xfff4c9, 1); gl.fillCircle(b.x, b.y, b.small ? 2.5 : 3.5); }
     const s = this.ship;
     if (this.mode !== 'title' && s.alive && !(s.inv > 0 && Math.floor(t * 12) % 2)) {
       const c = Math.cos(s.a), sn = Math.sin(s.a), P = (fx, fy) => ({ x: s.x + c * fx - sn * fy, y: s.y + sn * fx + c * fy });
       if (s.thrust > .1) { gl.fillStyle(0x38f2d0, .6); gl.fillPoints([P(-10, -5), P(-22 - Math.random() * 8, 0), P(-10, 5)], true); }
-      g.fillStyle(0xdfe6ff, 1); g.fillPoints([P(18, 0), P(-10, -12), P(-5, 0), P(-10, 12)], true);
-      g.fillStyle(0xffc94a, 1); g.fillPoints([P(6, -4.5), P(-6, -9), P(-6, -5), P(4, -2)], true); g.fillPoints([P(6, 4.5), P(-6, 9), P(-6, 5), P(4, 2)], true);
-      g.fillStyle(0x0b1a2a, 1); g.fillCircle(P(4, 0).x, P(4, 0).y, 3.5);
-      g.lineStyle(2, 0xffc94a, .9); const m = P(10, 0); g.lineBetween(m.x, m.y, m.x + Math.cos(s.aim) * 10, m.y + Math.sin(s.aim) * 10);
+      sg.fillStyle(0x05040c, .85); sg.fillPoints([P(22, 0), P(-13, -15), P(-7, 0), P(-13, 15)], true);
+      sg.fillStyle(0xeef2ff, 1); sg.fillPoints([P(18, 0), P(-10, -12), P(-5, 0), P(-10, 12)], true);
+      sg.lineStyle(1.5, 0x38f2d0, .95); sg.strokePoints([P(18, 0), P(-10, -12), P(-5, 0), P(-10, 12)], true);
+      sg.fillStyle(0x38f2d0, 1); sg.fillPoints([P(6, -4.5), P(-6, -9), P(-6, -5), P(4, -2)], true); sg.fillPoints([P(6, 4.5), P(-6, 9), P(-6, 5), P(4, 2)], true);
+      sg.fillStyle(0x0b1a2a, 1); sg.fillCircle(P(4, 0).x, P(4, 0).y, 3.5);
+      sg.lineStyle(2, 0x38f2d0, .9); const m = P(10, 0); sg.lineBetween(m.x, m.y, m.x + Math.cos(s.aim) * 10, m.y + Math.sin(s.aim) * 10);
       if (this.shieldUp) { gl.lineStyle(2, 0x38f2d0, .5 + Math.sin(t * 6) * .2); gl.strokeCircle(s.x, s.y, 24); }
       for (const dr of this.drones) if (dr.x !== undefined) { g.fillStyle(0xa77bff, 1); g.fillCircle(dr.x, dr.y, 5); gl.fillStyle(0xa77bff, .4); gl.fillCircle(dr.x, dr.y, 9); }
     }
