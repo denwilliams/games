@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Starlight Sleigh</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
+<meta name="description" content="Fly Santa's sleigh over a sleeping town on Christmas Eve. Tap to give the reindeer a lift, slip between chimney stacks, icy ledges and fairy-lit gum trees, and scoop up floating presents on the way.">
+<meta name="theme-color" content="#0b1030">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f1ff;--gold:#ffd66b;--red:#ff5a5f;--mint:#9ff0d0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0b1030;color:var(--ink);font-family:Nunito,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900;color:var(--gold)}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+body.desk #touch{cursor:pointer}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(76px + env(safe-area-inset-left));pointer-events:none;font-weight:900}
+#score{font-family:Fredoka,Nunito,sans-serif;font-size:40px;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+#score.pop{animation:pop .25s}
+@keyframes pop{40%{transform:scale(1.25)}}
+#gifts{font-size:17px;display:flex;gap:6px;align-items:center;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.45);margin-top:2px}
+#gifts svg{width:20px;height:20px}
+.btns{display:flex;gap:10px;pointer-events:auto}
+.btns button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(220,220,255,.35);background:rgba(10,12,40,.55);color:#fff;font:900 18px system-ui,sans-serif;padding:0;cursor:pointer}
+body:not(.playing) #hud{display:none}
+#tip{position:fixed;left:0;right:0;top:62%;z-index:4;text-align:center;pointer-events:none;font:700 clamp(26px,5vmin,40px) Fredoka,Nunito,sans-serif;color:#fff;text-shadow:0 3px 0 #2a1d5a,0 0 18px rgba(255,214,107,.5);opacity:0;transition:opacity .3s}
+#tip.on{opacity:1;animation:bob 1.1s ease-in-out infinite}
+#tip small{display:block;font:800 clamp(14px,2.4vmin,18px) Nunito,sans-serif;color:#d8d3ff;margin-top:4px}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(16,18,60,.55),rgba(6,8,26,.86));padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.veil.show{display:grid}
+.card{text-align:center;max-width:620px}
+.emblem{width:clamp(120px,24vmin,200px);height:auto;display:block;margin:0 auto 4px;filter:drop-shadow(0 0 18px rgba(255,236,170,.3))}
+.card h1{margin:0;font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:clamp(36px,min(9vmin,10vw),76px);line-height:1;letter-spacing:.03em;background:linear-gradient(180deg,#fffdf0 10%,#ffd66b 55%,#ff9a3e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #6a1424)}
+.card h2{margin:0 0 6px;font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:clamp(34px,7vmin,56px);color:var(--gold);text-shadow:0 4px 0 #6a1424}
+.card p{margin:10px 0;font-size:clamp(15px,2.4vmin,19px);line-height:1.45;color:#dcd8f4}
+.card p b{color:#fff}
+.card .big{font-family:Fredoka,Nunito,sans-serif;font-size:clamp(52px,11vmin,86px);font-weight:700;color:#fff;margin:0;line-height:1.05;font-variant-numeric:tabular-nums}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.stats div{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 14px;min-width:96px}
+.stats b{display:block;font:700 26px Fredoka,Nunito,sans-serif;color:#fff}
+.stats span{font-size:13px;color:#c9c3ee}
+.newbest{color:var(--gold)!important;font-weight:900}
+.card .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:14px}
+.card button,.card a.btn{min-width:220px;min-height:60px;border:0;border-radius:30px;background:#e8353f;color:#fff;font:700 25px Fredoka,Nunito,system-ui,sans-serif;box-shadow:0 6px 0 #8f1622;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 26px}
+.card button:active,.card a.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1622}
+.card a.sec,.card button.sec{min-width:0;min-height:52px;font-size:19px;background:rgba(160,150,255,.14);color:#e4e0ff;box-shadow:inset 0 0 0 2px rgba(170,160,255,.45)}
+.card a.sec:active,.card button.sec:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px rgba(170,160,255,.45)}
+.card .ctl{font-size:15px;color:#b9b3e6}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Polishing the sleigh bells…</div></div>
+<div id="touch"></div>
+<div id="safe"></div>
+<div id="tip"></div>
+<div id="hud">
+  <div><div id="score">0</div><div id="gifts"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="7" width="16" height="11" rx="2" fill="#e8353f"/><rect x="1" y="5" width="18" height="4" rx="1.5" fill="#ff6b70"/><rect x="8.5" y="5" width="3" height="13" fill="#ffd66b"/><path d="M10 5C7 0 3 2 6 5M10 5c3-5 7-3 4 0" fill="none" stroke="#ffd66b" stroke-width="2"/></svg><span id="giftN">0</span></div></div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div class="veil show" id="title"><div class="card">
+  <svg class="emblem" viewBox="0 0 200 120" aria-hidden="true">
+    <circle cx="150" cy="48" r="38" fill="#fff6d6" opacity=".18"/><circle cx="150" cy="48" r="30" fill="#fff3cf"/><circle cx="140" cy="40" r="5" fill="#eadfb8"/><circle cx="160" cy="58" r="4" fill="#eadfb8"/>
+    <g fill="#fff8e0"><circle cx="22" cy="20" r="1.6"/><circle cx="60" cy="10" r="1.2"/><circle cx="95" cy="26" r="1.5"/><circle cx="188" cy="100" r="1.2"/><circle cx="10" cy="70" r="1.2"/></g>
+    <g transform="translate(40 66) rotate(-10)">
+      <path d="M-30 14h64q10 0 12-10" fill="none" stroke="#ffd66b" stroke-width="3" stroke-linecap="round"/>
+      <rect x="-28" y="-6" width="50" height="16" rx="7" fill="#e8353f"/><rect x="-32" y="-18" width="14" height="28" rx="6" fill="#e8353f"/>
+      <ellipse cx="-22" cy="-14" rx="11" ry="9" fill="#8b5a2b"/>
+      <ellipse cx="-6" cy="-12" rx="10" ry="9" fill="#c81e2c"/><circle cx="-3" cy="-25" r="6.5" fill="#f6c9a6"/><ellipse cx="-1" cy="-19" rx="7" ry="6" fill="#fff"/>
+      <path d="M-10 -28L4 -29L-14 -40Z" fill="#c81e2c"/><circle cx="-15" cy="-39" r="3" fill="#fff"/><rect x="-11" y="-30" width="16" height="4" rx="2" fill="#fff"/>
+      <line x1="24" y1="0" x2="54" y2="-2" stroke="#7a4a2a" stroke-width="2"/>
+      <ellipse cx="62" cy="-4" rx="13" ry="7" fill="#9a6538"/><ellipse cx="76" cy="-15" rx="6" ry="4.5" fill="#9a6538"/><path d="M71 -8L74 -15L68 -10Z" fill="#9a6538"/>
+      <path d="M74 -19l-3 -9m1.5 4l-4 -2m6.5 7l2 -9m-1 4l4 -2" stroke="#e6cfa0" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M54 2l-4 9M58 2l2 9M68 2l5 8M71 1l-1 10" stroke="#7a4a2a" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <g fill="#1b2350"><path d="M0 120V96h22v-8l12-10 12 10v32z"/><rect x="60" y="92" width="34" height="28"/><path d="M58 92l19-14 19 14z"/><rect x="110" y="86" width="12" height="34"/><path d="M104 120v-22h44v22z"/><path d="M160 120V100l20-14 20 14v20z"/></g>
+    <g fill="#ffd66b"><rect x="8" y="100" width="5" height="6"/><rect x="68" y="100" width="5" height="6"/><rect x="82" y="100" width="5" height="6"/><rect x="114" y="104" width="5" height="6"/><rect x="172" y="104" width="5" height="6"/></g>
+  </svg>
+  <h1>STARLIGHT SLEIGH</h1>
+  <p>It's Christmas Eve and Santa is running late! Help the sleigh <b>swoop</b> over the sleepy town: slip through the gaps between <b>chimney stacks</b>, <b>icy ledges</b> and <b>gum trees</b> strung with fairy lights, and scoop up floating <b>presents</b> for bonus points.</p>
+  <p class="ctl" id="ctlText"></p>
+  <div class="row"><button id="play" type="button">Fly!</button></div>
+  <p class="ctl" id="bestT"></p>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep flying</button></div><div class="row"><button class="sec" id="restart" type="button">Start over</button><a class="btn sec" href="/">All games</a></div></div></div>
+<div class="veil" id="over"><div class="card"><h2 id="oTitle">Snowy tumble!</h2><p class="big" id="oScore">0</p>
+  <div class="stats"><div><b id="oGaps">0</b><span>gaps flown</span></div><div><b id="oGifts">0</b><span>presents</span></div><div><b id="oBest">0</b><span id="oBestL">best</span></div></div>
+  <p id="oInfo" class="ctl"></p>
+  <div class="row"><button id="again" type="button">Fly again</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const TAU = Math.PI * 2;
+const store = { get(k, d) { try { const v = localStorage.getItem('starlightSleigh-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('starlightSleigh-' + k, JSON.stringify(v)); } catch (e) {} } };
+let best = store.get('best', 0), muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+function lerpCol(a, b, t) { const r = (a >> 16) + ((b >> 16) - (a >> 16)) * t, g = ((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t, bl = (a & 255) + ((b & 255) - (a & 255)) * t; return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl); }
+
+/* ---------- tuning (world units: the play area is ~600 units tall) ---------- */
+const GRAV = 1250, FLAP = -390, VMAX = 540, K = .95; // K: sleigh drawing scale
+const GROUND = 34; // snow strip height
+const tune = n => { const t = Math.min(1, n / 40); return {
+  gap: 262 - 82 * t + (n < 3 ? 34 : 0), // vertical opening
+  speed: 150 + 90 * t,                  // scroll speed
+  space: 350 - 80 * t,                  // distance between obstacle columns
+  swing: 150 + 90 * t                   // how far the next gap may move up/down
+}; };
+// hit circles in sleigh-local units (before K): forgiving, smaller than the art
+const HIT = [[-18, -4, 14], [8, 0, 12], [-4, -27, 7], [60, -7, 10]];
+const GIFT_COLS = [[0xe8353f, 0xffd66b], [0x2fae66, 0xff5a5f], [0x3d7bff, 0xeaf2ff], [0x9b5cff, 0xffd66b], [0xffb02e, 0xe8353f]];
+
+/* ---------- sound ---------- */
+let ac = null, master = null, musicBus = null, noiseBuf = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended' && !(scene && scene.paused)) ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .6; master.connect(ac.destination);
+    musicBus = ac.createGain(); musicBus.gain.value = .55; musicBus.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol, out) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(out || master); env(g, t, .005, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, type, f0, f1, q = 1, out) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(out || master); env(g, t, .004, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+const semi = (f, s) => f * Math.pow(2, s / 12);
+// a little bell: fundamental plus slightly stretched partials
+function bell(f, t, vol, dur = .5, out) { tone('sine', f, 0, t, dur, vol, out); tone('sine', f * 2.01, 0, t, dur * .5, vol * .35, out); tone('sine', f * 3.03, 0, t, dur * .25, vol * .15, out); }
+function jingle(t, vol) { for (let i = 0; i < 4; i++) { const tt = t + i * .028 + Math.random() * .01; noise(tt, .07, vol * .9, 'bandpass', 7200 + Math.random() * 1500, 6500, 5); tone('sine', 2600 + Math.random() * 700, 0, tt, .11, vol * .3); tone('sine', 4100 + Math.random() * 900, 0, tt, .07, vol * .18); } }
+const sfx = {
+  flap() { if (!ac) return; jingle(ac.currentTime, .09); },
+  gift() { if (!ac) return; const t = ac.currentTime; // three warm "ho" bells, then a sparkle
+    [0, .12, .24].forEach((d, i) => { bell(i === 2 ? 349.2 : 392, t + d, .13, .35); tone('triangle', i === 2 ? 174.6 : 196, 0, t + d, .16, .06); });
+    [0, 4, 7, 12].forEach((s, i) => tone('triangle', semi(1568, s), 0, t + .36 + i * .045, .16, .045)); },
+  pass(n) { if (!ac) return; const t = ac.currentTime; if (n % 10 === 0) [0, 4, 7, 12, 16].forEach((s, i) => bell(semi(784, s), t + i * .07, .07, .4)); else tone('triangle', 1175, 0, t, .06, .035); },
+  crash() { if (!ac) return; const t = ac.currentTime; noise(t, .35, .45, 'lowpass', 1800, 120, 1); tone('sine', 220, 70, t, .3, .35); jingle(t + .02, .05);
+    for (let i = 0; i < 5; i++) tone('triangle', semi(880, -i * 3), semi(880, -i * 3 - 2), t + .15 + i * .1, .13, .06); },
+  thud() { if (!ac) return; const t = ac.currentTime; noise(t, .25, .3, 'lowpass', 600, 80, 1); },
+  go() { if (!ac) return; const t = ac.currentTime; jingle(t, .07); [0, 4, 7].forEach((s, i) => bell(semi(698.5, s), t + .05 + i * .08, .07, .35)); }
+};
+/* Original festive loop in F major (I-vi-IV-V), sleigh-bell shaker on the off-beats. */
+const ROOT = 349.23, BASS = [87.31, 73.42, 58.27, 65.41];
+const MEL = [
+  [12, -1, 7, 4, 7, -1, 9, 7], [9, -1, 5, 9, 12, -1, 16, 14], [14, -1, 12, 9, 5, -1, 9, 12], [11, -1, 14, -1, 7, -1, -1, -1],
+  [12, 14, 16, -1, 12, -1, 9, -1], [9, 12, 14, -1, 16, 14, 12, -1], [14, -1, 17, 16, 14, -1, 12, 9], [11, 9, 7, 11, 12, -1, -1, -1]
+];
+let musicStep = 0, musicNext = 0;
+function musicPump() {
+  if (!ac || !scene || !(scene.mode === 'play' || scene.mode === 'ready') || scene.paused || muted || ac.state !== 'running') { if (ac) musicNext = ac.currentTime + .05; return; }
+  const spb = 60 / 132 / 2;
+  if (musicNext < ac.currentTime) musicNext = ac.currentTime + .05;
+  while (musicNext < ac.currentTime + .3) {
+    const bar = Math.floor(musicStep / 8) % 8, st = musicStep % 8, t = musicNext, b = BASS[bar % 4];
+    if (st === 0 || st === 4) tone('triangle', b, 0, t, .28, .11, musicBus);
+    if (st === 6) tone('triangle', b * 1.5, 0, t, .18, .07, musicBus);
+    if (st % 2 === 1) noise(t, .05, st === 3 || st === 7 ? .05 : .03, 'bandpass', 8000, 7000, 3, musicBus);
+    if (st === 2 || st === 6) tone('sine', semi(ROOT, [4, 0, -2, 2][bar % 4] + 12), 0, t, .1, .012, musicBus);
+    const m = MEL[bar][st];
+    if (m >= 0) { bell(semi(ROOT * 2, m), t, .035, .32, musicBus); tone('triangle', semi(ROOT, m), 0, t, .14, .025, musicBus); }
+    musicStep++; musicNext += spb;
+  }
+}
+setInterval(musicPump, 90);
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .6; }
+setMute(muted); $('bMute').onclick = () => setMute(!muted);
+
+/* ---------- input ---------- */
+let desk = null;
+function setDesk(on) {
+  if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
+  $('ctlText').innerHTML = on ? '<b>Space</b>, <b>Up</b>, <b>W</b> or <b>click</b> to give the sleigh a lift. Let go and it glides down. P pauses, M mutes.'
+    : '<b>Tap anywhere</b> to give the sleigh a lift. Stop tapping and it glides down.';
+  tipText();
+}
+function tipText() { $('tip').innerHTML = (desk ? 'Press Space to fly!' : 'Tap to fly!') + '<small>' + (desk ? 'tap Space, Up or click' : 'little taps, little hops') + '</small>'; }
+setDesk(!isTouch);
+function flap() { if (scene && !scene.paused) scene.flap(); }
+const tz = $('touch');
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse');
+  const s = getComputedStyle($('safe')), l = parseFloat(s.paddingLeft) || 0, t = parseFloat(s.paddingTop) || 0;
+  if (e.clientX < l + 72 && e.clientY < t + 72) return; // home button corner
+  flap();
+});
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const fly = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW';
+  if (fly) setDesk(true);
+  if (scene && (scene.mode === 'title' || scene.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) {
+    e.preventDefault(); if (scene.mode === 'title' || performance.now() - overAt > 600) startGame(); return;
+  }
+  if (fly) { e.preventDefault(); audioOn(); if (!e.repeat) flap(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); togglePause(); }
+  else if (e.code === 'KeyM') setMute(!muted);
+});
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.veil')) e.preventDefault(); }, { passive: false });
+
+/* ---------- scene ---------- */
+let scene = null, overAt = 0;
+class Sky extends Phaser.Scene {
+  constructor() { super('sky'); }
+  create() {
+    this.sky = this.add.graphics().setDepth(0);
+    this.far = this.add.graphics().setDepth(1);
+    this.town = this.add.graphics().setDepth(2);
+    this.obs = this.add.graphics().setDepth(3);
+    this.gift = this.add.graphics().setDepth(4);
+    this.ground = this.add.graphics().setDepth(5);
+    this.sl = this.add.graphics().setDepth(6);
+    this.fx = this.add.graphics().setDepth(7);
+    this.snow = this.add.graphics().setDepth(8);
+    this.T = 0; this.dist = 0; this.mode = 'title'; this.paused = false; this.parts = [];
+    this.cols = []; this.gifts = [];
+    scene = this; window.__ss = this;
+    this.layout();
+    this.reset();
+  }
+  layout() {
+    const cam = this.cameras.main, w = this.scale.width, h = this.scale.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.U = w / innerWidth || dpr; this.VW = w / this.U; this.VH = h / this.U;
+    cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
+    this.S = Math.min(this.VH / 600, this.VW / 560);
+    this.WW = this.VW / this.S; this.WH = this.VH / this.S; this.GY = this.WH - GROUND;
+    this.sx = clamp(this.WW * .27, 120, 330);
+    for (const g of [this.sky, this.far, this.town, this.obs, this.gift, this.ground, this.fx, this.snow]) g.setScale(this.S);
+    if (!this.flakes || this.flakeW !== Math.round(this.WW)) this.makeFlakes();
+    if (!this.houses) this.makeTown();
+    this.drawSky();
+  }
+  makeFlakes() {
+    this.flakeW = Math.round(this.WW);
+    const n = Math.round(clamp(this.WW * this.WH / 3000, 80, 200));
+    this.flakes = []; for (let i = 0; i < n; i++) { const z = Math.random(); this.flakes.push({ x: rnd(0, this.WW), y: rnd(0, this.WH), z, r: .9 + z * 2.2, vy: 14 + z * 34, ph: rnd(0, TAU) }); }
+  }
+  makeTown() {
+    // background town (parallax), tiled every P units
+    const P = 1500; this.townP = P; this.houses = []; let x = 0;
+    while (x < P - 50) { const w = rnd(54, 118), h = rnd(34, 104); const lit = []; const cols = Math.max(1, Math.floor(w / 26)), rows = Math.max(1, Math.floor((h - 14) / 26));
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (Math.random() < .55) lit.push([c, r, rnd(0, TAU), Math.random() < .2]);
+      this.houses.push({ x, w, h, roof: Math.random() < .7, col: pick([0x1d2554, 0x22285e, 0x1a2149, 0x262a62, 0x1f2a55]), lit, cols, rows, lights: Math.random() < .35, chim: Math.random() < .5 });
+      x += w + rnd(4, 26); }
+    const FP = 1900; this.farP = FP; this.hills = []; for (let i = 0; i < 12; i++) this.hills.push({ x: i * FP / 12 + rnd(-30, 30), w: rnd(220, 360), h: rnd(50, 110) });
+    this.farLights = []; for (let i = 0; i < 40; i++) this.farLights.push({ x: rnd(0, FP), y: rnd(8, 50), ph: rnd(0, TAU) });
+  }
+  drawSky() {
+    const g = this.sky, W = this.WW, H = this.WH;
+    g.clear();
+    const top = 0x070b26, mid = 0x18215a, bot = 0x3a3a7c;
+    g.fillGradientStyle(top, top, mid, mid, 1); g.fillRect(0, 0, W, H * .6);
+    g.fillGradientStyle(mid, mid, bot, bot, 1); g.fillRect(0, H * .6 - 1, W, H * .4 + 1);
+    this.stars = [];
+    for (let i = 0; i < Math.round(W * H / 2200); i++) { const x = (i * 97.31 + 13) % W, y = (i * 53.7 + i * i * 3.17) % (H * .7); const s = { x, y, r: .6 + (i % 3) * .45, tw: i % 5 === 0, ph: i }; if (!s.tw) { g.fillStyle(0xfff6d8, .35 + (i % 4) * .14); g.fillCircle(x, y, s.r); } this.stars.push(s); }
+    // moon
+    const mx = W * .78, my = Math.min(H * .2, 120), mr = 40;
+    for (let i = 5; i > 0; i--) { g.fillStyle(0xfff2c4, .035); g.fillCircle(mx, my, mr + i * 16); }
+    g.fillStyle(0xfff6d6, 1); g.fillCircle(mx, my, mr);
+    g.fillStyle(0xf0e3b6, 1); g.fillCircle(mx - 12, my - 10, 8); g.fillCircle(mx + 14, my + 12, 6); g.fillCircle(mx + 6, my - 16, 4); g.fillCircle(mx - 16, my + 14, 4.5);
+    this.moon = { x: mx, y: my };
+  }
+  reset() {
+    this.cols = []; this.gifts = []; this.parts = [];
+    this.y = this.WH * .42; this.vy = 0; this.rot = 0; this.gaps = 0; this.presents = 0; this.score = 0;
+    this.cfg = tune(0); this.speed = this.cfg.speed; this.legT = 0; this.prevC = this.WH * .45; this.readyT = 0; this.dead = null;
+  }
+  /* ----- actions ----- */
+  flap() {
+    if (this.mode === 'ready') { this.mode = 'play'; $('tip').classList.remove('on'); this.spawnX = this.WW + 40; }
+    if (this.mode !== 'play') return;
+    this.vy = FLAP; sfx.flap();
+    for (let i = 0; i < 5; i++) this.parts.push({ x: this.sx - 30 * K, y: this.y + 14 * K, vx: rnd(-90, -30), vy: rnd(10, 70), life: rnd(.3, .6), max: .6, col: pick([0xffffff, 0xdff3ff, 0xffe9a8]), r: rnd(1.5, 3), kind: 'p' });
+  }
+  /* ----- obstacles ----- */
+  addCol(x) {
+    const c = this.cfg, top = 82, botLim = this.GY - 116;
+    const lo = top + c.gap / 2, hi = Math.max(lo, botLim - c.gap / 2);
+    const ctr = clamp(this.prevC + rnd(-c.swing, c.swing), lo, hi); this.prevC = ctr;
+    const gapT = ctr - c.gap / 2, gapB = ctr + c.gap / 2;
+    const gum = this.GY - gapB > 150 && Math.random() < .3;
+    const col = { x, gapT, gapB, gum, passed: false, seed: Math.random() * 1000,
+      wall: pick([[0x7a3b2e, 0x5e2b22], [0x3b4f7a, 0x2c3b5e], [0x6b5a86, 0x4e4166], [0x8a6a3a, 0x6a502a]]),
+      house: pick([[0x8f3b3b, 0x5b2026], [0x2f6b5a, 0x1f4a3e], [0x4a5f9a, 0x2c3a6a], [0x9a7a4a, 0x6a4a2a]]), clock: Math.random() < .25 };
+    this.cols.push(col);
+    if (Math.random() < .6) this.gifts.push({ x: x + rnd(-6, 6), y: ctr + rnd(-.18, .18) * c.gap, c: pick(GIFT_COLS), ph: rnd(0, TAU), got: false });
+    return col;
+  }
+  hitRects(c) {
+    const x = c.x, r = [];
+    r.push([x - 44, -400, x + 44, c.gapT - 20], [x - 62, c.gapT - 22, x + 62, c.gapT]); // hanging wall + ledge
+    if (c.gum) { r.push([x - 52, c.gapB + 6, x + 52, c.gapB + 58], [x - 12, c.gapB + 58, x + 12, this.GY]); }
+    else { r.push([x - 30, c.gapB + 12, x + 30, this.GY], [x - 36, c.gapB, x + 36, c.gapB + 14], [x - 72, this.GY - 60, x + 72, this.GY], [x - 52, this.GY - 86, x + 52, this.GY - 60]); }
+    return r;
+  }
+  hitPoints() {
+    const cs = Math.cos(this.rot), sn = Math.sin(this.rot);
+    return HIT.map(([hx, hy, hr]) => [this.sx + (hx * cs - hy * sn) * K, this.y + (hx * sn + hy * cs) * K, hr * K]);
+  }
+  /* ----- frame loop ----- */
+  update(time, delta) {
+    const now = performance.now(); delta = this.lastNow ? now - this.lastNow : delta; this.lastNow = now;
+    if (this.paused) return;
+    const dt = Math.min(delta, 250) / 1000;
+    const n = Math.max(1, Math.ceil(dt / .025));
+    for (let i = 0; i < n; i++) this.sim(dt / n);
+    this.draw();
+  }
+  sim(dt) {
+    this.T += dt;
+    const m = this.mode;
+    if (m === 'dying') this.speed = Math.max(0, this.speed - 260 * dt);
+    else if (m === 'over') this.speed = 0;
+    else if (m !== 'play') this.speed = this.cfg.speed * (m === 'title' ? .8 : 1);
+    this.dist += this.speed * dt;
+    this.legT += dt * (m === 'dying' || m === 'over' ? 0 : 1);
+    for (const f of this.flakes) { f.y += f.vy * dt; f.x -= (this.speed * (.15 + f.z * .5) + 6) * dt - Math.sin(this.T * .8 + f.ph) * 8 * dt; if (f.y > this.WH + 4) { f.y = -4; f.x = rnd(0, this.WW); } if (f.x < -4) f.x += this.WW + 8; if (f.x > this.WW + 4) f.x -= this.WW + 8; }
+    for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === 'p') p.vy += 60 * dt; p.vx *= Math.pow(.3, dt); p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    if (m === 'title' || m === 'ready') {
+      const yy = this.WH * .42 + Math.sin(this.T * 2.4) * 9; this.y += (yy - this.y) * Math.min(1, dt * 6); this.vy = 0; this.rot = Math.sin(this.T * 2.4 + 1) * .04;
+      return;
+    }
+    if (m === 'play') {
+      this.vy = Math.min(VMAX, this.vy + GRAV * dt); this.y += this.vy * dt;
+      if (this.y < 26) { this.y = 26; if (this.vy < 0) this.vy = 0; }
+      const tr = clamp(this.vy / 900, -.32, .45); this.rot += (tr - this.rot) * Math.min(1, dt * 10);
+      const mv = this.speed * dt;
+      for (const c of this.cols) c.x -= mv;
+      for (const g of this.gifts) g.x -= mv;
+      this.spawnX -= mv;
+      if (this.spawnX < this.WW + 140) { const c = this.addCol(this.spawnX); this.spawnX += this.cfg.space;
+        // sometimes a bonus present floats between this gap and the next
+        if (Math.random() < .35) this.gifts.push({ x: c.x + this.cfg.space / 2, y: clamp((c.gapT + c.gapB) / 2 + rnd(-60, 60), 70, this.GY - 70), c: pick(GIFT_COLS), ph: rnd(0, TAU), got: false }); }
+      this.cols = this.cols.filter(c => c.x > -160); this.gifts = this.gifts.filter(g => g.x > -60 && !(g.got && g.gt > .6));
+      for (const c of this.cols) if (!c.passed && c.x + 40 < this.sx - 20 * K) { c.passed = true; this.gaps++; this.score++; this.cfg = tune(this.gaps); this.speed = this.cfg.speed; sfx.pass(this.gaps); hudUpd(true); }
+      const hp = this.hitPoints();
+      for (const g of this.gifts) { if (g.got) { g.gt += dt; continue; }
+        const gy = g.y + Math.sin(this.T * 3 + g.ph) * 5;
+        if (hp.some(([x, y, r]) => (x - g.x) ** 2 + (y - gy) ** 2 < (r + 16) ** 2)) { g.got = true; g.gt = 0; g.y = gy; this.presents++; this.score++; sfx.gift(); hudUpd(true);
+          for (let i = 0; i < 14; i++) { const a = rnd(0, TAU), s = rnd(60, 180); this.parts.push({ x: g.x, y: gy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.4, .8), max: .8, col: pick([0xffd66b, 0xffffff, g.c[0], g.c[1]]), r: rnd(2, 3.5), kind: 's' }); } } }
+      let hit = this.y + 10 * K > this.GY;
+      if (!hit) for (const c of this.cols) { if (Math.abs(c.x - this.sx) > 160) continue;
+        for (const [x0, y0, x1, y1] of this.hitRects(c)) for (const [x, y, r] of hp) { const qx = clamp(x, x0, x1), qy = clamp(y, y0, y1); if ((qx - x) ** 2 + (qy - y) ** 2 < r * r) { hit = true; break; } } }
+      if (hit) this.crash();
+      return;
+    }
+    if (m === 'dying') {
+      this.vy = Math.min(VMAX, this.vy + GRAV * dt); this.y += this.vy * dt; this.rot += this.dspin * dt;
+      for (const c of this.cols) c.x -= this.speed * dt; for (const g of this.gifts) g.x -= this.speed * dt;
+      if (this.y > this.GY - 8) { if (!this.landed) { this.landed = true; sfx.thud(); this.puff(this.sx, this.GY, 16); } this.y = this.GY - 8; this.vy = 0; this.dspin *= Math.pow(.02, dt); this.rot += (-.04 - this.rot) * Math.min(1, dt * 4); }
+      this.dieT -= dt; if (this.dieT <= 0) gameOver(this);
+    }
+  }
+  puff(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(Math.PI, TAU), s = rnd(40, 160); this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.4, .9), max: .9, col: pick([0xffffff, 0xe4f0ff, 0xcfe0ff]), r: rnd(3, 7), kind: 'p' }); } }
+  crash() {
+    this.mode = 'dying'; this.dieT = 1.3; this.landed = false; this.dspin = 5; this.vy = Math.min(this.vy, -160);
+    sfx.crash(); this.cameras.main.shake(220, .006);
+    this.puff(this.sx + 20, this.y, 18);
+    for (let i = 0; i < 8; i++) { const a = rnd(0, TAU), s = rnd(80, 200); this.parts.push({ x: this.sx, y: this.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.4, .8), max: .8, col: pick([0xffd66b, 0xffffff]), r: rnd(2, 3), kind: 's' }); }
+  }
+  /* ----- drawing ----- */
+  draw() {
+    const T = this.T, W = this.WW, H = this.WH, GY = this.GY;
+    // twinkling stars + far hills
+    const f = this.far; f.clear();
+    for (const s of this.stars) if (s.tw) { const a = .45 + .45 * Math.sin(T * 2 + s.ph); f.fillStyle(0xfff6d8, a); f.fillCircle(s.x, s.y, s.r + .5); if (a > .7) { f.lineStyle(.8, 0xfff6d8, (a - .7) * 2); f.lineBetween(s.x - 4, s.y, s.x + 4, s.y); f.lineBetween(s.x, s.y - 4, s.x, s.y + 4); } }
+    const fo = (this.dist * .12) % this.farP;
+    for (let k = -1; k * this.farP - fo < W + 400; k++) { const bx = k * this.farP - fo;
+      f.fillStyle(0x232a66, 1); for (const h of this.hills) { const x = bx + h.x; if (x + h.w < -10 || x - h.w > W + 10) continue; f.fillEllipse(x, GY - 30, h.w * 2, h.h * 2.2); }
+      for (const l of this.farLights) { const x = bx + l.x; if (x < -5 || x > W + 5) continue; f.fillStyle(0xffd88a, .4 + .3 * Math.sin(T * 1.5 + l.ph)); f.fillCircle(x, GY - 30 - l.y * .6, 1.3); } }
+    // town (parallax)
+    const t = this.town; t.clear();
+    const to = (this.dist * .38) % this.townP, base = GY + 4;
+    for (let k = -1; k * this.townP - to < W + 200; k++) { const bx = k * this.townP - to;
+      for (const h of this.houses) { const x = bx + h.x; if (x + h.w < -40 || x > W + 40) continue;
+        const y = base - h.h;
+        t.fillStyle(h.col, 1); t.fillRect(x, y, h.w, h.h);
+        if (h.chim) { t.fillRect(x + h.w * .7, y - (h.roof ? 26 : 12), 10, 20); t.fillStyle(0xeef4ff, .85); t.fillRect(x + h.w * .7 - 1, y - (h.roof ? 28 : 14), 12, 3); }
+        if (h.roof) { t.fillStyle(h.col, 1); t.fillTriangle(x - 5, y + 1, x + h.w + 5, y + 1, x + h.w / 2, y - 24); t.fillStyle(0xeef4ff, .9); t.fillTriangle(x + h.w * .5 - 14, y - 17, x + h.w * .5 + 14, y - 17, x + h.w / 2, y - 24); t.fillRect(x - 5, y - 1, h.w + 10, 3); }
+        else { t.fillStyle(0xeef4ff, .9); t.fillRect(x - 2, y - 3, h.w + 4, 4); }
+        const cw = h.w / h.cols, rh = (h.h - 10) / h.rows;
+        for (const [c, r, ph, tw] of h.lit) { const a = tw ? .55 + .45 * Math.sin(T * 1.7 + ph) : .9; t.fillStyle(0xffcf6a, a); t.fillRect(x + c * cw + cw * .3, y + 8 + r * rh, cw * .4, Math.min(12, rh * .5)); }
+        if (h.lights) { const n = Math.floor(h.w / 9); for (let i = 0; i <= n; i++) { const lx = x + i * h.w / n, ly = y + 3 + Math.sin(i / n * Math.PI) * 4, on = Math.sin(T * 3 + i * 1.3 + h.x) > -.2; t.fillStyle([0xff4d5a, 0x5dff9a, 0xffd34d, 0x63b7ff][i % 4], on ? 1 : .3); t.fillCircle(lx, ly, 1.7); } }
+      } }
+    // obstacles
+    const o = this.obs; o.clear();
+    for (const c of this.cols) { if (c.x < -150 || c.x > W + 150) continue; this.drawTop(o, c); if (c.gum) this.drawGum(o, c); else this.drawChimney(o, c); }
+    // presents
+    const gg = this.gift; gg.clear();
+    for (const g of this.gifts) { if (g.x < -40 || g.x > W + 40) continue;
+      if (g.got) { const k = g.gt / .6; this.drawGift(gg, g.x + k * 30, g.y - k * 60, 1 - k * .6, 1 - k, g.c, 0); }
+      else { const y = g.y + Math.sin(T * 3 + g.ph) * 5; gg.fillStyle(0xfff3b0, .14 + .06 * Math.sin(T * 4 + g.ph)); gg.fillCircle(g.x, y, 24); this.drawGift(gg, g.x, y, 1, 1, g.c, Math.sin(T * 2 + g.ph) * .12); } }
+    // ground
+    const gr = this.ground; gr.clear();
+    gr.fillStyle(0xe8f0ff, 1); gr.fillRect(0, GY, W, GROUND + 2);
+    gr.fillStyle(0xbfd0f2, 1); gr.fillRect(0, GY + 12, W, GROUND);
+    const go = this.dist % 120;
+    for (let x = -go - 120; x < W + 120; x += 120) { gr.fillStyle(0xe8f0ff, 1); gr.fillEllipse(x + 60, GY + 2, 90, 14); gr.fillStyle(0xbfd0f2, .8); gr.fillEllipse(x + 20, GY + 22, 50, 6); }
+    const po = this.dist % 46; gr.fillStyle(0x6b4a3a, 1);
+    for (let x = -po; x < W + 46; x += 46) { gr.fillRect(x, GY - 14, 5, 22); gr.fillStyle(0xffffff, 1); gr.fillRect(x - 1, GY - 16, 7, 3); gr.fillStyle(0x6b4a3a, 1); }
+    gr.fillRect(-po - 46, GY - 9, W + 100, 3);
+    // sleigh
+    this.drawSleigh();
+    // particles
+    const fx = this.fx; fx.clear();
+    for (const p of this.parts) { const a = clamp(p.life / p.max, 0, 1); fx.fillStyle(p.col, a);
+      if (p.kind === 's') { const r = p.r * (1 + (1 - a)); fx.fillTriangle(p.x - r, p.y, p.x + r, p.y, p.x, p.y - r * 2.2); fx.fillTriangle(p.x - r, p.y, p.x + r, p.y, p.x, p.y + r * 2.2); }
+      else fx.fillCircle(p.x, p.y, p.r * (.6 + a * .4)); }
+    // snow
+    const sn = this.snow; sn.clear();
+    for (const fl of this.flakes) { sn.fillStyle(0xffffff, .35 + fl.z * .5); sn.fillCircle(fl.x, fl.y, fl.r); }
+  }
+  drawTop(o, c) {
+    const x = c.x, y1 = c.gapT, [a, b] = c.wall;
+    // hanging wall of a tall rooftop
+    o.fillStyle(a, 1); o.fillRect(x - 44, -10, 88, y1 - 10);
+    o.fillStyle(b, 1); o.fillRect(x + 22, -10, 22, y1 - 10);
+    o.lineStyle(1.2, b, .8); for (let yy = y1 - 40; yy > 0; yy -= 14) o.lineBetween(x - 44, yy, x + 22, yy);
+    for (let yy = y1 - 56, i = 0; yy > -20; yy -= 58, i++) {
+      if (c.clock && i === 0) { o.fillStyle(0xfff1c4, 1); o.fillCircle(x - 6, yy + 8, 16); o.lineStyle(2, 0x3a2a20, 1); o.strokeCircle(x - 6, yy + 8, 16); o.lineBetween(x - 6, yy + 8, x - 6, yy - 3); o.lineBetween(x - 6, yy + 8, x + 2, yy + 8); continue; }
+      const on = Math.sin(this.T * .9 + c.seed + i) > -.6;
+      o.fillStyle(on ? 0xffcf6a : 0x2a2440, 1); o.fillRoundedRect(x - 26, yy - 4, 18, 22, 3); o.fillRoundedRect(x - 2, yy - 4, 18, 22, 3);
+      o.fillStyle(b, 1); o.fillRect(x - 18, yy - 4, 2, 22); o.fillRect(x + 6, yy - 4, 2, 22);
+    }
+    // ledge with snow on top and icicles below
+    o.fillStyle(0x4a2f2a, 1); o.fillRoundedRect(x - 62, y1 - 22, 124, 22, 5);
+    o.fillStyle(0x6a443a, 1); o.fillRect(x - 60, y1 - 21, 120, 7);
+    o.fillStyle(0xf4f8ff, 1); o.fillRoundedRect(x - 64, y1 - 30, 40, 11, 5); o.fillRoundedRect(x + 24, y1 - 30, 40, 11, 5);
+    o.fillStyle(0xbfe6ff, .95);
+    for (let i = 0; i < 9; i++) { const ix = x - 56 + i * 14, len = 6 + ((i * 7 + Math.floor(c.seed)) % 5) * 1.6; o.fillTriangle(ix - 4, y1 - 1, ix + 4, y1 - 1, ix, y1 + len); }
+    // a strand of lights along the ledge
+    for (let i = 0; i < 9; i++) { const lx = x - 54 + i * 13.5, on = Math.sin(this.T * 3 + i + c.seed) > -.3; o.fillStyle([0xff4d5a, 0x5dff9a, 0xffd34d, 0x63b7ff][i % 4], on ? 1 : .35); o.fillCircle(lx, y1 - 12 + Math.sin(i * 1.7) * 2, 2.4); }
+  }
+  drawChimney(o, c) {
+    const x = c.x, GY = this.GY, y0 = c.gapB, [hc, rc] = c.house;
+    // house the chimney belongs to
+    o.fillStyle(hc, 1); o.fillRect(x - 72, GY - 62, 144, 64);
+    o.fillStyle(rc, 1); o.fillTriangle(x - 82, GY - 58, x + 82, GY - 58, x, GY - 104);
+    o.fillStyle(0xf4f8ff, 1); o.fillTriangle(x - 86, GY - 56, x - 40, GY - 56, x - 60, GY - 70); o.fillRect(x - 86, GY - 62, 172, 6);
+    o.fillStyle(0xffcf6a, 1); o.fillRect(x - 56, GY - 46, 22, 20); o.fillRect(x + 34, GY - 46, 22, 20);
+    o.fillStyle(0x3a2418, 1); o.fillRect(x - 12, GY - 34, 24, 36); o.fillStyle(0x2f8a4a, 1); o.fillCircle(x, GY - 24, 7); o.fillStyle(0x1f6a36, 1); o.fillCircle(x, GY - 24, 3.5);
+    o.lineStyle(1, 0x000000, .25); o.lineBetween(x - 45, GY - 46, x - 45, GY - 26); o.lineBetween(x - 56, GY - 36, x - 34, GY - 36); o.lineBetween(x + 45, GY - 46, x + 45, GY - 26); o.lineBetween(x + 34, GY - 36, x + 56, GY - 36);
+    // chimney stack
+    o.fillStyle(0xa8453a, 1); o.fillRect(x - 30, y0 + 12, 60, GY - 60 - y0);
+    o.fillStyle(0x86342c, 1); o.fillRect(x + 12, y0 + 12, 18, GY - 60 - y0);
+    o.lineStyle(1.2, 0x6e2a23, .9);
+    for (let yy = y0 + 24, r = 0; yy < GY - 60; yy += 11, r++) { o.lineBetween(x - 30, yy, x + 30, yy); for (let xx = x - 30 + (r % 2 ? 10 : 0); xx < x + 30; xx += 20) o.lineBetween(xx, yy - 11, xx, yy); }
+    o.fillStyle(0x7a2f27, 1); o.fillRect(x - 36, y0 + 4, 72, 12);
+    o.fillStyle(0xf4f8ff, 1); o.fillRoundedRect(x - 38, y0 - 2, 76, 10, 5); o.fillCircle(x - 22, y0 - 1, 7); o.fillCircle(x + 14, y0 - 2, 8);
+    // wisp of smoke
+    for (let i = 0; i < 3; i++) { const k = ((this.T * .5 + i / 3 + c.seed) % 1); o.fillStyle(0xdfe6ff, .22 * (1 - k)); o.fillCircle(x - 8 + k * 26 + Math.sin(k * 6 + i) * 6, y0 - 10 - k * 50, 6 + k * 10); }
+  }
+  drawGum(o, c) {
+    const x = c.x, GY = this.GY, y0 = c.gapB;
+    // pale ghost-gum trunk with a fork
+    o.fillStyle(0xe6ddd0, 1); o.fillRect(x - 11, y0 + 60, 22, GY - y0 - 58);
+    o.fillStyle(0xc9bda9, 1); o.fillRect(x + 4, y0 + 60, 7, GY - y0 - 58);
+    o.lineStyle(8, 0xe6ddd0, 1); o.lineBetween(x - 4, y0 + 74, x - 34, y0 + 42); o.lineBetween(x + 4, y0 + 70, x + 32, y0 + 34); o.lineBetween(x, y0 + 70, x - 2, y0 + 20);
+    o.lineStyle(4, 0xe6ddd0, 1); o.lineBetween(x - 30, y0 + 46, x - 52, y0 + 50); o.lineBetween(x + 28, y0 + 38, x + 50, y0 + 46);
+    // clumpy eucalyptus canopy
+    const blobs = [[-34, 40, 56, 26], [32, 32, 60, 28], [0, 14, 66, 28], [-52, 52, 30, 16], [52, 48, 30, 16], [-4, 44, 30, 16]];
+    o.fillStyle(0x3a5f45, 1); for (const [bx, by, w, h] of blobs) o.fillEllipse(x + bx, y0 + by + 3, w, h);
+    o.fillStyle(0x5b8a66, 1); for (const [bx, by, w, h] of blobs) o.fillEllipse(x + bx - 3, y0 + by - 2, w * .78, h * .6);
+    o.fillStyle(0xf4f8ff, .95); o.fillEllipse(x - 6, y0 + 2, 40, 8); o.fillEllipse(x + 30, y0 + 20, 30, 6); o.fillEllipse(x - 36, y0 + 28, 30, 6);
+    // fairy lights spiralling round the canopy
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU * 1.5, lx = x + Math.cos(a) * 46 * (1 - i / 40), ly = y0 + 12 + i * 2.6 + Math.sin(a) * 6, on = Math.sin(this.T * 3.2 + i * 1.9 + c.seed) > -.2;
+      const col = [0xff4d5a, 0xffd34d, 0x5dff9a, 0x63b7ff, 0xff8de0][i % 5]; if (on) { o.fillStyle(col, .3); o.fillCircle(lx, ly, 5); } o.fillStyle(col, on ? 1 : .35); o.fillCircle(lx, ly, 2.4); }
+    o.fillStyle(0xffe066, 1); const sx = x, sy = y0 - 6; o.fillTriangle(sx - 7, sy, sx + 7, sy, sx, sy - 12); o.fillTriangle(sx - 7, sy - 7, sx + 7, sy - 7, sx, sy + 5);
+  }
+  drawGift(g, x, y, s, a, [box, rib], rot) {
+    const cs = Math.cos(rot), sn = Math.sin(rot), P = (px, py) => [x + (px * cs - py * sn) * s, y + (px * sn + py * cs) * s];
+    const quad = (pts, col) => { g.fillStyle(col, a); g.beginPath(); const p0 = P(...pts[0]); g.moveTo(p0[0], p0[1]); for (let i = 1; i < pts.length; i++) { const p = P(...pts[i]); g.lineTo(p[0], p[1]); } g.closePath(); g.fillPath(); };
+    quad([[-12, -7], [12, -7], [12, 12], [-12, 12]], box);
+    quad([[-13, -11], [13, -11], [13, -5], [-13, -5]], lerpCol(box, 0xffffff, .25));
+    quad([[-2.5, -11], [2.5, -11], [2.5, 12], [-2.5, 12]], rib);
+    quad([[-12, 1], [12, 1], [12, 4], [-12, 4]], rib);
+    const b1 = P(-5, -14), b2 = P(5, -14); g.fillStyle(rib, a); g.fillEllipse(b1[0], b1[1], 10 * s, 6 * s); g.fillEllipse(b2[0], b2[1], 10 * s, 6 * s); const k = P(0, -12); g.fillCircle(k[0], k[1], 2.5 * s);
+  }
+  drawSleigh() {
+    const g = this.sl, S = this.S; g.clear();
+    g.setPosition(this.sx * S, this.y * S).setScale(S * K).setRotation(this.rot);
+    const ph = this.legT * 12, run = this.mode === 'dying' || this.mode === 'over' ? 0 : 1;
+    // shafts + reins
+    g.lineStyle(2.5, 0x7a4a2a, 1); g.lineBetween(22, 2, 50, -2);
+    g.lineStyle(1.5, 0x3a2418, 1); g.lineBetween(12, -15, 66, -12);
+    // ---- reindeer ----
+    const legs = [[50, 0], [55, 1], [66, 0], [71, 1]];
+    legs.forEach(([lx, ly], i) => { const sw = Math.sin(ph + (i < 2 ? 0 : Math.PI) + (i % 2) * .6) * .6 * run; const ex = lx + Math.sin(sw) * 12, ey = ly + Math.cos(sw) * 12;
+      g.lineStyle(3.2, i % 2 ? 0x8a5a34 : 0x6e4426, 1); g.lineBetween(lx, ly, ex, ey); g.fillStyle(0x2a1a10, 1); g.fillCircle(ex, ey, 1.9); });
+    g.fillStyle(0x9a6538, 1); g.fillEllipse(60, -4, 30, 15);
+    g.fillStyle(0xe8d3b0, 1); g.fillEllipse(60, 0, 20, 5);
+    g.fillStyle(0xffffff, 1); g.fillCircle(46, -7, 3);
+    g.fillStyle(0x9a6538, 1); g.beginPath(); g.moveTo(66, -10); g.lineTo(72, -21); g.lineTo(78, -18); g.lineTo(72, -4); g.closePath(); g.fillPath();
+    g.fillEllipse(78, -20, 14, 9);
+    g.fillStyle(0xe8d3b0, 1); g.fillEllipse(83, -18, 7, 5);
+    g.fillStyle(0x2a1a10, 1); g.fillCircle(86, -19, 1.8); g.fillCircle(77, -22, 1.3);
+    g.fillStyle(0x6e4426, 1); g.fillEllipse(72, -24, 6, 3);
+    g.lineStyle(1.8, 0xe6cfa0, 1); g.beginPath(); g.moveTo(75, -24); g.lineTo(72, -34); g.lineTo(67, -38); g.strokePath(); g.lineBetween(73, -31, 77, -36); g.lineBetween(71, -35, 70, -40);
+    g.beginPath(); g.moveTo(79, -24); g.lineTo(80, -33); g.lineTo(77, -38); g.strokePath(); g.lineBetween(80, -31, 84, -34);
+    g.lineStyle(2.5, 0xc81e2c, 1); g.lineBetween(67, -13, 73, -7); g.lineBetween(52, -10, 52, 2);
+    g.fillStyle(0xffd66b, 1); g.fillCircle(71, -8, 2.6);
+    // ---- sack ----
+    g.fillStyle(0x8b5a2b, 1); g.fillEllipse(-26, -15, 24, 20);
+    g.fillStyle(0xe8353f, 1); g.fillRect(-33, -28, 8, 8); g.fillStyle(0x2fae66, 1); g.fillRect(-25, -30, 8, 9); g.fillStyle(0xffd66b, 1); g.fillRect(-30, -27, 2, 8);
+    g.fillStyle(0x6e4320, 1); g.fillEllipse(-26, -22, 20, 5);
+    // ---- santa ----
+    g.fillStyle(0xc81e2c, 1); g.fillEllipse(-5, -12, 22, 22);
+    g.fillStyle(0x1b1b1b, 1); g.fillRect(-15, -9, 20, 4); g.fillStyle(0xffd66b, 1); g.fillRect(-7, -9.5, 4, 5);
+    g.fillStyle(0xf6c9a6, 1); g.fillCircle(-3, -28, 7);
+    g.fillStyle(0xffffff, 1); g.fillEllipse(-1, -20, 15, 13); g.fillCircle(-7, -23, 4); g.fillCircle(4, -23, 4);
+    g.fillStyle(0xf2f2f2, 1); g.fillEllipse(1, -25, 10, 4);
+    g.fillStyle(0xff9a8a, 1); g.fillCircle(3, -28, 2.4);
+    g.fillStyle(0x2a1a10, 1); g.fillCircle(1, -31, 1.3);
+    // hat with a bobbing pom-pom
+    const pb = Math.sin(this.T * 6) * 1.5;
+    g.fillStyle(0xc81e2c, 1); g.beginPath(); g.moveTo(-10, -32); g.lineTo(5, -34); g.lineTo(-12, -45 + pb); g.closePath(); g.fillPath();
+    g.fillStyle(0xffffff, 1); g.fillRoundedRect(-11, -35, 17, 5, 2.5); g.fillCircle(-14, -45 + pb, 3.4);
+    // arm to the reins
+    g.lineStyle(5, 0xc81e2c, 1); g.lineBetween(-2, -16, 10, -15);
+    g.fillStyle(0x1b1b1b, 1); g.fillCircle(12, -15, 3.2);
+    // ---- sleigh body ----
+    g.fillStyle(0xe8353f, 1); g.fillRoundedRect(-34, -8, 54, 18, 7); g.fillRoundedRect(-38, -22, 15, 32, 6);
+    g.fillCircle(22, -2, 6);
+    g.fillStyle(0xb81f2b, 1); g.fillRoundedRect(-30, 3, 48, 6, 3);
+    g.lineStyle(2, 0xffd66b, 1); g.lineBetween(-24, -8, 18, -8); g.strokeCircle(22, -2, 3.5);
+    g.fillStyle(0xffd66b, 1); g.fillCircle(-30, -18, 2.2); g.fillCircle(-6, 1, 2); g.fillCircle(6, 1, 2);
+    // runners
+    g.lineStyle(2.5, 0xd8b24a, 1); g.lineBetween(-22, 9, -24, 15); g.lineBetween(10, 9, 12, 15);
+    g.beginPath(); g.moveTo(-40, 15); g.lineTo(24, 15); g.arc(24, 9, 6, Math.PI / 2, -Math.PI / 2, true); g.strokePath();
+    g.fillStyle(0xd8b24a, 1); g.fillCircle(-40, 15, 2);
+  }
+}
+
+/* ---------- UI ---------- */
+function hudUpd(pop) { const s = scene; $('score').textContent = s.score; $('giftN').textContent = s.presents; if (pop) { const e = $('score'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
+function startGame() {
+  audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
+  scene.paused = false; scene.reset(); scene.mode = 'ready'; hudUpd(false); tipText(); $('tip').classList.add('on'); sfx.go();
+}
+function gameOver(s) {
+  document.body.classList.remove('playing'); $('tip').classList.remove('on'); s.mode = 'over'; overAt = performance.now();
+  const nb = s.score > best && s.score > 0; if (nb) { best = s.score; store.set('best', best); }
+  $('oTitle').textContent = pick(['Snowy tumble!', 'Bump-a-dee!', 'Whoopsie, Santa!', 'Soft landing!']);
+  $('oScore').textContent = s.score; $('oGaps').textContent = s.gaps; $('oGifts').textContent = s.presents; $('oBest').textContent = best;
+  $('oBestL').textContent = nb ? 'new best!' : 'best'; $('oBestL').classList.toggle('newbest', nb);
+  $('oInfo').textContent = s.score === 0 ? 'Tip: little taps make little hops.' : s.presents ? `${s.gaps} gap${s.gaps === 1 ? '' : 's'} + ${s.presents} present${s.presents === 1 ? '' : 's'}` : 'Presents float in the gaps: grab them for extra points!';
+  $('bestT').textContent = 'Best: ' + best;
+  $('over').classList.add('show');
+}
+function togglePause(f) {
+  if (!scene || !['ready', 'play', 'dying'].includes(scene.mode)) return;
+  scene.paused = f === undefined ? !scene.paused : f; $('pause').classList.toggle('show', scene.paused);
+  if (ac) { if (scene.paused) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
+}
+$('play').onclick = startGame; $('again').onclick = startGame; $('restart').onclick = startGame;
+$('bPause').onclick = () => togglePause(); $('resume').onclick = () => togglePause(false);
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+if (best) $('bestT').textContent = 'Best: ' + best;
+window.gameHome = { inRun: () => !!scene && ['ready', 'play', 'dying'].includes(scene.mode), pause: () => togglePause(true) };
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#0b1030', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Sky] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) { scene.layout(); if (scene.mode === 'title' || scene.mode === 'over') { scene.cols = []; scene.gifts = []; } else { scene.y = clamp(scene.y, 26, scene.GY - 20); for (const c of scene.cols) { c.gapB = Math.min(c.gapB, scene.GY - 116); if (c.gapB - c.gapT < 150) c.gapT = c.gapB - 150; } scene.spawnX = Math.max(scene.spawnX || 0, scene.WW + 40); } } }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? Promise.all([document.fonts.load('700 40px Fredoka'), document.fonts.load('900 40px Nunito')]) : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
