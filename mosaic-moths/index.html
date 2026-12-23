@@ -121,7 +121,7 @@ const TELE = 1.1, SLIDE = .34, AIM_SLOW = .3, AIM_TIME = 4;
 const LV = L => ({
   short: [7, 7, 9, 9, 11, 11, 13][Math.min(L, 7) - 1],
   pSpeed: Math.min(5.3, 4.3 + .12 * (L - 1)),
-  mSpeed: Math.min(5.0, 3.45 + .18 * (L - 1)),
+  mSpeed: Math.min(4.2, 2.8 + .12 * (L - 1)), // chasers stay clearly slower than the player (65% at level 1, 79% at the cap)
   scared: Math.max(2.6, 7 - .6 * (L - 1)),
   gap: Math.max(3, 7.5 - .65 * (L - 1)),
   cd: 6,
@@ -577,7 +577,7 @@ class Garden extends Phaser.Scene {
     if (m.st === 'dust') { m.timer -= dt; if (m.timer <= 0) this.respawn(m); return; }
     if (m.ride) return;
     if (m.st === 'nest') { m.timer -= dt; if (m.timer <= 0) { m.st = this.scaredT > 0 ? 'hunt' : 'hunt'; m.d = null; m.t = 0; if (this.mode === 'play') sfx.wake(); } return; }
-    let sp = this.cfg.mSpeed * (m.st === 'scared' ? .58 : m.def.kind === 'hunt' ? .93 : 1);
+    let sp = this.cfg.mSpeed * (m.st === 'scared' ? .45 : m.def.kind === 'hunt' ? .93 : 1);
     if (this.mode === 'title') sp *= .85;
     let left = sp * dt, n = 0;
     while (left > 0 && n++ < 8) {
