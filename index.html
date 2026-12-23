@@ -19,6 +19,12 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1080px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 60px}
 h1{font-size:32px;margin:0 0 6px;letter-spacing:-.01em}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#reload{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#reload:hover,#reload:focus-visible{color:var(--ink);border-color:var(--accent)}
+#reload svg{width:18px;height:18px}
+#reload.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 p.lead{margin:0 0 28px;color:var(--dim)}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 li{display:flex}
@@ -45,7 +51,7 @@ a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </head>
 <body>
 <main>
-  <h1>Games</h1>
+  <div class="top"><h1>Games</h1><button id="reload" type="button" title="Get the latest version of the site"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Check for updates</button></div>
   <p class="lead">Small browser games. Each one runs in the page, with keyboard or touch controls.</p>
   <ul>
     <li><a class="game" href="/reindeer-dash/">
@@ -210,6 +216,17 @@ a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </div>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}));
+// Reload for the installed app (no browser reload button there): update the service worker,
+// drop the cached pages (not CDN/fonts, never localStorage, so best scores are kept), reload.
+document.getElementById('reload').addEventListener('click', e => {
+  e.currentTarget.classList.add('spin');
+  let done = false; const finish = () => { if (!done) { done = true; location.reload(); } };
+  setTimeout(finish, 2500);
+  const jobs = [];
+  if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistration('/').then(r => r && r.update()).catch(() => {}));
+  if (window.caches) jobs.push(caches.keys().then(ks => Promise.all(ks.filter(k => /^games-core-/.test(k)).map(k => caches.delete(k)))).catch(() => {}));
+  Promise.all(jobs).then(finish, finish);
+});
 (() => {
   // "Add to Home Screen" hint for iPhone/iPad Safari (iPadOS reports itself as a Mac).
   const KEY = 'games.installHintDismissed', ua = navigator.userAgent;

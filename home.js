@@ -21,6 +21,14 @@
  * On tap: if gameHome.inRun() is true, the game is paused and a confirm dialog asks
  * "Leave this game?" (Keep playing / Back to games). Otherwise it goes straight to "/".
  * While the dialog is open, keydown events do not reach the game.
+ *
+ * Reload: the installed iPad app has no reload button, so home.js adds one.
+ *   - A round reload button sits just below the home button, shown only while no run is in
+ *     progress (title and game-over screens), so it can't be hit mid-game.
+ *   - Mid-run, the home button's dialog also offers "Reload game".
+ *   - window.gamesReload() does the work: it asks the service worker to update, drops the
+ *     cached pages (not the CDN/font cache, and never localStorage, so best scores and saved
+ *     settings are kept), then reloads the page from the network.
  */
 (function () {
   'use strict';
@@ -45,7 +53,22 @@
     '#games-home:hover,#games-home:focus-visible{opacity:1}',
     '#games-home:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}',
     '#games-home:active{transform:scale(.92);opacity:1}',
-    '#games-home svg{width:24px;height:24px;display:block;pointer-events:none}',
+    '#games-home svg,#games-reload svg{width:24px;height:24px;display:block;pointer-events:none}',
+    '#games-reload{all:initial;box-sizing:border-box;position:fixed;z-index:2147483000;width:48px;height:48px;border-radius:50%;',
+    'display:none;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;',
+    'background:rgba(20,18,28,.5);border:1.5px solid rgba(255,255,255,.35);color:#fff;opacity:.72;',
+    '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 8px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none}',
+    '#games-reload.on{display:flex}',
+    '#games-reload:hover,#games-reload:focus-visible{opacity:1}',
+    '#games-reload:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}',
+    '#games-reload:active{transform:scale(.92);opacity:1}',
+    '#games-reload.spin svg{animation:gh-spin .8s linear infinite}',
+    '@keyframes gh-spin{to{transform:rotate(360deg)}}',
+    '#games-reload[data-pos^=top]{top:calc(max(8px,env(safe-area-inset-top)) + 56px)}',
+    '#games-reload[data-pos^=bottom]{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 56px)}',
+    '#games-reload[data-pos$=left]{left:max(8px,env(safe-area-inset-left))}',
+    '#games-reload[data-pos$=right]{right:max(8px,env(safe-area-inset-right))}',
+    '#games-reload[data-pos$=center]{left:50%;margin-left:-24px}',
     '#games-home[data-pos^=top]{top:max(8px,env(safe-area-inset-top))}',
     '#games-home[data-pos^=bottom]{bottom:max(8px,env(safe-area-inset-bottom))}',
     '#games-home[data-pos$=left]{left:max(8px,env(safe-area-inset-left))}',
@@ -62,16 +85,34 @@
     'font:600 17px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     '#games-home-dlg .gh-keep{background:#ffc83d;color:#1a1626}',
     '#games-home-dlg .gh-leave{background:transparent;color:#f2effa;border:1.5px solid #5a547a}',
+    '#games-home-dlg .gh-reload{all:initial;display:inline-block;margin-top:14px;color:#c9c3dc;font:500 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;',
+    'text-decoration:underline;cursor:pointer;padding:10px;min-height:44px;box-sizing:border-box}',
     '#games-home-dlg button:focus-visible{outline:3px solid #fff;outline-offset:2px}',
     '#games-home-dlg button:active{transform:scale(.97)}'
   ].join('');
 
   var HOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg>';
+  var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
 
-  var btn, dlg, lastTap = 0, blockKeys = null;
+  var btn, rbtn, dlg, lastTap = 0, blockKeys = null;
 
   function go() { location.href = HOME; }
+
+  function reload() {
+    var done = false, finish = function () { if (done) return; done = true; location.reload(); };
+    setTimeout(finish, 2500); // never leave the player waiting if something hangs
+    var jobs = [];
+    try {
+      if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistration('/').then(function (r) { return r && r.update(); }).catch(function () {}));
+      if (window.caches) jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return /^games-core-/.test(k); }).map(function (k) { return caches.delete(k); }));
+      }).catch(function () {}));
+    } catch (e) {}
+    Promise.all(jobs).then(finish, finish);
+  }
+  window.gamesReload = reload;
 
   function inRun() {
     var g = window.gameHome;
@@ -95,10 +136,12 @@
     dlg.innerHTML = '<div class="gh-box"><p class="gh-t" id="games-home-t">Leave this game?</p>' +
       '<p class="gh-p" id="games-home-p">Your current run will end.</p>' +
       '<div class="gh-row"><button type="button" class="gh-keep">Keep playing</button>' +
-      '<button type="button" class="gh-leave">Back to games</button></div></div>';
+      '<button type="button" class="gh-leave">Back to games</button></div>' +
+      '<button type="button" class="gh-reload">Reload game (gets the latest version)</button></div>';
     var keep = dlg.querySelector('.gh-keep'), leave = dlg.querySelector('.gh-leave');
     tapHandler(keep, function () { closeDialog(true); });
     tapHandler(leave, go);
+    tapHandler(dlg.querySelector('.gh-reload'), reload);
     // Taps on the dimmed backdrop keep playing; nothing underneath gets them.
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'].forEach(function (t) {
       dlg.addEventListener(t, function (e) {
@@ -180,6 +223,20 @@
     btn.addEventListener('keydown', function (e) { e.stopPropagation(); });
     btn.addEventListener('keyup', function (e) { e.stopPropagation(); });
     document.body.appendChild(btn);
+
+    rbtn = document.createElement('button');
+    rbtn.type = 'button';
+    rbtn.id = 'games-reload';
+    rbtn.setAttribute('data-pos', pos);
+    rbtn.setAttribute('aria-label', 'Reload to get the latest version');
+    rbtn.title = 'Reload (get the latest version)';
+    rbtn.innerHTML = ARROW;
+    tapHandler(rbtn, function () { rbtn.classList.add('spin'); reload(); });
+    rbtn.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    rbtn.addEventListener('keyup', function (e) { e.stopPropagation(); });
+    document.body.appendChild(rbtn);
+    var sync = function () { rbtn.classList.toggle('on', !inRun() && !dlg); };
+    sync(); setInterval(sync, 400);
   }
 
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
