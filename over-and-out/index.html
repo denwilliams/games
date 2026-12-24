@@ -1212,9 +1212,11 @@ class Yard extends Phaser.Scene {
     if (b.hold) {
       const pw = m.power(), red = m.redAt(), hot = pw >= red, since = hot && this.redT != null ? this.rt - this.redT : 9;
       const pulse = since < .5 ? Math.sin(since / .5 * Math.PI) : 0;
-      const T = (hot ? 46 : 8 + 34 * clamp(pw / Math.min(1, red), 0, 1)) + 22 * pulse, Aa = hot ? .85 : .3 + .45 * pw, col = hot ? 0xff2a1e : 0xffd23a;
-      const W = this.VW, H = this.VH, N = 8;
-      for (let k = 0; k < N; k++) { const t = T / N, o = k * t, a = Aa * Math.pow(1 - k / N, 1.6); R.fillStyle(col, a); R.fillRect(o, o, W - 2 * o, t); R.fillRect(o, H - o - t, W - 2 * o, t); R.fillRect(o, o + t, t, H - 2 * o - 2 * t); R.fillRect(W - o - t, o + t, t, H - 2 * o - 2 * t); }
+      // sizes follow the screen; amber is visible from the first instant and builds, red is clearly the biggest step
+      const U0 = Math.min(this.VW, this.VH), f = clamp(pw / Math.min(1, red), 0, 1);
+      const T = (hot ? U0 * .135 : U0 * (.035 + .07 * f)) + U0 * .04 * pulse, Aa = hot ? .95 : .62 + .25 * f, col = hot ? 0xff2216 : 0xffa514;
+      const W = this.VW, H = this.VH, N = 10;
+      for (let k = 0; k < N; k++) { const t = T / N, o = k * t, a = Aa * Math.pow(1 - k / N, 1.3); R.fillStyle(col, a); R.fillRect(o, o, W - 2 * o, t); R.fillRect(o, H - o - t, W - 2 * o, t); R.fillRect(o, o + t, t, H - 2 * o - 2 * t); R.fillRect(W - o - t, o + t, t, H - 2 * o - 2 * t); }
     }
   }
   dashRing(g, x, y, r, col, a, n, w) { g.lineStyle(w, col, a); const S = this.S; for (let i = 0; i < n; i++) { const a0 = i / n * TAU + this.rt * .2, a1 = a0 + TAU / n * .55; const [p1, q1] = this.P(x + Math.cos(a0) * r, y + Math.sin(a0) * r), [p2, q2] = this.P(x + Math.cos(a1) * r, y + Math.sin(a1) * r); g.lineBetween(p1, q1, p2, q2); } }
