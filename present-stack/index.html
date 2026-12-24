@@ -304,7 +304,12 @@ function paintSpec(ctx, s) {
   if (s.kind === 'teddy') bow(ctx, 0, -30, 14, rib);
   else if (s.kind === 'bike') bow(ctx, -56, -4, 14, rib);
   else if (s.kind !== 'tin') bow(ctx, main.x, main.y, clamp(Math.min(main.w, main.h) * .3, 9, 18), rib);
-  if (s.heavy) { const x = main.x - main.w / 2 + 16, y = main.y + main.h / 2 - 15; ctx.fillStyle = '#c9ced8'; ctx.beginPath(); ctx.arc(x, y + 2, 8, 0, TAU); ctx.fill(); ctx.strokeStyle = '#c9ced8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 6, 4.5, Math.PI, 0); ctx.stroke(); }
+  if (s.heavy) { // a classic iron weight: wide base, narrow top, flat handle bar, "KG" cast on it (not a padlock)
+    const k = Math.min(1.15, main.h / 40), bx = main.x - main.w / 2 + 26 * k, by = main.y + main.h / 2 - 3; ctx.save(); ctx.translate(bx, by); ctx.scale(k, k);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, 19, 3, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#c9ced8'; ctx.beginPath(); ctx.moveTo(-11, -24); ctx.lineTo(11, -24); ctx.lineTo(19, 0); ctx.lineTo(-19, 0); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-9, -31, 3.5, 8); ctx.fillRect(5.5, -31, 3.5, 8); ctx.fillRect(-9, -33, 18, 3.5);
+    ctx.fillStyle = '#3b3355'; ctx.font = '900 11px Nunito, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('KG', 0, -10); ctx.restore(); }
 }
 function textureFor(scene, s) {
   if (s.tex) return s.tex;
