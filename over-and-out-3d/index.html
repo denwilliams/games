@@ -1163,7 +1163,7 @@ function makeViewBat() {
   const piv = new THREE.Group(), bat = new THREE.Group(); piv.add(bat);
   const gb = new GB();
   gb.add(G.cyl, 0x2f6b2a, 0, -.1, 0, .017, .3, .017); gb.add(G.sph, 0x1f4f1e, 0, .06, 0, .022, .015, .022);
-  gb.box(0xe9c98f, 0, -.56, 0, .108, .56, .036); gb.box(0xd4ac6a, 0, -.56, -.024, .07, .54, .014); gb.box(0xc9a060, 0, -.27, 0, .11, .02, .038); gb.box(0xe8453c, 0, -.36, .02, .09, .05, .004); gb.box(0x2f6b2a, 0, -.42, .02, .09, .012, .004);
+  gb.box(0xe9c98f, 0, -.56, 0, .108, .56, .036); gb.box(0xd4ac6a, 0, -.56, .024, .07, .54, .014); gb.box(0xc9a060, 0, -.27, 0, .11, .02, .038); gb.box(0xe8453c, 0, -.36, -.02, .09, .05, .004); gb.box(0x2f6b2a, 0, -.42, -.02, .09, .012, .004); // face (with the sticker) is local -z, so it meets the ball; the spine is +z
   for (const yy of [-.02, -.13]) { gb.add(G.sph, 0xf4f4ee, 0, yy, .012, .036, .045, .036); gb.add(G.box, 0x2f6b2a, 0, yy, .045, .05, .05, .012); gb.add(G.sph, 0xf4f4ee, .03, yy + .01, .03, .016, .03, .016); }
   bat.add(gb.mesh(MAT, false, false));
   return { piv, bat };
@@ -1792,7 +1792,7 @@ function updatePeople(dt) {
     if (m.phase === 'live' || (m.phase === 'dead' && m.res && m.res.kind === 'fielded')) { const t = b.runT, n = Math.floor(t / RUN_T), u = (t % RUN_T) / RUN_T, a = CREASE_Y, z = FAR_Y + 1.2; x = CX - .95; y = n % 2 === 0 ? lerp(a, z, u) : lerp(z, a, u); dir = n % 2 === 0 ? -1 : 1; running = b.runT > .15; }
     track(r, x, y, dt);
     if (running) { runPose(r.dist / (1.35 * r.h) * TAU, 1, P); P.arms[3] = -.9; P.arms[5] = -.6; }
-    else { P.crouch = .3; P.lean = .3; const ts = m.T - b.swingT; let sw = -.5; if (b.hold) sw = -.5 - 2.2 * m.power(); else if (ts < .4) sw = lerp(-2.7, 1.2, ease(ts / .18)); P.arms = [-.9, -.3, -.4, sw, .3, -.4]; P.ay1 = b.hold ? .6 : 0; P.twist = b.hold ? .5 : ts < .4 ? lerp(.5, -.7, ease(ts / .2)) : 0; if (b.duck > 0) { P.crouch = .9; P.lean = .7; } }
+    else { P.crouch = .3; P.lean = .3; const ts = m.T - b.swingT; let sw = -.3; if (b.hold) sw = lerp(-.3, 2.3, ease(Math.min(1, m.power() * 1.05))); else if (ts < .4) sw = lerp(2.3, -2.1, ease(Math.min(1, ts / .18))); /* + lifts the bat back toward the bin, - follows through toward the bowler */ P.arms = [-.9, -.3, -.4, sw, .3, -.4]; P.ay1 = b.hold ? .6 : 0; P.twist = b.hold ? .5 : ts < .4 ? lerp(.5, -.7, ease(ts / .2)) : 0; if (b.duck > 0) { P.crouch = .9; P.lean = .7; } }
     pose(r, P); place(r, x, y, 0, running ? (dir < 0 ? Math.PI : 0) : Math.PI, dt, 14);
   }
   // Biscuit
@@ -1884,25 +1884,41 @@ function updateCamera(dt) {
   if (c.snap) { camera.quaternion.copy(_q); c.snap = false; } else camera.quaternion.slerp(_q, fl);
   if (window.__camOv) { const o = window.__camOv; camera.position.copy(P3(...o.pos)); camera.lookAt(P3(...o.look)); }
   const eyeD = scene.started && scene.m ? c.pos.distanceTo(EYE()) : 9; fpvAmt = clamp(1 - (eyeD - .15) / .5, 0, 1);
-  rigs.bat.head.getWorldPosition(_v); rigs.bat.root.visible = c.pos.distanceTo(_v) > 1.1;
-  vb.piv.visible = fpvAmt > .5 && scene.started && !!scene.m && scene.m.phase !== 'end';
+  rigs.bat.head.getWorldPosition(_v); rigs.bat.root.visible = camera.position.distanceTo(_v) > 1.1;
+  vb.piv.visible = !window.__camOv && fpvAmt > .5 && scene.started && !!scene.m && scene.m.phase !== 'end';
   sky.position.copy(camera.position);
 }
 /* the first-person bat: rest, wind-up with power, the swing and follow-through */
-const VP = { rest: { p: [.18, -.2, -.6], d: [-.3, -.62, -.72] }, wind: { p: [.27, -.12, -.52], d: [.4, .88, -.25] }, hit: { p: [.06, -.24, -.62], d: [-.05, -.55, -.83] }, thru: { p: [-.3, -.08, -.52], d: [-.65, .65, -.4] } };
+// Each pose: p = where the hands are, d = the direction from the hands to the blade's tip (camera space: x right, y up, -z toward the bowler).
+// A real swing turns the blade one way round: tip up and back over the right shoulder, down the right side,
+// through the ball with the face to the bowler, then forward and up. Poses go through waypoints (out to the right side, where you can
+// still see the blade) so the tip never takes the short way over the top, which made it chop like an axe.
+const VP = {
+  rest: { p: [.18, -.2, -.6], d: [-.3, -.62, -.72] },
+  lift: { p: [.3, -.2, -.62], d: [.85, -.45, -.2] },     // backlift starting: blade swings out to the right, toward the slips
+  wind: { p: [.3, -.17, -.8], d: [.35, .9, .12] },      // full backlift: blade up and a little behind, over the right shoulder
+  down: { p: [.25, -.24, -.62], d: [.75, -.62, .1] },    // coming down the right side, tip low and behind the hands
+  hit: { p: [.06, -.17, -.64], d: [-.05, -.6, -.8] },    // contact: blade down and out in front, face to the bowler
+  thru: { p: [-.3, -.08, -.52], d: [-.62, .68, -.4] }    // follow-through: forward and up over the left shoulder
+};
 const lerpPose = (a, b, t) => ({ p: a.p.map((v, i) => lerp(v, b.p[i], t)), d: a.d.map((v, i) => lerp(v, b.d[i], t)) });
+const pathPose = (keys, u) => { const n = keys.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)); return lerpPose(keys[i], keys[i + 1], x - i); };
 let vbCur = lerpPose(VP.rest, VP.rest, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
+function viewBatTarget(m) {
+  const b = m.bat, ts = m.T - b.swingT;
+  if (b.hold) return { tgt: pathPose([VP.rest, VP.lift, VP.wind], ease(Math.min(1, m.power() * 1.05))), k: 18 };
+  if (ts < .2) return { tgt: pathPose([VP.wind, VP.down, VP.hit, VP.thru, VP.thru], ts / .2), k: 60 };
+  if (ts < .55) return { tgt: VP.thru, k: 20 };
+  return { tgt: VP.rest, k: 7 };
+}
+function applyViewBat(pose) { vb.piv.position.set(...pose.p); _v.set(...pose.d).normalize(); vb.piv.quaternion.setFromUnitVectors(DOWN, _v); vb.bat.rotation.y = -.5; }
 function updateViewBat(dt) {
-  const m = scene.m; if (!m) return; const b = m.bat, ts = m.T - b.swingT; let tgt, k = 14;
-  if (b.hold) { tgt = lerpPose(VP.rest, VP.wind, ease(m.power() * 1.05)); k = 18; }
-  else if (ts < .2) { const u = ts / .2; tgt = u < .45 ? lerpPose(VP.wind, VP.hit, ease(u / .45)) : lerpPose(VP.hit, VP.thru, ease((u - .45) / .55)); k = 60; }
-  else if (ts < .55) { tgt = VP.thru; k = 20; }
-  else { tgt = VP.rest; k = 7; }
-  if (b.duck > 0) tgt = { p: [tgt.p[0], tgt.p[1] - .1, tgt.p[2]], d: tgt.d };
+  if (window.__vbOv) { applyViewBat(window.__vbOv); return; }
+  const m = scene.m; if (!m) return; let { tgt, k } = viewBatTarget(m);
+  if (m.bat.duck > 0) tgt = { p: [tgt.p[0], tgt.p[1] - .1, tgt.p[2]], d: tgt.d };
   vbCur = lerpPose(vbCur, tgt, 1 - Math.exp(-k * dt));
-  vb.piv.position.set(...vbCur.p); _v.set(...vbCur.d).normalize(); vb.piv.quaternion.setFromUnitVectors(DOWN, _v);
-  vb.bat.rotation.y = -.5;
+  applyViewBat(vbCur);
 }
 /* obstacles, wickets, fairy lights */
 function updatePlace(dt) {
@@ -2246,7 +2262,7 @@ function verifyYards(n, seed0 = 1) {
   return out;
 }
 /*TEST-END*/
-window.__oao = { PLACES, PLACE_KEYS, Match, genYard, mulberry32, runBot, verifyYards, gapScan, blockersOf, BOTS, thToE, CX, CONTACT_Y, DEG, scene, renderer, camera, world, setQuality, layout, rigs, fx,
+window.__oao = { PLACES, PLACE_KEYS, Match, genYard, mulberry32, runBot, verifyYards, gapScan, blockersOf, BOTS, thToE, CX, CONTACT_Y, DEG, scene, renderer, camera, world, setQuality, layout, rigs, fx, VP, pathPose, applyViewBat, vb,
   get qual() { return qual; },
   info() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, points: r.points, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; } };
 
