@@ -1194,6 +1194,7 @@ class Yard extends Phaser.Scene {
     const top = this.P(0, DECK_Y + .35)[1], cy = (top + A.bot) / 2, cx = this.P(CX, 0)[0];
     const hw = Math.min(clamp(S * 24 * .47, 150, 420), cx - A.l - 14, A.r - cx - 14), bh = clamp((A.bot - top) * .42, 18, 34), SPAN = Math.max(del.Wmax, del.lateMax) * 1.12;
     const ex = e => cx + clamp(e / SPAN, -1, 1) * hw;
+    if (b.hold) this.drawPowerBorder(cx - hw - 16, cy - bh / 2 - 12, hw * 2 + 32, bh + 24);
     R.fillStyle(0x12200e, .82); R.fillRoundedRect(cx - hw - 14, cy - bh / 2 - 8, hw * 2 + 28, bh + 16, bh / 2 + 8);
     R.fillStyle(0x56604c, 1); R.fillRoundedRect(cx - hw, cy - bh / 2, hw * 2, bh, 6);
     R.fillStyle(0xff9a3c, 1); R.fillRect(ex(-del.Wmax), cy - bh / 2, ex(-del.Won) - ex(-del.Wmax), bh); R.fillRect(ex(del.Wl), cy - bh / 2, ex(del.lateMax) - ex(del.Wl), bh);
@@ -1208,16 +1209,33 @@ class Yard extends Phaser.Scene {
       R.fillStyle(0x000000, .45 * a); R.fillRoundedRect(x - mw / 2 - 2, cy - mh / 2 - 2, mw + 4, mh + 4, 6);
       R.fillStyle(frozen ? 0xffe23a : 0xffffff, a); R.fillRoundedRect(x - mw / 2, cy - mh / 2, mw, mh, 5);
       R.fillStyle(0x12200e, a); R.fillRect(x - 1.5, cy - mh / 2 + 4, 3, mh - 8); }
-    // ---- power glow round the screen: grows as you hold; red (thicker, one soft pulse) from this ball's exact danger power ----
-    if (b.hold) {
-      const pw = m.power(), red = m.redAt(), hot = pw >= red, since = hot && this.redT != null ? this.rt - this.redT : 9;
-      const pulse = since < .5 ? Math.sin(since / .5 * Math.PI) : 0;
-      // sizes follow the screen; amber is visible from the first instant and builds, red is clearly the biggest step
-      const U0 = Math.min(this.VW, this.VH), f = clamp(pw / Math.min(1, red), 0, 1);
-      const T = (hot ? U0 * .135 : U0 * (.035 + .07 * f)) + U0 * .04 * pulse, Aa = hot ? .95 : .62 + .25 * f, col = hot ? 0xff2216 : 0xffa514;
-      const W = this.VW, H = this.VH, N = 10;
-      for (let k = 0; k < N; k++) { const t = T / N, o = k * t, a = Aa * Math.pow(1 - k / N, 1.3); R.fillStyle(col, a); R.fillRect(o, o, W - 2 * o, t); R.fillRect(o, H - o - t, W - 2 * o, t); R.fillRect(o, o + t, t, H - 2 * o - 2 * t); R.fillRect(W - o - t, o + t, t, H - 2 * o - 2 * t); }
-    }
+  }
+  drawPowerBorder(bx, by, bw, bh2) {
+    const m = this.m, R = this.fxg, W = this.VW, H = this.VH, U0 = Math.min(W, H);
+    const pw = m.power(), red = m.redAt(), hot = pw >= red, f = clamp(pw / Math.min(1, red), 0, 1);
+    const since = hot && this.redT != null ? this.rt - this.redT : 9, pulse = since < .5 ? Math.sin(since / .5 * Math.PI) : 0;
+    // tight cut-outs round the controls, and each side stops at the yard / timing bar so play is never covered
+    const ex = [[bx, by, bx + bw, by + bh2]];
+    for (const id of ['hudL', 'bMute', 'bPause', 'bat', 'snag', 'games-home']) { const el = document.getElementById(id); if (!el || (id === 'snag' && !el.classList.contains('on'))) continue; const r = el.getBoundingClientRect(); if (r.width) ex.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
+    const minT = U0 * .02, capL = Math.max(minT, this.P(-.35, 0)[0]), capR = Math.max(minT, W - this.P(YW + .35, 0)[0]), capT = Math.max(minT, this.P(0, 0, FENCE_H + .3)[1]), capB = Math.max(minT, H - (by + bh2));
+    const rect = (x0, y0, x1, y1) => {
+      if (x1 <= x0 || y1 <= y0) return;
+      const horiz = x1 - x0 >= y1 - y0, lo = horiz ? x0 : y0, hi = horiz ? x1 : y1, cut = [];
+      for (const e of ex) if (e[0] < x1 && e[2] > x0 && e[1] < y1 && e[3] > y0) cut.push(horiz ? [e[0], e[2]] : [e[1], e[3]]);
+      cut.sort((a, b) => a[0] - b[0]); let s0 = lo;
+      for (const [c0, c1] of cut) { if (c0 > s0) horiz ? R.fillRect(s0, y0, Math.min(c0, hi) - s0, y1 - y0) : R.fillRect(x0, s0, x1 - x0, Math.min(c0, hi) - s0); s0 = Math.max(s0, c1); if (s0 >= hi) return; }
+      if (s0 < hi) horiz ? R.fillRect(s0, y0, hi - s0, y1 - y0) : R.fillRect(x0, s0, x1 - x0, hi - s0);
+    };
+    // one ring segment from depth a to b (clamped per side)
+    const ring = (a, b) => {
+      const t = (cap) => [Math.min(a, cap), Math.min(b, cap)];
+      const [ta, tb] = t(capT), [ba, bb] = t(capB), [la, lb] = t(capL), [ra, rb] = t(capR);
+      rect(0, ta, W, tb); rect(0, H - bb, W, H - ba); rect(la, 0, lb, H); rect(W - rb, 0, W - ra, H);
+    };
+    const col = hot ? 0xff1e12 : 0xffa514;
+    const solid = hot ? U0 * (.12 + .035 * pulse) : U0 * (.008 + .075 * f * f), soft = hot ? U0 * .01 : U0 * (.03 - .022 * f), aS = hot ? 1 : .5 + .45 * f;
+    if (solid > .5) { R.fillStyle(col, aS); ring(0, solid); }
+    const N = 6; for (let k = 0; k < N; k++) { R.fillStyle(col, aS * Math.pow(1 - (k + .5) / N, 1.4)); ring(solid + k * soft / N, solid + (k + 1) * soft / N); }
   }
   dashRing(g, x, y, r, col, a, n, w) { g.lineStyle(w, col, a); const S = this.S; for (let i = 0; i < n; i++) { const a0 = i / n * TAU + this.rt * .2, a1 = a0 + TAU / n * .55; const [p1, q1] = this.P(x + Math.cos(a0) * r, y + Math.sin(a0) * r), [p2, q2] = this.P(x + Math.cos(a1) * r, y + Math.sin(a1) * r); g.lineBetween(p1, q1, p2, q2); } }
   /* ----- characters ----- */
