@@ -886,8 +886,8 @@ let desk = null;
 function setDesk(on) {
   if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
   $('ctlText').innerHTML = on
-    ? '<b>Hold Space</b> (or the mouse button) to wind up, <b>let go</b> to swing. The <b>power wedge</b> grows as you hold; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
-    : '<b>Hold anywhere</b> (or the big <b>BAT</b> button) to wind up, <b>let go</b> to swing. The <b>power wedge</b> grows as you hold; if it turns <b>red</b> it can clear the fence.';
+    ? '<b>Hold Space</b> (or the mouse button) to wind up, <b>let go</b> to swing. A <b>glow round the screen</b> grows as you hold; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
+    : '<b>Hold anywhere</b> (or the big <b>BAT</b> button) to wind up, <b>let go</b> to swing. A <b>glow round the screen</b> grows as you hold; if it turns <b>red</b> it can clear the fence.';
 }
 setDesk(!isTouch);
 let holdSrc = null;
@@ -957,11 +957,13 @@ class Yard extends Phaser.Scene {
     cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
     const s = this.insets(), top = 60 + s.t, L = 8 + s.l, Rr = this.VW - 8 - s.r, Bt = this.VH - 8 - s.b, RES = 150;
     const cw = X1 - X0, chh = (YB - YT) * TILT + ZT * ZK;
-    const sR = Math.min((Rr - L - RES) / cw, (Bt - top) / chh), sB = Math.min((Rr - L) / cw, (Bt - top - RES) / chh);
+    const GB = 46; // room under the yard for the timing bar
+    const sR = Math.min((Rr - L - RES) / cw, (Bt - top - GB) / chh), sB = Math.min((Rr - L) / cw, (Bt - top - RES - GB) / chh);
     this.resv = sR >= sB ? 'r' : 'b';
     const S = Math.max(6, Math.max(sR, sB)); this.S = S;
     const areaW = Rr - L - (this.resv === 'r' ? RES : 0), areaH = Bt - top - (this.resv === 'b' ? RES : 0);
-    const left = L + (areaW - cw * S) / 2, tp = top + (areaH - chh * S) / 2;
+    const left = L + (areaW - cw * S) / 2, tp = top + (areaH - GB - chh * S) / 2;
+    this.gArea = { l: L, r: L + areaW, bot: tp + chh * S + GB };
     this.ox = left - X0 * S; this.oy = tp + ZT * ZK * S - YT * TILT * S;
     const b = $('bat'), sn = $('snag'); let bx, by, nx, ny;
     if (this.resv === 'r') { bx = this.VW - s.r - 8 - RES / 2; by = Math.min(Bt - 76, this.P(0, CREASE_Y)[1]); nx = bx; ny = by - 124; }
@@ -1105,7 +1107,7 @@ class Yard extends Phaser.Scene {
       $('snagN').textContent = m.snags; $('snag').classList.toggle('on', m.snags > 0);
     }
     const p = m.power(), b = $('bat');
-    const red = m.redAt(); if (p >= red && !this.wasRed) { sfx.redzone(); if (!this.redHinted) { this.redHinted = true; this.hint('Red wedge: too big, it can clear the fence! Let go sooner, or hold on and your arms tire back to safe.', true); setTimeout(() => this.hint('', false), 2600); } }
+    const red = m.redAt(); if (p >= red && !this.wasRed) { this.redT = this.rt; sfx.redzone(); if (!this.redHinted) { this.redHinted = true; this.hint('Red glow: too big, it can clear the fence! Let go sooner, or hold on and your arms tire back to safe.', true); setTimeout(() => this.hint('', false), 2600); } }
     this.wasRed = p >= red;
     if (Math.abs(p - (this.lastP || 0)) > .005 || m.bat.hold !== this.lastHold) { this.lastP = p; this.lastHold = m.bat.hold; b.classList.toggle('held', m.bat.hold); }
   }
@@ -1181,28 +1183,39 @@ class Yard extends Phaser.Scene {
     for (const p of this.parts) { const [sx, sy] = P(p.x, p.y, p.z); this.fxg.fillStyle(p.col, clamp(p.life * 2, 0, 1)); this.fxg.fillCircle(sx, sy, p.size * S / 28); }
     this.drawGauges();
   }
-  /* timing bar (centre of the deck) and power wedge (left of it), both on the top layer */
+  /* big timing bar under the yard, and a power glow round the screen edge (top layer) */
   drawGauges() {
-    const m = this.m, del = m.del, R = this.fxg, S = this.S, b = m.bat;
-    if (!this.started || !del || m.phase === 'end' || m.phase === 'sneak' || m.phase === 'sneakAsk') return;
-    const [cx, cy0] = this.P(CX, 29.75), cy = Math.min(cy0, this.VH - 12), hw = clamp(S * 4.2, 110, 210), bh = clamp(S * .34, 8, 14), SPAN = Math.max(del.Wmax, del.lateMax) * 1.12;
+    const m = this.m, del = m.del, R = this.fxg, S = this.S, b = m.bat, A = this.gArea;
+    const labels = this.gLabels || (this.gLabels = ['LEFT', 'STRAIGHT', 'RIGHT'].map(t => this.add.text(0, 0, t, { fontFamily: 'Fredoka, Nunito, sans-serif', fontSize: '15px', fontStyle: '700', color: '#ffffff' }).setOrigin(.5).setDepth(4).setStroke('#1e2a16', 4)));
+    const show = this.started && del && A && !['end', 'sneak', 'sneakAsk'].includes(m.phase);
+    labels.forEach(t => t.setVisible(!!show));
+    if (!show) return;
+    // ---- timing bar ----
+    const top = this.P(0, DECK_Y + .35)[1], cy = (top + A.bot) / 2, cx = this.P(CX, 0)[0];
+    const hw = Math.min(clamp(S * 24 * .47, 150, 420), cx - A.l - 14, A.r - cx - 14), bh = clamp((A.bot - top) * .42, 18, 34), SPAN = Math.max(del.Wmax, del.lateMax) * 1.12;
     const ex = e => cx + clamp(e / SPAN, -1, 1) * hw;
-    R.fillStyle(0x1e2a16, .75); R.fillRoundedRect(cx - hw - 10, cy - bh - 8, hw * 2 + 20, bh * 2 + 16, bh + 6);
-    R.fillStyle(0x6b7560, 1); R.fillRect(cx - hw, cy - bh / 2, hw * 2, bh);
-    R.fillStyle(0xffa94a, 1); R.fillRect(ex(-del.Wmax), cy - bh / 2, ex(-del.Won) - ex(-del.Wmax), bh); R.fillRect(ex(del.Wl), cy - bh / 2, ex(del.lateMax) - ex(del.Wl), bh);
-    R.fillStyle(0x7be05a, 1); R.fillRect(ex(-del.Won), cy - bh / 2, ex(del.Wl) - ex(-del.Won), bh);
-    R.fillStyle(0xffffff, 1); R.fillRect(cx - 1.5, cy - bh, 3, bh * 2);
-    R.fillTriangle(cx - hw - 2, cy, cx - hw + 8, cy - 6, cx - hw + 8, cy + 6); R.fillTriangle(cx + hw + 2, cy, cx + hw - 8, cy - 6, cx + hw - 8, cy + 6);
+    R.fillStyle(0x12200e, .82); R.fillRoundedRect(cx - hw - 14, cy - bh / 2 - 8, hw * 2 + 28, bh + 16, bh / 2 + 8);
+    R.fillStyle(0x56604c, 1); R.fillRoundedRect(cx - hw, cy - bh / 2, hw * 2, bh, 6);
+    R.fillStyle(0xff9a3c, 1); R.fillRect(ex(-del.Wmax), cy - bh / 2, ex(-del.Won) - ex(-del.Wmax), bh); R.fillRect(ex(del.Wl), cy - bh / 2, ex(del.lateMax) - ex(del.Wl), bh);
+    R.fillStyle(0x5fd83a, 1); R.fillRect(ex(-del.Won), cy - bh / 2, ex(del.Wl) - ex(-del.Won), bh);
+    R.fillStyle(0xffffff, 1); R.fillRect(cx - 2.5, cy - bh / 2 - 6, 5, bh + 12); R.fillTriangle(cx - 8, cy - bh / 2 - 10, cx + 8, cy - bh / 2 - 10, cx, cy - bh / 2 - 2); R.fillTriangle(cx - 8, cy + bh / 2 + 10, cx + 8, cy + bh / 2 + 10, cx, cy + bh / 2 + 2);
+    const ah = bh * .45; R.fillTriangle(cx - hw - 10, cy, cx - hw + 4, cy - ah, cx - hw + 4, cy + ah); R.fillTriangle(cx + hw + 10, cy, cx + hw - 4, cy - ah, cx + hw - 4, cy + ah);
+    const fs = Math.round(clamp(bh * .55, 11, 17)) + 'px';
+    labels[0].setPosition((ex(-del.Wmax) + ex(-del.Won)) / 2, cy).setFontSize(fs); labels[1].setPosition(cx, cy).setFontSize(fs).setVisible(ex(del.Wl) - ex(-del.Won) > 80); labels[2].setPosition((ex(del.Wl) + ex(del.lateMax)) / 2, cy).setFontSize(fs);
+    labels.forEach(t => t.setResolution(this.U).setAlpha(.9));
     const frozen = b.swingT >= del.tRun && m.T - b.swingT < 1.0, e = frozen ? b.swingT - del.tA : m.T - del.tA, live = frozen || ['run', 'bowl'].includes(m.phase);
-    if (live) { const x = ex(e), a = e < -SPAN ? .45 : 1; R.fillStyle(0x000000, .35 * a); R.fillRoundedRect(x - 4, cy - bh - 5, 8, bh * 2 + 10, 3); R.fillStyle(frozen ? 0xfff07a : 0xffffff, a); R.fillRoundedRect(x - 3, cy - bh - 4, 6, bh * 2 + 8, 3); }
-    const red = m.redAt(), pw = m.power(), wl = clamp(S * 3.2, 80, 150), wh = clamp(S * .9, 20, 34);
-    const wx = cx - hw - 26 - wl, wy = cy + wh / 2, hot = b.hold && pw >= red, pulse = hot ? .5 + .5 * Math.sin(this.rt * 22) : 0;
-    const pt = u => [wx + u * wl, wy - u * wh];
-    R.fillStyle(0x1e2a16, .75); R.fillTriangle(wx - 6, wy + 5, wx + wl + 6, wy + 5, wx + wl + 6, wy - wh - 6);
-    R.fillStyle(0x6b7560, 1); R.fillTriangle(wx, wy, wx + wl, wy, wx + wl, wy - wh);
-    if (b.hold && pw > 0) { const [px, py] = pt(pw); R.fillStyle(hot ? 0xff3b2f : 0xffd23a, 1); R.fillTriangle(wx, wy, px, wy, px, py); }
-    if (red <= 1) { const [rx, ry] = pt(red); R.lineStyle(2, 0xff3b2f, 1); R.lineBetween(rx, wy + 3, rx, ry - 3); }
-    if (hot) { R.lineStyle(2 + 3 * pulse, 0xffffff, .9); R.strokeTriangle(wx - 2, wy + 2, wx + wl + 2, wy + 2, wx + wl + 2, wy - wh - 3); }
+    if (live) { const x = ex(e), a = e < -SPAN ? .5 : 1, mh = bh + 22, mw = clamp(bh * .55, 12, 18);
+      R.fillStyle(0x000000, .45 * a); R.fillRoundedRect(x - mw / 2 - 2, cy - mh / 2 - 2, mw + 4, mh + 4, 6);
+      R.fillStyle(frozen ? 0xffe23a : 0xffffff, a); R.fillRoundedRect(x - mw / 2, cy - mh / 2, mw, mh, 5);
+      R.fillStyle(0x12200e, a); R.fillRect(x - 1.5, cy - mh / 2 + 4, 3, mh - 8); }
+    // ---- power glow round the screen: grows as you hold; red (thicker, one soft pulse) from this ball's exact danger power ----
+    if (b.hold) {
+      const pw = m.power(), red = m.redAt(), hot = pw >= red, since = hot && this.redT != null ? this.rt - this.redT : 9;
+      const pulse = since < .5 ? Math.sin(since / .5 * Math.PI) : 0;
+      const T = (hot ? 46 : 8 + 34 * clamp(pw / Math.min(1, red), 0, 1)) + 22 * pulse, Aa = hot ? .85 : .3 + .45 * pw, col = hot ? 0xff2a1e : 0xffd23a;
+      const W = this.VW, H = this.VH, N = 8;
+      for (let k = 0; k < N; k++) { const t = T / N, o = k * t, a = Aa * Math.pow(1 - k / N, 1.6); R.fillStyle(col, a); R.fillRect(o, o, W - 2 * o, t); R.fillRect(o, H - o - t, W - 2 * o, t); R.fillRect(o, o + t, t, H - 2 * o - 2 * t); R.fillRect(W - o - t, o + t, t, H - 2 * o - 2 * t); }
+    }
   }
   dashRing(g, x, y, r, col, a, n, w) { g.lineStyle(w, col, a); const S = this.S; for (let i = 0; i < n; i++) { const a0 = i / n * TAU + this.rt * .2, a1 = a0 + TAU / n * .55; const [p1, q1] = this.P(x + Math.cos(a0) * r, y + Math.sin(a0) * r), [p2, q2] = this.P(x + Math.cos(a1) * r, y + Math.sin(a1) * r); g.lineBetween(p1, q1, p2, q2); } }
   /* ----- characters ----- */
