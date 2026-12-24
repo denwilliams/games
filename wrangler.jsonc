@@ -1,8 +1,9 @@
 {
-  // Static site on Cloudflare Workers (static assets, no Worker script).
-  // Each game is a folder in the repo root and is served at /<folder>/.
+  // Static site on Cloudflare Workers. Each game is a folder in the repo root, served at /<folder>/.
+  // A small Worker script (worker/index.js) runs only for /api/*: the game-request box.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "games",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   // Served at games.denw.dev (a Workers custom domain) and still at games.<subdomain>.workers.dev.
   "workers_dev": true,
@@ -10,6 +11,11 @@
   "assets": {
     "directory": ".",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Game / improvement requests. With no id, wrangler creates the namespace on first deploy.
+  // The admin key is the ADMIN_KEY secret, set in the Cloudflare dashboard, never here.
+  "kv_namespaces": [{ "binding": "REQUESTS" }]
 }

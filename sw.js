@@ -60,6 +60,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;                 // let the browser handle it
   const url = new URL(req.url);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+  // The request box API and its admin page are never cached.
+  if (url.origin === self.location.origin && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/requests-admin'))) return;
 
   if (req.mode === 'navigate') { event.respondWith(page(event)); return; }
 

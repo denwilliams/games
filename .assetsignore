@@ -9,3 +9,5 @@ wrangler.jsonc
 .gitignore
 package.json
 package-lock.json
+worker
+.dev.vars
