@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>North Pole Works</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<script src="/home.js" defer></script>
+<meta name="description" content="Run Santa's snowy workshop: elves mine sparkle ore, build toys and wrap presents, and Santa walks the yard to upgrade each building and flies the sleigh out to earn likes and cookies. More likes bring more elves. Deliver 1,000 presents.">
+<meta name="theme-color" content="#16233f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff;--gold:#ffd66b;--red:#e2453c;--green:#2f9e5b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#e9f1fa;color:var(--ink);font-family:Nunito,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px;font-weight:900;color:#2a4a7a}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{position:fixed;left:0;right:0;top:0;z-index:6;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(72px + env(safe-area-inset-left));pointer-events:none;background:#16233f;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#hudL{display:flex;flex-direction:column;gap:4px;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:rgba(255,255,255,.13);border-radius:16px;padding:4px 10px;font-weight:900;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
+.chip.hl{background:rgba(255,214,107,.35)}
+.chip.bad{background:rgba(226,69,60,.7)}
+#goal{font-size:14px;font-weight:800;color:#dfe8ff;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
+#goalBar{display:inline-block;width:110px;height:9px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden;vertical-align:middle}
+#goalBar i{display:block;height:100%;background:linear-gradient(90deg,#ffd66b,#ff8a5c);width:0}
+.btns{display:flex;gap:8px;pointer-events:auto}
+.btns button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font:900 18px system-ui,sans-serif;padding:0;cursor:pointer}
+body:not(.playing) #hud .btns, body:not(.playing) .bcard, body:not(.playing) #tip{visibility:hidden}
+.bcard{position:fixed;left:0;top:0;z-index:4;transform-origin:0 0;background:rgba(18,30,60,.86);border-radius:14px;padding:5px 7px 6px;min-width:150px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,255,255,.12);cursor:pointer;touch-action:manipulation}
+.bcard .bn{font:700 15px Fredoka,Nunito,sans-serif;white-space:nowrap;letter-spacing:.02em}
+.bcard .bn small{font:800 12px Nunito,sans-serif;color:var(--gold);margin-left:4px}
+.bcard .bs{font-size:14px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bcard .st{font-size:12px;font-weight:900;border-radius:8px;padding:1px 7px;margin:2px auto 0;display:inline-block;white-space:nowrap}
+.st.ok{background:#2f9e5b}.st.idle{background:#6b7590}.st.starved{background:#d9822b}.st.blocked{background:#e2453c}.st.away{background:#4b6fd8}.st.boost{background:#b8742a}
+.st.pulse{animation:pls 1s ease-in-out infinite}
+@keyframes pls{50%{filter:brightness(1.35);transform:scale(1.07)}}
+.er{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+.er button{width:44px;height:40px;border-radius:12px;border:0;font:900 24px system-ui,sans-serif;line-height:1;color:#fff;cursor:pointer;padding:0;touch-action:manipulation}
+.er .m{background:#5a6688}.er .p{background:#2f9e5b}
+.er button:disabled{opacity:.35}
+.er .ec{font-weight:900;font-size:15px;min-width:46px;white-space:nowrap}
+.bcard.here{box-shadow:0 0 0 3px var(--gold),0 3px 10px rgba(0,0,0,.3)}
+.bcard.locked{opacity:.8}
+#panel{position:fixed;z-index:7;display:none;background:rgba(16,26,54,.96);border-radius:20px;padding:12px 14px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.14);overflow:auto;touch-action:pan-y}
+#panel.show{display:block}
+#panel h3{margin:0 50px 2px 0;font:700 24px Fredoka,Nunito,sans-serif;color:var(--gold)}
+#panel h4{margin:12px 0 0;font:700 17px Fredoka,Nunito,sans-serif;color:#ffcf9a}
+#panel .pd{font-size:14px;color:#cdd7f2;margin:0 0 6px;line-height:1.35}
+#panel .x{position:absolute;right:10px;top:10px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font:900 22px system-ui;cursor:pointer}
+#panel .ub{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;width:100%;min-height:62px;margin:7px 0 0;border:0;border-radius:16px;padding:8px 12px;text-align:left;background:#2f9e5b;color:#fff;cursor:pointer;font-family:Nunito,sans-serif;box-shadow:0 4px 0 #1c6a3b;touch-action:manipulation}
+#panel .ub:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #1c6a3b}
+#panel .ub b{font:700 19px Fredoka,Nunito,sans-serif}
+#panel .ub span{font-size:13px;font-weight:800;opacity:.95;grid-column:1}
+#panel .ub span.need{color:#ffb0a8}
+#panel .ub em{font-style:normal;font-weight:900;font-size:17px;grid-row:1 / span 3;grid-column:2;background:rgba(0,0,0,.22);border-radius:12px;padding:5px 9px;white-space:nowrap;text-align:right;line-height:1.25}
+#panel .ub em i{font-style:normal;display:block}
+#panel .ub em i.short{color:#ff8a80}
+#panel .ub.poor{background:#4a5576;box-shadow:0 4px 0 #2c3450}
+#panel .ub.lock,#panel .ub.max{background:#3a4260;box-shadow:none;opacity:.75}
+#panel .ub.act{background:#d8443a;box-shadow:0 4px 0 #8e2520}
+#panel .ub.act.dig{background:#7a59c9;box-shadow:0 4px 0 #4b3486}
+#panel .ub.ck{background:#b8742a;box-shadow:0 4px 0 #7a4a14}
+#panel .ub.ck.poor{background:#4a5576;box-shadow:0 4px 0 #2c3450}
+#panel .ub.act:disabled{background:#4a5576;box-shadow:none;opacity:.7}
+#panel .ub .bar{grid-column:1 / span 2;height:7px;border-radius:4px;background:rgba(0,0,0,.25);overflow:hidden}
+#panel .ub .bar i{display:block;height:100%;background:#ffd66b}
+#panel .nx{font-size:13px;font-weight:800;color:#ffd9a8;margin:4px 2px 0}
+#panel kbd{font:800 11px Nunito;background:rgba(255,255,255,.2);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:middle}
+body:not(.desk) #panel kbd{display:none}
+#panel .er{justify-content:flex-start;margin:4px 0}
+#tip{position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 140px));background:#fff8e6;color:#3a2a10;border-radius:16px;padding:8px 50px 8px 14px;font-weight:900;font-size:16px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none}
+#tip.show{display:block}
+#tip button{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;font:900 20px system-ui;color:#8a6a3a;cursor:pointer}
+#toasts{position:fixed;z-index:8;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.toast{background:rgba(16,26,54,.93);color:#fff;border-radius:14px;padding:7px 14px;font-weight:900;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:tin .3s ease-out;white-space:nowrap}
+.toast.gold{background:linear-gradient(#ffe08a,#ffb347);color:#4a2500}
+.toast.cookie{background:linear-gradient(#f3c98b,#c98a3e);color:#3a1d00;font-size:20px}
+.toast.out{opacity:0;transition:opacity .5s}
+@keyframes tin{from{transform:translateY(-10px) scale(.9);opacity:0}}
+.veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(20,34,70,.6),rgba(8,14,34,.9));padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.veil.show{display:grid}
+.card{text-align:center;max-width:620px}
+.card h1{margin:0;font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:clamp(40px,min(10vmin,11vw),80px);line-height:1;background:linear-gradient(180deg,#fff 10%,#ffe08a 55%,#ff9a5c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #7a1f2a)}
+.card h2{margin:0 0 6px;font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:clamp(32px,7vmin,54px);color:var(--gold);text-shadow:0 4px 0 #7a1f2a}
+.card p{margin:10px 0;font-size:clamp(15px,2.4vmin,19px);line-height:1.45;color:#e2e8f8}
+.card p b{color:#fff}
+.card .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-top:14px}
+.card button,.card a.btn{min-width:220px;min-height:60px;border:0;border-radius:30px;background:var(--gold);color:#3a2100;font:700 25px Fredoka,Nunito,system-ui,sans-serif;box-shadow:0 6px 0 #b9772a;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 26px}
+.card button:active,.card a.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b9772a}
+.card .sec{min-width:0 !important;min-height:52px !important;font-size:19px !important;background:rgba(170,190,255,.16) !important;color:#e8eeff !important;box-shadow:inset 0 0 0 2px rgba(170,190,255,.45) !important}
+.card .ctl{font-size:15px;color:#c3cdee}
+.card .emb{font-size:60px;line-height:1;margin-bottom:6px}
+.confirm{display:none;margin-top:12px;padding:12px;border-radius:16px;background:rgba(226,69,60,.2)}
+.confirm.show{display:block}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="game"><div id="load">Warming up the workshop…</div></div>
+<div id="touch"></div>
+<div id="safe"></div>
+<div id="cards"></div>
+<div id="hud">
+  <div id="hudL">
+    <div class="chips"><span class="chip" id="hOre" title="Sparkle ore">💎 <b>0</b></span><span class="chip" id="hToy" title="Toys">🧸 <b>0</b></span><span class="chip" id="hPile" title="Presents waiting / pile size">🎁 <b>0/12</b></span><span class="chip" id="hLike" title="Likes">♥ <b>0</b></span><span class="chip" id="hCk" title="Cookies" style="display:none">🍪 <b>0</b></span><span class="chip" id="hElf" title="Elves">🧝 <b>2</b></span><span class="chip" id="hSanta" style="display:none">🛷 <b></b></span></div>
+    <div id="goal"><span><span id="goalT">0 / 1,000 delivered</span> <span id="goalBar"><i></i></span></span><span id="nextT"></span></div>
+  </div>
+  <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
+</div>
+<div id="tip"><span id="tipT"></span><button id="tipX" type="button" aria-label="Hide tips">✕</button></div>
+<div id="toasts"></div>
+<div id="panel"></div>
+<div class="veil show" id="title"><div class="card">
+  <div class="emb">🎅🛷🎁</div>
+  <h1>NORTH POLE WORKS</h1>
+  <p>Elves dig <b>sparkle ore</b>, build <b>toys</b> and <b>wrap</b> them. Walk <b>Santa</b> to each building to upgrade it, then fly the sleigh out to deliver. Every present brings <b>♥ likes</b> (more elves!) and <b>🍪 cookies</b> for special upgrades. Can you deliver <b>1,000 presents</b>?</p>
+  <p class="ctl" id="ctlText"></p>
+  <p id="saveInfo" class="ctl"></p>
+  <div class="row"><button id="play" type="button">Play</button></div>
+  <div class="row" id="newRow" style="display:none"><button class="sec" id="newT" type="button">New game</button><a class="btn sec" href="/">All games</a></div>
+  <div class="confirm" id="confT"><p>Start over? Your whole workshop will be reset.</p><div class="row"><button id="confTYes" type="button" style="background:#e2453c;color:#fff;box-shadow:0 6px 0 #8e2520">Start over</button><button class="sec" id="confTNo" type="button">Keep it</button></div></div>
+</div></div>
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><p class="ctl">Your workshop saves by itself.</p><div class="row"><button id="resume" type="button">Back to work</button></div><div class="row"><button class="sec" id="newP" type="button">New game</button><a class="btn sec" href="/">All games</a></div>
+  <div class="confirm" id="confP"><p>Start over? Your whole workshop will be reset.</p><div class="row"><button id="confPYes" type="button" style="background:#e2453c;color:#fff;box-shadow:0 6px 0 #8e2520">Start over</button><button class="sec" id="confPNo" type="button">Keep it</button></div></div>
+</div></div>
+<div class="veil" id="win"><div class="card"><div class="emb">🎄✨🎁</div><h2>Christmas is saved!</h2><p id="winT"></p><div class="row"><button id="keep" type="button">Keep playing</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script>
+/*SIM-START*/
+const SIM = (() => {
+  const W = 1000, H = 760;
+  const BLD = {
+    mine: { x: 180, y: 235, name: 'Sparkle Mine', icon: '💎' },
+    shop: { x: 500, y: 215, name: 'Toy Workshop', icon: '🔨' },
+    wrap: { x: 820, y: 235, name: 'Wrapping Room', icon: '🎀' },
+    cottage: { x: 180, y: 590, name: 'Elf Cottage', icon: '🏠' },
+    stable: { x: 500, y: 610, name: 'Reindeer Stable', icon: '🦌' },
+    pad: { x: 800, y: 590, name: 'Sleigh Pad', icon: '🛷' }
+  };
+  const DOOR = {}; for (const b in BLD) DOOR[b] = { x: BLD[b].x, y: BLD[b].y + 80 };
+  const ST = ['mine', 'shop', 'wrap'];
+  const BASE_T = { mine: 3.0, shop: 7.0, wrap: 5.5 };
+  const TRAVEL = 2.2, SPEED = 330, NEAR = 72;
+  const ELF_AT = [4, 14, 30, 55, 90, 135, 190, 255, 330, 420, 520, 640, 780, 940, 1120, 1320, 1550, 1800, 2100, 2500, 3000];
+  const LVCAP = [[0, 3], [30, 5], [120, 7], [350, 10]];
+  const STABLE_AT = 40, STABLE_COST = 40, GOAL = 1000;
+  const BOOST_ADD = 45, BOOST_MAX = 240, BOOST_SEC = 2, DIST_KEEP = 100, DIST_TOP = 30;
+  // cost(l) -> { o: ore, c: cookies }; top building levels (from level ckFrom) also cost cookies
+  const oc = (a, g, ckFrom = 99, ca = 0, cg = 1.5) => l => ({ o: Math.round(a * Math.pow(g, l)), c: l >= ckFrom ? Math.round(ca * Math.pow(cg, l - ckFrom)) : 0 });
+  const ck = (a, g) => l => ({ o: 0, c: Math.round(a * Math.pow(g, l)) });
+  const cocoa = S => 1 + .12 * S.lv.cottage.cocoa;
+  const baseRate = (S, b) => (1 + .35 * S.lv[b].speed) * cocoa(S) / BASE_T[b];
+  const rate = (S, b) => baseRate(S, b) * (S.boost[b] > 0 ? 2 : 1);
+  const slots = (S, b) => (b === 'mine' ? 3 : 2) + S.lv[b].room;
+  const pileCap = S => 12 + 8 * S.lv.pad.pile + 6 * S.lv.cottage.shelves;
+  const sleighCap = S => 12 + 8 * S.lv.pad.sleigh;
+  const tripTime = S => Math.max(8, Math.round(30 * Math.pow(.85, S.lv.pad.deer)));
+  const autoCap = S => 6 + 4 * S.lv.stable.turbo;
+  const autoTrip = S => Math.round(50 * Math.pow(.8, S.lv.stable.turbo));
+  const travel = S => S.lv.cottage.boots ? TRAVEL / 2 : TRAVEL;
+  const lvCap = S => { let c = 3; for (const [l, m] of LVCAP) if (S.likes >= l) c = m; return c; };
+  const nextCapAt = S => { const f = LVCAP.find(([l]) => S.likes < l); return f ? f[0] : null; };
+  const TURBO = ['Auto-sleigh', 'Swift sleigh', 'Turbo sleigh', 'Rocket sleigh', 'Comet sleigh'];
+  const sec = v => (v < 10 ? v.toFixed(1) : Math.round(v)) + ' s';
+  const each = (b, l) => sec(BASE_T[b] / (1 + .35 * l));
+  // gate: 'cap' = max level grows with likes; 'stable' = needs the stable; 'cookie' = after the first delivery
+  const UP = {
+    mine: [
+      { k: 'speed', name: 'Sharper picks', cost: oc(8, 1.55, 3, 10, 1.6), max: 10, gate: 'cap', show: l => each('mine', l) + ' per ore' },
+      { k: 'room', name: 'New tunnel', cost: oc(14, 1.6, 2, 12, 1.6), max: 6, gate: 'cap', show: l => (3 + l) + ' elves' }],
+    shop: [
+      { k: 'speed', name: 'Better tools', cost: oc(10, 1.55, 3, 10, 1.6), max: 10, gate: 'cap', show: l => each('shop', l) + ' per toy' },
+      { k: 'room', name: 'Extra bench', cost: oc(16, 1.6, 2, 12, 1.6), max: 6, gate: 'cap', show: l => (2 + l) + ' elves' }],
+    wrap: [
+      { k: 'speed', name: 'Quick ribbons', cost: oc(10, 1.55, 3, 10, 1.6), max: 10, gate: 'cap', show: l => each('wrap', l) + ' per present' },
+      { k: 'room', name: 'Extra table', cost: oc(16, 1.6, 2, 12, 1.6), max: 6, gate: 'cap', show: l => (2 + l) + ' elves' }],
+    pad: [
+      { k: 'pile', name: 'Bigger pile', cost: oc(10, 1.45, 4, 10, 1.6), max: 10, gate: 'cap', show: l => (12 + 8 * l) + ' presents' },
+      { k: 'deer', name: 'Faster reindeer', cost: oc(16, 1.55, 3, 12, 1.6), max: 8, gate: 'cap', show: l => Math.max(8, Math.round(30 * Math.pow(.85, l))) + ' s trip' },
+      { k: 'sleigh', name: 'Bigger sleigh', cost: oc(14, 1.55, 3, 12, 1.6), max: 8, gate: 'cap', show: l => (12 + 8 * l) + ' per trip' }],
+    stable: [
+      { k: 'auto', name: 'New auto-sleigh', cost: l => ({ o: Math.round(50 * Math.pow(1.8, l)), c: Math.round(40 * Math.pow(1.8, l)) }), max: 4, gate: 'stable', show: l => l + (l === 1 ? ' sleigh' : ' sleighs') },
+      { k: 'turbo', name: 'Upgrade sleighs', cost: l => ({ o: Math.round(80 * Math.pow(1.8, l)), c: Math.round(60 * Math.pow(1.9, l)) }), max: 4, gate: 'stable', show: l => TURBO[l] + ': ' + (6 + 4 * l) + '/trip, ' + Math.round(50 * Math.pow(.8, l)) + ' s' }],
+    cottage: [
+      { k: 'cocoa', name: 'Hot cocoa', cost: ck(30, 1.8), max: 5, gate: 'cookie', show: l => '+' + (12 * l) + '% elf speed' },
+      { k: 'lucky', name: 'Lucky horseshoe', cost: ck(40, 2), max: 3, gate: 'cookie', show: l => ['×1–×3', 'more ×2', 'more ×3', 'lots of ×3 and ×5'][l] + ' cookies' },
+      { k: 'shelves', name: 'Gingerbread shelves', cost: ck(20, 1.7), max: 3, gate: 'cookie', show: l => '+' + (6 * l) + ' pile space' },
+      { k: 'boots', name: 'Jingle boots', cost: ck(50, 1), max: 1, gate: 'cookie', show: l => l ? 'Elves walk 2× faster' : 'Elves walk normally' },
+      { k: 'dist', name: 'Auto cookie distributor', cost: () => ({ o: 150, c: 300 }), max: 1, gate: 'auto', show: l => l ? 'Keeps every station munching' : 'Feed stations by hand' }]
+  };
+  function fresh() {
+    return {
+      v: 1, t: 0, ore: 12, toys: 3, pile: 0, made: 0, delivered: 0, likes: 0, cookies: 0, cookiesAll: 0, sent: 0, boosts: 0, distUsed: 0,
+      elves: [{ st: 'mine', fr: 'mine', tr: 0, tt: TRAVEL }, { st: 'shop', fr: 'shop', tr: 0, tt: TRAVEL }],
+      lv: { mine: { speed: 0, room: 0 }, shop: { speed: 0, room: 0 }, wrap: { speed: 0, room: 0 }, pad: { pile: 0, deer: 0, sleigh: 0 }, stable: { built: 0, auto: 0, turbo: 0 }, cottage: { cocoa: 0, lucky: 0, shelves: 0, boots: 0, dist: 0 } }, dist: { on: true, keep: DIST_KEEP },
+      prog: { mine: 0, shop: 0, wrap: 0 }, help: { shop: 0, wrap: 0 }, boost: { mine: 0, shop: 0, wrap: 0 },
+      santa: { x: 500, y: 450, tx: null, ty: null, goal: null, away: 0, trip: 0, load: 0 },
+      autos: [], st: {}, stats: {}, ms: {}, tip: 0, tipsOff: false, won: false, ev: [], mv: null
+    };
+  }
+  const ev = (S, e) => { if (S.ev.length < 300) S.ev.push(e); };
+  const stat = (S, k) => { if (S.stats[k] == null) S.stats[k] = Math.round(S.t * 10) / 10; };
+  const count = (S, b, working) => { let n = 0; for (const e of S.elves) if (e.st === b && (!working || e.tr <= 0)) n++; return n; };
+  const free = S => count(S, 'free');
+  const near = (S, b) => !S.santa.away && Math.hypot(S.santa.x - DOOR[b].x, S.santa.y - DOOR[b].y) <= NEAR;
+  const cookiesOn = S => S.delivered > 0;
+  // each cookie fed to a station buys BOOST_SEC seconds of ×2 speed, the same everywhere and all game long
+  const boostSec = () => BOOST_SEC;
+  function roll(S, santa) {
+    const L = S.lv.cottage.lucky;
+    const w = santa ? [50 - 12 * L, 32 + 4 * L, 15 + 5 * L, 3 + 3 * L] : [72 - 8 * L, 22 + 4 * L, 6 + 3 * L, L];
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    const M = [1, 2, 3, 5]; for (let i = 0; i < 4; i++) { r -= w[i]; if (r < 0) return M[i]; } return 1;
+  }
+  function trackState(S, b, tr) {
+    const l = S.lv[b][tr.k];
+    if (l >= tr.max) return { s: 'max', l };
+    if (tr.gate === 'cap' && l >= lvCap(S)) return { s: 'lock', l, need: nextCapAt(S) };
+    if (tr.gate === 'stable' && !S.lv.stable.built) return { s: 'lock', l, need: null };
+    if (tr.gate === 'cookie' && !cookiesOn(S)) return { s: 'lock', l, need: null };
+    if (tr.gate === 'auto' && !S.lv.stable.auto) return { s: 'lock', l, need: null, why: 'After your first auto-sleigh' };
+    const c = tr.cost(l), okO = S.ore >= c.o, okC = S.cookies >= c.c;
+    return { s: okO && okC ? 'ok' : 'poor', l, c, okO, okC };
+  }
+  // the cheapest cookie-priced upgrade still to buy (shown next to boosts, so a boost's cost is visible)
+  function nextCookieGoal(S) {
+    let best = null;
+    for (const b in UP) for (const tr of UP[b]) { const ts = trackState(S, b, tr); if ((ts.s === 'ok' || ts.s === 'poor') && ts.c.c > 0 && (!best || ts.c.c < best.c)) best = { b, tr, c: ts.c.c }; }
+    return best;
+  }
+  function buy(S, b, k) {
+    if (!near(S, b)) return 'far';
+    const tr = UP[b].find(t => t.k === k); if (!tr) return 'bad';
+    const ts = trackState(S, b, tr); if (ts.s !== 'ok') return ts.s;
+    S.ore -= ts.c.o; S.cookies -= ts.c.c; S.lv[b][k]++;
+    if (b === 'stable' && k === 'auto') { S.autos.push({ trip: 0, load: 0, T: 0 }); if (S.stats.firstAuto == null) ev(S, { t: 'ms', txt: '🛷 Your first auto-sleigh is ready!', gold: 1 }); stat(S, 'firstAuto'); }
+    stat(S, 'firstUpgrade'); ev(S, { t: 'buy', b, k });
+    return 'ok';
+  }
+  function build(S) {
+    if (!near(S, 'stable') || S.lv.stable.built) return 'far';
+    if (S.likes < STABLE_AT) return 'lock';
+    if (S.ore < STABLE_COST) return 'poor';
+    S.ore -= STABLE_COST; S.lv.stable.built = 1; stat(S, 'firstUpgrade'); ev(S, { t: 'buy', b: 'stable', k: 'build' }); ev(S, { t: 'built' });
+    return 'ok';
+  }
+  function boost(S, b, n = 1) {
+    if (!near(S, b)) return 'far';
+    if (!cookiesOn(S)) return 'lock';
+    if (S.boost[b] >= BOOST_MAX - .05) return 'max';
+    if (S.cookies < 1) return 'poor';
+    const sp = boostSec(S, b); n = Math.min(n, S.cookies, Math.ceil((BOOST_MAX - S.boost[b]) / sp));
+    S.cookies -= n; S.boost[b] = Math.min(BOOST_MAX, S.boost[b] + n * sp); S.boosts += n; ev(S, { t: 'boost', b, n });
+    return 'ok';
+  }
+  function help(S, b) {
+    if (!near(S, b)) return 'far';
+    if (b === 'mine') { S.ore++; ev(S, { t: 'make', b, santa: 1 }); return 'ok'; }
+    if (b === 'wrap' && S.pile >= pileCap(S)) return 'full';
+    const can = b === 'shop' ? S.ore >= 2 : S.toys >= 1 && S.ore >= 1;
+    if (!can) return 'starved';
+    S.help[b] += .34;
+    if (S.help[b] >= 1) { S.help[b] = 0; produce(S, b, 1); }
+    else ev(S, { t: 'tap', b });
+    return 'ok';
+  }
+  function produce(S, b, santa) {
+    if (b === 'mine') S.ore++;
+    else if (b === 'shop') { S.ore -= 2; S.toys++; }
+    else { S.toys--; S.ore--; S.pile++; S.made++; }
+    ev(S, { t: 'make', b, santa });
+  }
+  function deliver(S) {
+    if (!near(S, 'pad')) return 'far';
+    if (S.pile <= 0) return 'empty';
+    const n = Math.min(S.pile, sleighCap(S));
+    S.pile -= n; const s = S.santa; s.away = 1; s.load = n; s.trip = tripTime(S); s.tx = null; s.goal = null; S.sent++;
+    ev(S, { t: 'go', n });
+    return 'ok';
+  }
+  function assign(S, b, d) {
+    if (d > 0) {
+      if (count(S, b) >= slots(S, b)) return 'full';
+      const e = S.elves.find(e => e.st === 'free'); if (!e) return 'nofree';
+      e.fr = e.tr > 0 ? e.fr : 'cottage'; e.st = b; e.tt = e.tr = travel(S); ev(S, { t: 'elfGo', b }); return 'ok';
+    }
+    let i = -1; for (let j = S.elves.length - 1; j >= 0; j--) if (S.elves[j].st === b) { i = j; break; }
+    if (i < 0) return 'none';
+    const e = S.elves[i]; e.fr = b; e.st = 'free'; e.tt = e.tr = travel(S); ev(S, { t: 'elfHome', b }); return 'ok';
+  }
+  function walkTo(S, x, y, goal) {
+    const s = S.santa; if (s.away) return 'away';
+    s.tx = Math.max(20, Math.min(W - 20, x)); s.ty = Math.max(40, Math.min(H - 15, y)); s.goal = goal || null; return 'ok';
+  }
+  function goTo(S, b) { return walkTo(S, DOOR[b].x, DOOR[b].y, b); }
+  function payout(S, n, santa) {
+    const m = roll(S, santa), c = n * m, likes = santa ? n * 2 : n;
+    S.likes += likes; S.delivered += n; S.cookies += c; S.cookiesAll += c;
+    return { n, m, c, likes };
+  }
+  function step(S, dt) {
+    S.t += dt;
+    for (const e of S.elves) if (e.tr > 0) e.tr = Math.max(0, e.tr - dt);
+    for (const b of ST) if (S.boost[b] > 0) S.boost[b] = Math.max(0, S.boost[b] - dt);
+    // auto cookie distributor: tops every staffed station up to DIST_TOP s, never dipping below the reserve
+    if (S.lv.cottage.dist && S.dist.on) for (const b of ST) if (S.boost[b] < DIST_TOP / 2 && count(S, b, true) > 0) {
+      const n = Math.min(Math.ceil((DIST_TOP - S.boost[b]) / BOOST_SEC), Math.max(0, S.cookies - S.dist.keep));
+      if (n > 0) { S.cookies -= n; S.boost[b] += n * BOOST_SEC; S.boosts += n; S.distUsed = (S.distUsed || 0) + n; ev(S, { t: 'dist', b, n }); }
+    }
+    const cap = pileCap(S);
+    for (const b of ST) {
+      const n = count(S, b, true);
+      const can = () => b === 'mine' ? 1 : b === 'shop' ? (S.ore >= 2 ? 1 : 'ore') : S.pile >= cap ? 'full' : S.toys < 1 ? 'toys' : S.ore < 1 ? 'ore' : 1;
+      if (n > 0) S.prog[b] = Math.min(S.prog[b] + dt * n * rate(S, b), 4);
+      let c = can();
+      while (S.prog[b] >= 1) { if (c !== 1) { S.prog[b] = 1; break; } produce(S, b); S.prog[b] -= 1; c = can(); }
+      S.st[b] = n === 0 ? (count(S, b) ? 'walk' : 'idle') : c === 'full' ? 'blocked' : c !== 1 ? 'starved:' + c : 'ok';
+    }
+    S.st.pad = S.pile >= cap ? 'full' : 'ok';
+    const s = S.santa;
+    if (!s.away) {
+      const mv = S.mv;
+      if (mv && (mv.x || mv.y)) {
+        const l = Math.hypot(mv.x, mv.y); s.tx = null; s.goal = null;
+        s.x = Math.max(20, Math.min(W - 20, s.x + mv.x / l * SPEED * dt)); s.y = Math.max(40, Math.min(H - 15, s.y + mv.y / l * SPEED * dt));
+      } else if (s.tx != null) {
+        const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy), m = SPEED * dt;
+        if (d <= m) { s.x = s.tx; s.y = s.ty; s.tx = null; const g = s.goal; s.goal = null; ev(S, { t: 'arrive', b: g }); }
+        else { s.x += dx / d * m; s.y += dy / d * m; }
+      }
+    } else {
+      s.trip -= dt;
+      if (s.trip <= 0) {
+        const first = !cookiesOn(S);
+        s.away = 0; s.trip = 0; const p = payout(S, s.load, true); s.load = 0;
+        s.x = DOOR.pad.x - 40; s.y = DOOR.pad.y; s.tx = null; stat(S, 'firstDelivery');
+        ev(S, Object.assign({ t: 'back', first }, p));
+      }
+    }
+    while (S.autos.length < S.lv.stable.auto) S.autos.push({ trip: 0, load: 0, T: 0 });
+    S.autos.forEach((a, i) => {
+      if (a.load > 0) {
+        a.trip -= dt;
+        if (a.trip <= 0) { const p = payout(S, a.load, false); ev(S, Object.assign({ t: 'autoBack', i }, p)); a.load = 0; a.trip = 0; a.T = 0; }
+      } else {
+        a.T += dt; const ac = autoCap(S);
+        if (a.T > 1.5 && (S.pile >= ac || (S.pile > 0 && S.pile >= cap))) { a.load = Math.min(S.pile, ac); S.pile -= a.load; a.trip = autoTrip(S); ev(S, { t: 'autoGo', i, n: a.load }); }
+      }
+    });
+    let target = 2; for (const a of ELF_AT) if (S.likes >= a) target++;
+    while (S.elves.length < target) { S.elves.push({ st: 'free', fr: 'cottage', tr: 0, tt: TRAVEL }); stat(S, 'firstElf'); ev(S, { t: 'elf' }); }
+    if (!S.ms.stable && S.likes >= STABLE_AT) { S.ms.stable = 1; ev(S, { t: 'ms', txt: '🦌 The Reindeer Stable can be built!', gold: 1 }); }
+    for (const [l] of LVCAP) if (l && !S.ms['cap' + l] && S.likes >= l) { S.ms['cap' + l] = 1; ev(S, { t: 'ms', txt: '⭐ New upgrade levels unlocked!' }); }
+    for (const m of [50, 100, 250, 500, 750]) if (!S.ms['d' + m] && S.delivered >= m) { S.ms['d' + m] = 1; ev(S, { t: 'ms', txt: '🎁 ' + m + ' presents delivered!', gold: 1 }); }
+    if (!S.won && S.delivered >= GOAL) { S.won = true; stat(S, 'goal'); ev(S, { t: 'win' }); }
+  }
+  return { W, H, BLD, DOOR, ST, UP, TURBO, BASE_T, ELF_AT, LVCAP, STABLE_AT, STABLE_COST, GOAL, TRAVEL, NEAR, BOOST_ADD, BOOST_MAX, BOOST_SEC, DIST_KEEP,
+    fresh, step, buy, build, boost, boostSec, help, deliver, assign, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
+})();
+/*SIM-END*/
+if (typeof module !== 'undefined') module.exports = SIM;
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+const KEY = 'northPoleWorks-';
+const store = { get(k, d) { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(KEY + k); } catch (e) {} } };
+let muted = store.get('muted', false);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const fmt = n => Math.floor(n).toLocaleString('en');
+const D = SIM.DOOR, B = SIM.BLD;
+
+/* ---------- state + save ---------- */
+// Saves carry a version (v). Loading starts from a fresh state and copies over only known fields of the
+// right type, so saves keep working when later updates add, rename or re-price upgrades.
+const SAVE_V = 1;
+function load() {
+  try {
+    const d = store.get('save', null); if (!d || typeof d !== 'object' || (d.v || 1) > SAVE_V) return null;
+    const f = SIM.fresh();
+    for (const k in f) if (k !== 'ev' && k !== 'mv' && d[k] !== undefined && typeof d[k] === typeof f[k] && !Array.isArray(f[k])) {
+      if (f[k] && typeof f[k] === 'object') { for (const j in f[k]) if (d[k] && typeof d[k][j] === typeof f[k][j] && typeof f[k][j] !== 'object') f[k][j] = d[k][j]; }
+      else if (typeof f[k] !== 'number' || isFinite(d[k])) f[k] = d[k];
+    }
+    for (const b in f.lv) for (const j in f.lv[b]) { const v = d.lv && d.lv[b] && d.lv[b][j]; if (typeof v === 'number' && isFinite(v)) f.lv[b][j] = Math.max(0, Math.floor(v)); }
+    for (const k of ['stats', 'ms']) if (d[k] && typeof d[k] === 'object') f[k] = Object.assign({}, d[k]);
+    if (Array.isArray(d.elves) && d.elves.length) f.elves = d.elves.filter(e => e && typeof e.st === 'string').map(e => ({ st: ['mine', 'shop', 'wrap', 'free'].includes(e.st) ? e.st : 'free', fr: typeof e.fr === 'string' ? e.fr : 'cottage', tr: +e.tr || 0, tt: +e.tt || SIM.TRAVEL }));
+    if (Array.isArray(d.autos)) f.autos = d.autos.map(a => ({ trip: +a.trip || 0, load: +a.load || 0, T: +a.T || 0 }));
+    f.v = SAVE_V; f.ev = []; f.mv = null;
+    return f;
+  } catch (e) { return null; }
+}
+let S = load() || SIM.fresh();
+function save() { if (!S) return; const o = Object.assign({}, S, { v: SAVE_V }); delete o.ev; delete o.mv; store.set('save', o); }
+let mode = 'title', paused = false;
+const ui = { panel: null, psig: '' };
+
+/* ---------- sound ---------- */
+let ac = null, master = null, musicBus = null, noiseBuf = null;
+function audioOn() {
+  if (ac) { if (ac.state === 'suspended' && !paused) ac.resume().catch(() => {}); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = muted ? 0 : .6; master.connect(ac.destination);
+    musicBus = ac.createGain(); musicBus.gain.value = .55; musicBus.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; }
+}
+function env(g, t, a, p, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+function tone(type, f0, f1, t, dur, vol, out) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); g.connect(out || master); env(g, t, .004, vol, dur); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, vol, type, f0, f1, q = 1, out) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = ac.createGain(); s.connect(f); f.connect(g); g.connect(out || master); env(g, t, .005, vol, dur); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
+function bell(f, t, vol, dur = .9, out) { tone('sine', f, 0, t, dur, vol, out); tone('sine', f * 2.76, 0, t, dur * .35, vol * .25, out); tone('sine', f * 5.4, 0, t, dur * .15, vol * .1, out); }
+const semi = (f, s) => f * Math.pow(2, s / 12);
+const sfx = {
+  clink(v = 1) { if (!ac) return; const t = ac.currentTime; tone('triangle', rnd(2200, 2700), 0, t, .07, .05 * v); noise(t, .05, .08 * v, 'bandpass', 4000, 3000, 6); },
+  hammer(v = 1) { if (!ac) return; const t = ac.currentTime; noise(t, .09, .22 * v, 'lowpass', 900, 200, 1); tone('triangle', 320, 180, t, .07, .07 * v); },
+  rustle(v = 1) { if (!ac) return; const t = ac.currentTime; noise(t, .18, .1 * v, 'bandpass', 2500, 5000, 1.5); noise(t + .08, .12, .07 * v, 'bandpass', 5000, 3000, 1.5); },
+  bells(v = 1) { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 14; i++) bell(rnd(2300, 3400), t + i * .07 + rnd(0, .03), .035 * v, .3); },
+  ding() { if (!ac) return; const t = ac.currentTime; bell(1318.5, t, .09); bell(1975.5, t + .1, .08); },
+  cookie(m) { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < Math.min(6, m + 1); i++) bell(semi(1046.5, [0, 4, 7, 12, 16, 19][i]), t + i * .09, .07, .5); noise(t, .12, .08, 'bandpass', 1800, 900, 2); },
+  up() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12].forEach((s, i) => bell(semi(784, s), t + i * .07, .07, .5)); },
+  elf() { if (!ac) return; const t = ac.currentTime; tone('square', 880, 1320, t, .08, .03); tone('square', 1100, 1650, t + .09, .1, .03); bell(1568, t + .2, .06, .4); },
+  munch() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) noise(t + i * .09, .06, .15, 'bandpass', 1200, 700, 3); },
+  click() { if (!ac) return; const t = ac.currentTime; tone('sine', 1200, 900, t, .04, .06); },
+  nope() { if (!ac) return; const t = ac.currentTime; tone('square', 150, 120, t, .14, .05); },
+  win() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(semi(523, s), t + i * .1, .08, .8)); }
+};
+// cosy waltz (3/4) in F major, original tune: bass + soft chord on beats 2 and 3 + bell melody (scale degrees, -1 = rest)
+const MSC = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+const CH = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2], [0, 4, 7], [-8, -5, -1], [-7, -3, 0], [-5, -1, 2]];
+const MEL = [[4, -1, 5], [4, 2, -1], [3, -1, 2], [1, -1, -1], [2, 4, 7], [6, -1, 4], [5, 3, 1], [2, -1, -1],
+             [4, -1, 5], [7, 6, 4], [5, -1, 3], [4, 3, 1], [0, 2, 4], [3, -1, 1], [2, 1, -1], [0, -1, -1]];
+let mStep = 0, mNext = 0;
+function musicPump() {
+  if (!ac || mode !== 'play' || paused || muted || ac.state !== 'running') { if (ac) mNext = ac.currentTime + .05; return; }
+  const spb = 60 / 132;
+  if (mNext < ac.currentTime) mNext = ac.currentTime + .05;
+  while (mNext < ac.currentTime + .35) {
+    const bar = Math.floor(mStep / 3) % 16, b = mStep % 3, t = mNext, ch = CH[bar % 8], R = 174.61;
+    if (b === 0) tone('triangle', semi(R / 2, ch[0]), 0, t, .9, .07, musicBus);
+    else ch.slice(1).forEach(s => tone('sine', semi(R, s), 0, t, .3, .018, musicBus));
+    const m = MEL[bar][b]; if (m >= 0) bell(semi(R * 2, MSC[m]), t, .032, .8, musicBus);
+    mStep++; mNext += spb;
+  }
+}
+setInterval(musicPump, 100);
+function setMute(m) { muted = m; store.set('muted', m); $('bMute').textContent = m ? '×' : '♪'; if (master) master.gain.value = m ? 0 : .6; }
+setMute(muted);
+const lastSfx = {};
+function placeSfx(b, fn) { const now = performance.now(); if (lastSfx[b] && now - lastSfx[b] < 260) return; lastSfx[b] = now; const d = Math.hypot(S.santa.x - D[b].x, S.santa.y - D[b].y); fn(S.santa.away ? .35 : clamp(1.1 - d / 600, .25, 1)); }
+
+/* ---------- toasts + tips ---------- */
+function toast(txt, cls) {
+  const el = document.createElement('div'); el.className = 'toast' + (cls ? ' ' + (cls === true || cls === 1 ? 'gold' : cls) : ''); el.textContent = txt;
+  const box = $('toasts'); box.appendChild(el); while (box.children.length > 2) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), 2800); setTimeout(() => el.remove(), 3400);
+}
+let desk = null;
+const TIPS = [
+  { txt: () => (desk ? 'Click' : 'Tap') + ' the 💎 Sparkle Mine. Santa walks over: buy Sharper picks!', done: () => S.stats.firstUpgrade != null },
+  { txt: () => 'Nobody is wrapping! Visit the 🎀 Wrapping Room and tap Wrap, or move an elf there with − and +.', done: () => S.pile > 0 || S.sent > 0 },
+  { txt: () => 'Presents pile up by the sleigh. Visit the 🛷 Sleigh Pad and Deliver!', done: () => S.sent > 0 },
+  { txt: () => 'Santa is away ~30 s. The elves keep working, and you can still move them with − and +.', done: () => !S.santa.away && S.delivered > 0 },
+  { txt: () => '♥ Likes bring new elves! Tap + on a station to give the free elf a job.', done: () => S.elves.length > 2 && SIM.free(S) === 0, wait: () => S.elves.length <= 2 },
+  { txt: () => '🍪 Spend cookies on treats at the 🏠 Elf Cottage, or on a quick boost at any station.', done: () => S.boosts > 0 || S.lv.cottage.cocoa + S.lv.cottage.lucky + S.lv.cottage.shelves + S.lv.cottage.boots > 0, wait: () => S.cookies < 15 }
+];
+function tipTick() {
+  let show = false;
+  if (!S.tipsOff && mode === 'play') {
+    while (S.tip < TIPS.length && TIPS[S.tip].done()) S.tip++;
+    const t = TIPS[S.tip];
+    if (t && !(t.wait && t.wait())) { const s = t.txt(); if ($('tipT').textContent !== s) $('tipT').textContent = s; show = true; }
+  }
+  $('tip').classList.toggle('show', show && !(ui.panel && innerHeight > innerWidth * 1.1));
+}
+$('tipX').onclick = () => { S.tipsOff = true; tipTick(); sfx.click(); };
+function setDesk(on) {
+  if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
+  $('ctlText').innerHTML = on
+    ? '<b>Click</b> the snow to walk, <b>click a building</b> to visit it (or <b>WASD / arrows</b>, then <b>E / Space</b> at a door). <b>1–6</b> press panel buttons. <b>+ / −</b> on each sign moves elves. P pauses, M mutes.'
+    : '<b>Tap</b> the snow to walk Santa. <b>Tap a building</b> to walk there and open its upgrades. Use the <b>+ and −</b> buttons on each sign to send elves to work.';
+  tipTick();
+}
+setDesk(!isTouch);
+
+/* ---------- cards ---------- */
+const ORDER = ['mine', 'shop', 'wrap', 'cottage', 'stable', 'pad'];
+const cards = {};
+for (const b of ORDER) {
+  const el = document.createElement('div'); el.className = 'bcard'; el.id = 'c-' + b;
+  el.innerHTML = `<div class="bn">${B[b].icon} ${B[b].name}<small></small></div><div class="bs"></div><div class="st"></div>` +
+    (SIM.ST.includes(b) ? `<div class="er"><button class="m" type="button" data-a="elf:${b}:-1" aria-label="Send an elf home">−</button><span class="ec"></span><button class="p" type="button" data-a="elf:${b}:1" aria-label="Send an elf here">+</button></div>` : '');
+  $('cards').appendChild(el); cards[b] = { el, sig: '' };
+}
+$('cards').addEventListener('click', e => {
+  const btn = e.target.closest('button'); audioOn();
+  if (btn) { act(btn.dataset.a, btn); return; }
+  const c = e.target.closest('.bcard'); if (c) tapBuilding(c.id.slice(2));
+});
+$('cards').addEventListener('pointerdown', e => setDesk(e.pointerType === 'mouse'));
+function stockText(b) {
+  switch (b) {
+    case 'mine': return '💎 ' + fmt(S.ore) + ' ore';
+    case 'shop': return '🧸 ' + fmt(S.toys) + ' toys';
+    case 'wrap': return '🎁 ' + fmt(S.made) + ' wrapped';
+    case 'pad': return '🎁 ' + S.pile + ' / ' + SIM.pileCap(S) + ' waiting';
+    case 'cottage': return '🧝 ' + S.elves.length + ' elves' + (SIM.cookiesOn(S) ? ' · 🍪 ' + fmt(S.cookies) : '');
+    case 'stable': return S.lv.stable.built ? '🛷 ' + S.autos.length + ' auto-sleigh' + (S.autos.length === 1 ? '' : 's') : (S.likes >= SIM.STABLE_AT ? 'Ready to build · 💎 ' + SIM.STABLE_COST : '🔒 at ' + SIM.STABLE_AT + '♥');
+  }
+}
+function statusOf(b) {
+  if (SIM.ST.includes(b)) {
+    const s = S.st[b] || 'idle';
+    if (s === 'idle') return ['idle', 'No elves'];
+    if (s === 'walk') return ['idle', 'Elf on the way'];
+    if (s === 'blocked') return ['blocked', 'Pile full!'];
+    if (s !== 'ok') return ['starved', s.endsWith('ore') ? 'Needs ore!' : 'Needs toys!'];
+    if (S.boost[b] > 0) return ['boost', '🍪 ×2 speed · ' + Math.ceil(S.boost[b]) + ' s'];
+    return ['ok', 'Working'];
+  }
+  if (b === 'pad') { if (S.santa.away) return ['away', 'Santa back in ' + Math.ceil(S.santa.trip) + ' s']; return S.st.pad === 'full' ? ['blocked', 'Full! Deliver!'] : S.pile > 0 ? ['ok', 'Ready to deliver'] : ['idle', 'Waiting']; }
+  if (b === 'cottage') { const f = SIM.free(S); return f ? ['starved', f + (f > 1 ? ' free elves' : ' free elf') + ': tap +'] : ['ok', 'All at work']; }
+  if (b === 'stable') { if (!S.lv.stable.built) return S.likes >= SIM.STABLE_AT ? ['starved', 'Visit to build'] : ['idle', 'Locked']; const out = S.autos.filter(a => a.load > 0).length; return S.autos.length ? [out ? 'away' : 'ok', out + ' out flying'] : ['idle', 'Add a sleigh']; }
+}
+function lvText(b) { if (b === 'stable') return ''; const l = S.lv[b]; let n = 0; for (const k in l) n += l[k]; return n ? 'Lv ' + (n + 1) : ''; }
+function updCards(view) {
+  const sc2 = clamp(view.k * 1.05, .6, 1);
+  for (const b of ORDER) {
+    const c = cards[b], [sc, stx] = statusOf(b);
+    const isSt = SIM.ST.includes(b), n = isSt ? SIM.count(S, b) : 0, sl = isSt ? SIM.slots(S, b) : 0, f = SIM.free(S);
+    const sig = [stockText(b), sc, stx, lvText(b), n, sl, f, SIM.near(S, b)].join('|');
+    if (sig !== c.sig) {
+      c.sig = sig;
+      c.el.querySelector('.bn small').textContent = lvText(b);
+      c.el.querySelector('.bs').textContent = stockText(b);
+      const st = c.el.querySelector('.st'); st.className = 'st ' + sc + ((sc === 'blocked' || sc === 'starved') ? ' pulse' : ''); st.textContent = stx;
+      if (isSt) { c.el.querySelector('.ec').textContent = '🧝 ' + n + '/' + sl; c.el.querySelector('.m').disabled = n === 0; c.el.querySelector('.p').disabled = n >= sl || f === 0; }
+      c.el.classList.toggle('here', SIM.near(S, b));
+      c.el.classList.toggle('locked', b === 'stable' && !S.lv.stable.built);
+    }
+    const sx = view.ox + B[b].x * view.k, sy = view.oy + (B[b].y - (b === 'wrap' ? 98 : 86)) * view.k;
+    const key = Math.round(sx) + ',' + Math.round(sy) + ',' + sc2;
+    if (c.pos !== key) { c.pos = key; c.el.style.transform = `translate(${Math.round(sx)}px,${Math.round(sy)}px) scale(${sc2}) translate(-50%,-100%)`; }
+  }
+}
+
+/* ---------- panel ---------- */
+function openPanel(b) { ui.panel = b; ui.psig = ''; renderPanel(); $('panel').classList.add('show'); placePanel(); $('panel').scrollTop = 0; }
+function closePanel() { ui.panel = null; $('panel').classList.remove('show'); }
+function placePanel() {
+  const p = $('panel'), b = ui.panel; if (!b || !view) return;
+  const W = innerWidth, H = innerHeight, port = H > W * 1.1;
+  p.style.left = p.style.right = p.style.top = p.style.bottom = p.style.width = '';
+  if (port) { const mapBot = view.oy + SIM.H * view.k; const free = H - mapBot; p.style.left = '10px'; p.style.right = '10px'; p.style.bottom = 'calc(10px + env(safe-area-inset-bottom))'; p.style.maxHeight = Math.max(free > 300 ? free - 10 : H * .5, 280) + 'px'; }
+  else { const w = Math.min(390, W * .44); p.style.width = w + 'px'; p.style.top = (view.top + 8) + 'px'; p.style.maxHeight = (H - view.top - 18) + 'px'; if (B[b].x < 500) p.style.right = 'calc(10px + env(safe-area-inset-right))'; else p.style.left = 'calc(10px + env(safe-area-inset-left))'; }
+}
+const DESC = {
+  mine: 'Elves dig sparkle ore. Ore builds toys, makes wrapping paper and pays for upgrades.',
+  shop: 'Elves turn 2 ore into a toy.',
+  wrap: 'Elves wrap a toy in paper (1 ore). Wrapped presents go to the sleigh pile.',
+  pad: 'Santa flies the pile out himself: 2♥ per present, plus cookies × a lucky roll (Santa rolls best!).',
+  stable: 'Reindeer pull auto-sleighs. They leave on their own once the pile holds a full load (1♥ per present, smaller cookie rolls).',
+  cottage: 'Home of the elves. New elves wait here for a job: tap + on a station sign.'
+};
+function costHtml(ts) {
+  const c = ts.c, out = [];
+  if (c.o) out.push(`<i class="${ts.okO ? '' : 'short'}">💎 ${fmt(c.o)}</i>`);
+  if (c.c) out.push(`<i class="${ts.okC ? '' : 'short'}">🍪 ${fmt(c.c)}</i>`);
+  return out.join('');
+}
+function upBtn(b, tr, n) {
+  const ts = SIM.trackState(S, b, tr), l = ts.l;
+  let name = tr.name, info, cost, need = '';
+  if (b === 'stable' && tr.k === 'turbo' && l < tr.max) name = 'Make ' + SIM.TURBO[l + 1].toLowerCase() + 's';
+  if (ts.s === 'max') { info = tr.show(l); cost = 'MAX'; }
+  else if (ts.s === 'lock') { cost = '🔒'; info = ts.need ? 'Unlocks at ' + ts.need + '♥' : ts.why || (tr.gate === 'cookie' ? 'After your first delivery' : 'Build the stable first'); }
+  else {
+    info = tr.show(l) + ' → ' + tr.show(l + 1); cost = costHtml(ts);
+    if (ts.s === 'poor') { const a = []; if (!ts.okO) a.push(fmt(ts.c.o - S.ore) + ' 💎'); if (!ts.okC) a.push(fmt(ts.c.c - S.cookies) + ' 🍪'); need = 'Need ' + a.join(' + ') + ' more'; }
+  }
+  const ckOnly = ts.c && !ts.c.o;
+  const cls = (ts.s === 'ok' ? '' : ts.s) + (ckOnly ? ' ck' : '');
+  return { sig: b + tr.k + ts.s + l + need + info, html: `<button class="ub ${cls}" type="button" data-a="up:${b}:${tr.k}" data-n="${n}"><b>${name}<kbd>${n}</kbd></b><span>${info}</span>${need ? `<span class="need">${need}</span>` : ''}<em>${cost}</em></button>` };
+}
+function renderPanel() {
+  const b = ui.panel; if (!b) return;
+  const parts = []; let sig = b, n = 1;
+  const add = (html, s) => { parts.push(html); sig += '|' + s; };
+  add(`<button class="x" type="button" data-a="close" aria-label="Close">✕</button><h3>${B[b].icon} ${B[b].name}</h3><p class="pd">${DESC[b]}</p>`, '');
+  if (SIM.ST.includes(b)) {
+    const c = SIM.count(S, b), sl = SIM.slots(S, b), f = SIM.free(S);
+    add(`<div class="er"><button class="m" type="button" data-a="elf:${b}:-1" ${c ? '' : 'disabled'}>−</button><span class="ec">🧝 ${c}/${sl} here · ${f} free</span><button class="p" type="button" data-a="elf:${b}:1" ${c < sl && f ? '' : 'disabled'}>+</button></div>`, c + '/' + sl + '/' + f);
+    const h = b === 'mine' ? 0 : S.help[b], lab = b === 'mine' ? 'Dig!' : b === 'shop' ? 'Build a toy' : 'Wrap a present', sub = b === 'mine' ? 'Santa swings a pickaxe: +1 ore' : b === 'shop' ? 'Tap 3 times · uses 2 ore' : 'Tap 3 times · uses 1 toy + 1 ore';
+    const ok = b === 'mine' || (b === 'shop' ? S.ore >= 2 : S.toys >= 1 && S.ore >= 1 && S.pile < SIM.pileCap(S));
+    add(`<button class="ub act ${b === 'mine' ? 'dig' : ''}" type="button" data-a="help:${b}" data-n="${n}" ${ok ? '' : 'disabled'}><b>${lab}<kbd>${n++}</kbd></b><span>${sub}</span><em>${b === 'mine' ? '⛏' : b === 'shop' ? '🔨' : '🎀'}</em>${b === 'mine' ? '' : `<div class="bar"><i style="width:${Math.round(h * 100)}%"></i></div>`}</button>`, 'h' + Math.round(h * 100) + ok);
+    if (SIM.cookiesOn(S)) {
+      const bt = S.boost[b], sp = SIM.boostSec(S, b), full = bt >= SIM.BOOST_MAX - .05, okb = S.cookies >= 1 && !full;
+      const ng = SIM.nextCookieGoal(S);
+      add(`<button class="ub ck pour ${okb ? '' : 'poor'}" type="button" data-a="boost:${b}" data-n="${n}"><b>Feed cookies: ×2 speed<kbd>${n++}</kbd></b><span>Tap = 1 🍪, hold to pour · ${bt > 0 ? Math.ceil(bt) + ' s of munching left' : 'elves munch and work twice as fast'}</span>${full ? '<span class="need">Full of cookies! (max ' + SIM.BOOST_MAX + ' s)</span>' : S.cookies < 1 ? '<span class="need">No cookies left</span>' : ''}<em><i>1 🍪</i><i>= ${sp} s</i></em></button>` +
+        (ng ? `<p class="nx">${S.cookies >= ng.c ? 'You can afford: ' + ng.tr.name + ' (' + B[ng.b].name + ') · ' + fmt(ng.c) + ' 🍪' : 'Saving up? Next treat: ' + ng.tr.name + ' · ' + fmt(S.cookies) + '/' + fmt(ng.c) + ' 🍪'}</p>` : ''), 'bo' + Math.ceil(bt) + okb + sp + S.cookies);
+    }
+  } else if (b === 'pad') {
+    const c = Math.min(S.pile, SIM.sleighCap(S));
+    add(`<button class="ub act" type="button" data-a="deliver" data-n="${n}" ${c ? '' : 'disabled'}><b>Deliver ${c} present${c === 1 ? '' : 's'}!<kbd>${n++}</kbd></b><span>${c ? 'Away ' + SIM.tripTime(S) + ' s · +' + c * 2 + '♥ · 🍪 ×1–×' + (S.lv.cottage.lucky ? 5 : 3) : 'Nothing wrapped yet'}</span><em>🛷</em></button>`, 'd' + c);
+  } else if (b === 'stable' && !S.lv.stable.built) {
+    const lk = S.likes < SIM.STABLE_AT, ok = !lk && S.ore >= SIM.STABLE_COST;
+    add(`<button class="ub ${lk ? 'lock' : ok ? '' : 'poor'}" type="button" data-a="build" data-n="${n}"><b>Build the stable<kbd>${n++}</kbd></b><span>${lk ? 'Unlocks at ' + SIM.STABLE_AT + '♥' : 'Then add auto-sleighs'}</span>${!lk && !ok ? `<span class="need">Need ${SIM.STABLE_COST - S.ore} 💎 more</span>` : ''}<em>${lk ? '🔒' : `<i class="${ok ? '' : 'short'}">💎 ${SIM.STABLE_COST}</i>`}</em></button>`, 'b' + lk + ok + (ok ? 0 : S.ore));
+  }
+  if (b === 'cottage') {
+    const f = SIM.free(S), ne = SIM.ELF_AT.find(a => a > S.likes);
+    add(`<p class="pd"><b>${S.elves.length}</b> elves, <b>${f}</b> free.${ne ? ' Next elf at ' + ne + '♥.' : ''}</p>`, 'f' + f + S.elves.length);
+    if (!SIM.cookiesOn(S)) add(`<h4>🍪 Cookie kitchen</h4><p class="pd">Deliver presents to earn cookies for special treats.</p>`, 'nock');
+    else {
+      add(`<h4>🍪 Cookie treats · you have ${fmt(S.cookies)}</h4>`, 'ck' + S.cookies);
+      for (const tr of SIM.UP.cottage) { const o = upBtn(b, tr, n++); add(o.html, o.sig); }
+      if (S.lv.cottage.dist) add(`<h4>🛒 Cookie distributor</h4><div class="er"><button class="dt ${S.dist.on ? 'p' : 'm'}" type="button" data-a="dist:on" style="width:auto;padding:0 14px;font-size:17px">${S.dist.on ? 'ON' : 'OFF'}</button><span class="ec">Keep at least ${S.dist.keep} 🍪</span><button class="m" type="button" data-a="dist:keep:-25">−</button><button class="p" type="button" data-a="dist:keep:25">+</button></div><p class="pd">It tops every busy station up with cookies, but never spends your last ${S.dist.keep}.</p>`, 'dist' + S.dist.on + S.dist.keep);
+    }
+  } else if (!(b === 'stable' && !S.lv.stable.built)) {
+    for (const tr of SIM.UP[b]) { const o = upBtn(b, tr, n++); add(o.html, o.sig); }
+  }
+  if (sig === ui.psig) return; ui.psig = sig;
+  $('panel').innerHTML = parts.join('');
+}
+$('panel').addEventListener('click', e => { const btn = e.target.closest('button'); if (btn && btn.dataset.a && !btn.classList.contains('pour')) { audioOn(); act(btn.dataset.a, btn); } });
+// cookie pouring: one cookie on press, then faster and faster while held
+let pour = null;
+function pourStop() { if (pour) { clearTimeout(pour.t); pour = null; save(); } }
+$('panel').addEventListener('pointerdown', e => {
+  const btn = e.target.closest('button.pour'); if (!btn) return;
+  e.preventDefault(); audioOn(); pourStop();
+  const a = btn.dataset.a; act(a, btn);
+  pour = { a, n: 0, t: 0 };
+  const go = () => { if (!pour) return; pour.n++; act(a); if (!ui.panel || S.cookies < 1) { pourStop(); return; } pour.t = setTimeout(go, Math.max(40, 260 * Math.pow(.86, pour.n))); };
+  pour.t = setTimeout(go, 380);
+});
+addEventListener('pointerup', pourStop); addEventListener('pointercancel', pourStop); addEventListener('blur', pourStop);
+$('panel').addEventListener('pointerdown', e => setDesk(e.pointerType === 'mouse'));
+
+function shake(btn) { if (btn && btn.animate) btn.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 220 }); }
+function act(a, btn) {
+  if (!a || mode !== 'play' || paused) return;
+  const [k, b, x] = a.split(':');
+  let r = 'ok';
+  if (k === 'close') { closePanel(); sfx.click(); return; }
+  if (k === 'dist') { if (b === 'on') S.dist.on = !S.dist.on; else S.dist.keep = clamp(S.dist.keep + (+x), 0, 2000); sfx.click(); save(); ui.psig = ''; renderPanel(); return; }
+  if (k === 'elf') { r = SIM.assign(S, b, +x); if (r === 'ok') sfx.click(); else { sfx.nope(); toast(r === 'nofree' ? 'No free elves: tap − on another station first' : r === 'full' ? 'No room! Upgrade for more space' : 'No elves here'); } }
+  else if (k === 'up') { r = SIM.buy(S, b, x); if (r === 'ok') { sfx.up(); save(); if (scene) scene.puff(D[b].x, D[b].y - 60, 0xffd66b, 14); } else { sfx.nope(); if (r === 'lock') toast('Not unlocked yet'); else if (r === 'far') toast('Santa has to be here'); } }
+  else if (k === 'help') { r = SIM.help(S, b); if (r !== 'ok') { sfx.nope(); toast(r === 'full' ? 'The pile is full: deliver first!' : r === 'starved' ? (b === 'shop' ? 'Needs 2 ore' : 'Needs a toy and 1 ore') : 'Santa has to be here'); } }
+  else if (k === 'boost') { r = SIM.boost(S, b, +x || 1); if (r === 'ok') sfx.munch(); else { sfx.nope(); if (!pour) toast(r === 'max' ? 'Already full of cookies!' : r === 'poor' ? 'No cookies left' : 'Santa has to be here'); } }
+  else if (k === 'deliver') { r = SIM.deliver(S); if (r === 'ok') { closePanel(); save(); } else sfx.nope(); }
+  else if (k === 'build') { r = SIM.build(S); if (r === 'ok') { sfx.up(); save(); } else { sfx.nope(); toast(r === 'lock' ? 'Unlocks at ' + SIM.STABLE_AT + '♥' : 'Needs 💎 ' + SIM.STABLE_COST); } }
+  if (r !== 'ok') shake(btn);
+  ui.psig = ''; renderPanel();
+}
+function tapBuilding(b) {
+  if (mode !== 'play' || paused) return;
+  if (S.santa.away) { toast('🛷 Santa is delivering: back in ' + Math.ceil(S.santa.trip) + ' s'); sfx.nope(); return; }
+  sfx.click();
+  if (SIM.near(S, b)) { if (ui.panel === b) closePanel(); else openPanel(b); return; }
+  closePanel(); SIM.goTo(S, b);
+}
+
+/* ---------- input ---------- */
+let view = null;
+const tz = $('touch'); let pd = null;
+tz.addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); setDesk(e.pointerType === 'mouse'); pd = { x: e.clientX, y: e.clientY }; });
+tz.addEventListener('pointerup', e => {
+  if (!pd) return; const moved = Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 30; pd = null; if (moved || !view || mode !== 'play' || paused) return;
+  const wx = (e.clientX - view.ox) / view.k, wy = (e.clientY - view.oy) / view.k;
+  for (const b of ORDER) { const o = B[b]; if (Math.abs(wx - o.x) < 100 && wy > o.y - 90 && wy < o.y + 95) { tapBuilding(b); return; } }
+  if (S.santa.away) { toast('🛷 Santa is delivering: back in ' + Math.ceil(S.santa.trip) + ' s'); return; }
+  closePanel(); SIM.walkTo(S, wx, wy); if (scene) scene.mark(S.santa.tx, S.santa.ty);
+});
+const held = new Set();
+const MOVE = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+function updMove() { let x = 0, y = 0; for (const c of held) { x += MOVE[c][0]; y += MOVE[c][1]; } S.mv = { x, y }; if ((x || y) && ui.panel) closePanel(); }
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (MOVE[e.code]) { e.preventDefault(); setDesk(true); audioOn(); if (mode === 'play' && !paused) { held.add(e.code); updMove(); } return; }
+  if (e.code === 'KeyM') { setMute(!muted); return; }
+  if (e.code === 'Escape' && ui.panel && !paused) { closePanel(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (mode === 'play' && !$('win').classList.contains('show')) togglePause(); return; }
+  if ((e.code === 'Enter' || e.code === 'Space') && mode === 'title' && !e.repeat && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); start(); return; }
+  if (mode !== 'play' || paused) return;
+  if ((e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.code !== 'KeyE') return;
+    e.preventDefault(); setDesk(true); audioOn();
+    if (ui.panel) { closePanel(); return; }
+    let best = null, bd = 1e9; for (const b of ORDER) { const d = Math.hypot(S.santa.x - D[b].x, S.santa.y - D[b].y); if (d < bd) { bd = d; best = b; } }
+    if (S.santa.away) toast('🛷 Santa is delivering: back in ' + Math.ceil(S.santa.trip) + ' s');
+    else if (bd <= SIM.NEAR + 40) { if (bd > SIM.NEAR) { S.santa.x = D[best].x; S.santa.y = D[best].y; } openPanel(best); sfx.click(); }
+    else toast('Walk up to a building door first');
+    return;
+  }
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (m && ui.panel) { const btn = $('panel').querySelector(`[data-n="${m[1]}"]`); if (e.repeat && !(btn && btn.classList.contains('pour'))) return; if (btn && !btn.disabled) act(btn.dataset.a, btn); else shake(btn); }
+});
+addEventListener('keyup', e => { if (MOVE[e.code]) { held.delete(e.code); updMove(); } });
+addEventListener('blur', () => { held.clear(); if (S) S.mv = null; });
+addEventListener('touchstart', () => setDesk(false), { passive: true });
+['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.veil,#panel')) e.preventDefault(); }, { passive: false });
+
+/* ---------- flow ---------- */
+function start() {
+  audioOn(); $('title').classList.remove('show'); mode = 'play'; paused = false; document.body.classList.add('playing'); sfx.bells(.7);
+  if (scene) scene.lastNow = 0;
+}
+function togglePause(force) {
+  if (mode !== 'play') return;
+  paused = force === undefined ? !paused : force;
+  $('pause').classList.toggle('show', paused); $('confP').classList.remove('show');
+  if (paused) { save(); held.clear(); S.mv = null; if (ac) ac.suspend().catch(() => {}); } else { audioOn(); if (scene) scene.lastNow = 0; }
+}
+function newGame() { store.del('save'); S = SIM.fresh(); closePanel(); for (const b in cards) cards[b].sig = ''; for (const k in hudCache) delete hudCache[k]; if (scene) scene.drawStatic(); $('pause').classList.remove('show'); $('win').classList.remove('show'); $('confT').classList.remove('show'); paused = false; start(); save(); }
+$('bMute').onclick = () => { audioOn(); setMute(!muted); };
+$('bPause').onclick = () => togglePause();
+$('resume').onclick = () => togglePause(false);
+$('play').onclick = () => start();
+$('newT').onclick = () => $('confT').classList.add('show');
+$('confTNo').onclick = () => $('confT').classList.remove('show');
+$('confTYes').onclick = () => newGame();
+$('newP').onclick = () => $('confP').classList.add('show');
+$('confPNo').onclick = () => $('confP').classList.remove('show');
+$('confPYes').onclick = () => newGame();
+$('keep').onclick = () => { $('win').classList.remove('show'); paused = false; audioOn(); if (scene) scene.lastNow = 0; };
+const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+if (S.t > 1) { $('play').textContent = 'Continue'; $('newRow').style.display = ''; $('saveInfo').innerHTML = `Saved workshop: <b>${fmt(S.delivered)}</b> presents delivered · ♥ ${fmt(S.likes)} · ${S.elves.length} elves · ${mmss(S.t)} played`; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); togglePause(true); } });
+addEventListener('pagehide', save);
+setInterval(() => { if (mode === 'play' && !paused) save(); }, 4000);
+// progress autosaves all the time, so leaving never loses anything: no leave-confirm needed
+window.gameHome = { inRun: () => false };
+
+/* ---------- HUD ---------- */
+const hudCache = {};
+function setTxt(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; const el = $(id); const b = el.querySelector('b'); (b || el).textContent = v; } }
+function updHud() {
+  setTxt('hOre', fmt(S.ore)); setTxt('hToy', fmt(S.toys)); setTxt('hPile', S.pile + '/' + SIM.pileCap(S)); setTxt('hLike', fmt(S.likes)); setTxt('hCk', fmt(S.cookies));
+  $('hCk').style.display = SIM.cookiesOn(S) ? '' : 'none';
+  const f = SIM.free(S); setTxt('hElf', S.elves.length + (f ? ' (' + f + ' free)' : ''));
+  $('hPile').classList.toggle('bad', S.pile >= SIM.pileCap(S)); $('hElf').classList.toggle('hl', f > 0);
+  const away = S.santa.away; $('hSanta').style.display = away ? '' : 'none'; if (away) setTxt('hSanta', 'back in ' + Math.ceil(S.santa.trip) + ' s');
+  setTxt('goalT', S.won ? '🎄 ' + fmt(S.delivered) + ' delivered · free play' : '🎯 ' + fmt(S.delivered) + ' / 1,000 presents delivered');
+  $('goalBar').firstChild.style.width = Math.min(100, S.delivered / 10) + '%';
+  const ne = SIM.ELF_AT.find(a => a > S.likes);
+  let nx = ne ? 'Next elf at ' + ne + '♥' : '';
+  if (!S.lv.stable.built && S.likes < SIM.STABLE_AT) nx += ' · Stable at ' + SIM.STABLE_AT + '♥';
+  setTxt('nextT', nx);
+}
+
+/* ---------- gentle hints when the workshop is stuck in a rut ---------- */
+const hint = { ore: 0, last: -999, free: 0 };
+function hints(dt) {
+  const t = S.t;
+  // ore never piles up because the workshop eats it all: suggest moving an elf to the mine for a bit
+  hint.ore = S.ore < 4 && S.delivered > 0 ? hint.ore + dt : 0;
+  if (hint.ore > 45 && t - hint.last > 150) { hint.last = t; hint.ore = 0; toast(SIM.count(S, 'mine') < SIM.slots(S, 'mine') && SIM.free(S) ? '💎 Short of ore? Tap + on the Sparkle Mine.' : '💎 Short of ore? Tap − on the Workshop for a bit so ore can pile up.'); }
+  hint.free = SIM.free(S) > 1 && SIM.ST.some(b => SIM.count(S, b) < SIM.slots(S, b)) ? hint.free + dt : 0;
+  if (hint.free > 40 && t - hint.last > 150) { hint.last = t; hint.free = 0; toast('🧝 Free elves are waiting at the cottage: tap + on a station!'); }
+}
+
+/* ---------- events from the sim ---------- */
+function drainEvents() {
+  for (const e of S.ev) {
+    switch (e.t) {
+      case 'make': if (scene) scene.pop(e.b); if (e.b === 'mine') placeSfx('mine', sfx.clink); else if (e.b === 'shop') placeSfx('shop', sfx.hammer); else placeSfx('wrap', sfx.rustle); break;
+      case 'tap': if (e.b === 'shop') sfx.hammer(.8); else sfx.rustle(.8); if (scene) scene.puff(D[e.b].x, D[e.b].y - 40, 0xffffff, 4); break;
+      case 'arrive': if (e.b && SIM.near(S, e.b)) openPanel(e.b); break;
+      case 'go': sfx.bells(); toast('🛷 Off we go with ' + e.n + ' present' + (e.n > 1 ? 's' : '') + '!'); if (scene) scene.fly(D.pad.x + 30, D.pad.y - 30, 1, true); break;
+      case 'back':
+        sfx.bells(); setTimeout(sfx.ding, 400); setTimeout(() => sfx.cookie(e.m), 900);
+        toast('♥ +' + e.likes + ' likes for ' + e.n + ' presents!', true);
+        setTimeout(() => toast(e.n + ' presents × ' + e.m + ' = ' + e.c + ' 🍪' + (e.m >= 3 ? '  Lucky!' : ''), 'cookie'), 700);
+        if (e.first) setTimeout(() => toast('🍪 Cookies! Spend them at the Elf Cottage', true), 1500);
+        if (scene) { scene.land(D.pad.x + 30, D.pad.y - 30); scene.hearts(D.pad.x, D.pad.y - 60, Math.min(12, e.n)); scene.cookies(D.pad.x - 40, D.pad.y - 50, Math.min(14, 3 + e.m * 2)); }
+        break;
+      case 'autoGo': sfx.bells(.5); if (scene) scene.fly(B.stable.x - 75 + e.i * 50, B.stable.y + 100, .55, false); break;
+      case 'autoBack': sfx.ding(); toast('🛷 Auto-sleigh: ' + e.n + ' × ' + e.m + ' = ' + e.c + ' 🍪 · +' + e.likes + '♥'); if (scene) { scene.hearts(B.stable.x, B.stable.y - 30, Math.min(6, e.n)); scene.cookies(B.stable.x, B.stable.y, 3 + e.m); } break;
+      case 'elf': sfx.elf(); toast('🧝 A new elf joined! (' + S.elves.length + ' elves)', true); break;
+      case 'boost': if (scene) scene.feed(e.b); break;
+      case 'dist': if (scene) scene.cookies(D[e.b].x, D[e.b].y - 50, Math.min(4, e.n)); break;
+      case 'ms': toast(e.txt, e.gold); break;
+      case 'built': if (scene) scene.drawStatic(); toast('🦌 Stable built! Add an auto-sleigh.', true); break;
+      case 'win': sfx.win(); $('winT').innerHTML = `You delivered <b>1,000 presents</b> in <b>${mmss(S.t)}</b>.<br>♥ ${fmt(S.likes)} likes · ${S.elves.length} elves · 🍪 ${fmt(S.cookiesAll)} cookies baked. Keep playing for fun!`; { const bt = store.get('best', 0); if (!bt || S.t < bt) store.set('best', Math.round(S.t)); } closePanel(); $('win').classList.add('show'); paused = true; save(); break;
+    }
+  }
+  S.ev.length = 0;
+}
+
+/* ---------- drawing helpers ---------- */
+const V2 = Phaser.Math.Vector2;
+function poly(g, pts) { g.fillPoints(pts.map(([x, y]) => new V2(x, y)), true); }
+function tree(g, x, y, s = 1) {
+  g.fillStyle(0x9fb3cc, .4); g.fillEllipse(x, y + 4, 44 * s, 14 * s);
+  g.fillStyle(0x6b4a2e, 1); g.fillRect(x - 4 * s, y - 10 * s, 8 * s, 14 * s);
+  const cols = [0x1f6e4a, 0x258456, 0x2c9a62];
+  for (let i = 0; i < 3; i++) { const w = (40 - i * 9) * s, yy = y - 8 * s - i * 17 * s; g.fillStyle(cols[i], 1); poly(g, [[x - w / 2, yy], [x + w / 2, yy], [x, yy - 30 * s]]); g.fillStyle(0xffffff, .92); poly(g, [[x - w / 5, yy - 18 * s], [x + w / 5, yy - 18 * s], [x, yy - 30 * s]]); }
+}
+function gift(g, x, y, s, col, rib) {
+  g.fillStyle(0x000000, .12); g.fillRect(x - s / 2 + 2, y - s + 2, s, s);
+  g.fillStyle(col, 1); g.fillRect(x - s / 2, y - s, s, s);
+  g.fillStyle(rib, 1); g.fillRect(x - s * .1, y - s, s * .2, s); g.fillRect(x - s / 2, y - s * .6, s, s * .2);
+  g.fillCircle(x - s * .15, y - s - 1, s * .16); g.fillCircle(x + s * .15, y - s - 1, s * .16);
+}
+function ore(g, x, y, s, c) { g.fillStyle(c, 1); poly(g, [[x, y - s], [x + s * .6, y - s * .3], [x + s * .35, y + s * .3], [x - s * .35, y + s * .3], [x - s * .6, y - s * .3]]); g.fillStyle(0xffffff, .55); poly(g, [[x, y - s], [x + s * .2, y - s * .3], [x - s * .25, y - s * .3]]); }
+function cookie(g, x, y, r) { g.fillStyle(0xc98a3e, 1); g.fillCircle(x, y, r); g.fillStyle(0xe0a85a, 1); g.fillCircle(x - r * .15, y - r * .15, r * .75); g.fillStyle(0x4a2a10, 1); g.fillCircle(x - r * .35, y - r * .2, r * .16); g.fillCircle(x + r * .3, y - r * .3, r * .14); g.fillCircle(x + r * .1, y + r * .3, r * .16); }
+function toy(g, x, y, i) {
+  switch (((i % 4) + 4) % 4) {
+    case 0: g.fillStyle(0xe2453c, 1); g.fillRect(x - 7, y - 14, 14, 14); g.fillStyle(0xffd66b, 1); g.fillRect(x - 3, y - 10, 6, 6); break;
+    case 1: g.fillStyle(0x3b7be0, 1); g.fillCircle(x, y - 7, 7); g.fillStyle(0xffffff, 1); g.fillRect(x - 7, y - 8, 14, 3); break;
+    case 2: g.fillStyle(0xa8703f, 1); g.fillCircle(x, y - 6, 6); g.fillCircle(x, y - 14, 5); g.fillCircle(x - 4, y - 18, 2.4); g.fillCircle(x + 4, y - 18, 2.4); break;
+    case 3: g.fillStyle(0x2f9e5b, 1); g.fillRect(x - 8, y - 10, 16, 8); g.fillStyle(0x333333, 1); g.fillCircle(x - 5, y - 2, 3); g.fillCircle(x + 5, y - 2, 3); g.fillStyle(0xffd66b, 1); g.fillRect(x - 2, y - 15, 7, 5); break;
+  }
+}
+const GIFT_C = [[0xe2453c, 0xffd66b], [0x2f9e5b, 0xffffff], [0x3b7be0, 0xffd66b], [0xffd66b, 0xe2453c], [0xb05ad8, 0xffffff], [0xffffff, 0xe2453c]];
+function elf(g, x, y, tool, ph, walking, hat, munch) {
+  g.fillStyle(0x7d93b4, .35); g.fillEllipse(x, y + 1, 18, 6);
+  const b = walking ? Math.abs(Math.sin(ph * 2)) * 3 : Math.max(0, Math.sin(ph)) * 1.5;
+  const l1 = walking ? Math.sin(ph * 2) * 3 : 0;
+  g.fillStyle(0x3a2a1a, 1); g.fillRect(x - 5 + l1, y - 5, 4, 5); g.fillRect(x + 1 - l1, y - 5, 4, 5);
+  y -= b;
+  g.fillStyle(0x2e9e4f, 1); g.fillRoundedRect(x - 7, y - 17, 14, 13, 4);
+  g.fillStyle(0x6b3d1d, 1); g.fillRect(x - 7, y - 9, 14, 2.5);
+  g.fillStyle(0xffdcbf, 1); g.fillCircle(x, y - 22, 6); poly(g, [[x - 5, y - 23], [x - 10, y - 26], [x - 5, y - 20]]); poly(g, [[x + 5, y - 23], [x + 10, y - 26], [x + 5, y - 20]]);
+  g.fillStyle(0x222222, 1); g.fillCircle(x - 2, y - 22, 1); g.fillCircle(x + 2, y - 22, 1);
+  g.fillStyle(hat, 1); poly(g, [[x - 7, y - 25], [x + 7, y - 25], [x + 11, y - 38]]); g.fillStyle(0xffffff, 1); g.fillCircle(x + 11, y - 38, 2.6); g.fillRect(x - 7, y - 27, 14, 3);
+  if (munch) cookie(g, x - 8, y - 16 + Math.sin(ph * 2) * 1.5, 4);
+  if (tool === 'mine') { const a = -1.9 + Math.max(0, Math.sin(ph)) * 1.6; const hx = x + 7, hy = y - 12, ex = hx + Math.cos(a) * 14, ey = hy + Math.sin(a) * 14; g.lineStyle(2.5, 0x7a5230, 1); g.lineBetween(hx, hy, ex, ey); g.lineStyle(3, 0x9aa4b8, 1); g.lineBetween(ex - Math.sin(a) * 6, ey + Math.cos(a) * 6, ex + Math.sin(a) * 6, ey - Math.cos(a) * 6); }
+  else if (tool === 'shop') { const a = -1.6 + Math.max(0, Math.sin(ph)) * 1.4; const hx = x + 7, hy = y - 12, ex = hx + Math.cos(a) * 11, ey = hy + Math.sin(a) * 11; g.lineStyle(2.5, 0x7a5230, 1); g.lineBetween(hx, hy, ex, ey); g.fillStyle(0x6d7488, 1); g.fillRect(ex - 4, ey - 3, 8, 6); }
+  else if (tool === 'wrap') gift(g, x + 9, y - 6 + Math.sin(ph) * 1.5, 9, 0xe2453c, 0xffd66b);
+}
+function santa(g, x, y, ph, walking, face) {
+  g.fillStyle(0x7d93b4, .4); g.fillEllipse(x, y + 1, 34, 10);
+  const b = walking ? Math.abs(Math.sin(ph * 2)) * 3 : 0, l = walking ? Math.sin(ph * 2) * 4 : 0;
+  g.fillStyle(0x222222, 1); g.fillRoundedRect(x - 10 + l, y - 8, 9, 8, 3); g.fillRoundedRect(x + 1 - l, y - 8, 9, 8, 3);
+  y -= b;
+  g.fillStyle(0xd62f2f, 1); g.fillEllipse(x, y - 21, 30, 28);
+  g.fillStyle(0xffffff, 1); g.fillRect(x - 2.5, y - 34, 5, 24); g.fillRoundedRect(x - 15, y - 10, 30, 5, 2);
+  g.fillStyle(0x222222, 1); g.fillRect(x - 15, y - 21, 30, 5); g.fillStyle(0xffd66b, 1); g.fillRect(x - 4, y - 22, 8, 7); g.fillStyle(0x222222, 1); g.fillRect(x - 2, y - 20, 4, 3);
+  g.fillStyle(0xd62f2f, 1); g.fillCircle(x - 15, y - 24, 5); g.fillCircle(x + 15, y - 24, 5); g.fillStyle(0xffffff, 1); g.fillCircle(x - 16, y - 19, 4); g.fillCircle(x + 16, y - 19, 4);
+  g.fillStyle(0xffdcbf, 1); g.fillCircle(x, y - 41, 9);
+  g.fillStyle(0xffffff, 1); g.fillEllipse(x, y - 34, 20, 15); g.fillCircle(x - 4, y - 39, 3); g.fillCircle(x + 4, y - 39, 3);
+  g.fillStyle(0x222222, 1); g.fillCircle(x - 3 + face * 2, y - 43, 1.4); g.fillCircle(x + 3 + face * 2, y - 43, 1.4); g.fillStyle(0xf2a08a, 1); g.fillCircle(x + face * 2, y - 40, 2.4);
+  g.fillStyle(0xd62f2f, 1); poly(g, [[x - 10, y - 47], [x + 10, y - 47], [x - face * 14, y - 60]]); g.fillStyle(0xffffff, 1); g.fillRoundedRect(x - 11, y - 50, 22, 5, 2); g.fillCircle(x - face * 14, y - 60, 3.5);
+}
+function deer(g, x, y, ph, face = 1, s = 1) {
+  g.fillStyle(0x7d93b4, .35); g.fillEllipse(x, y + 1, 34 * s, 8 * s);
+  g.fillStyle(0x6b4126, 1); for (const dx of [-10, -5, 6, 11]) g.fillRect(x + dx * s * face - 1.5 * s, y - 12 * s, 3 * s, 12 * s);
+  const nod = Math.sin(ph) * 1.5 * s;
+  g.fillStyle(0x9b6a3f, 1); g.fillEllipse(x, y - 16 * s, 32 * s, 14 * s); g.fillStyle(0xe8d2b0, 1); g.fillEllipse(x, y - 13 * s, 20 * s, 6 * s);
+  g.fillStyle(0x9b6a3f, 1); g.fillRect(x + face * 11 * s - 3 * s, y - 30 * s + nod, 7 * s, 14 * s); g.fillEllipse(x + face * 16 * s, y - 30 * s + nod, 14 * s, 9 * s);
+  g.fillStyle(0x222222, 1); g.fillCircle(x + face * 22 * s, y - 31 * s + nod, 2 * s); g.fillCircle(x + face * 15 * s, y - 32 * s + nod, 1.2 * s);
+  g.lineStyle(2 * s, 0xc9a26b, 1); const ax = x + face * 12 * s, ay = y - 34 * s + nod;
+  g.lineBetween(ax, ay, ax - face * 4 * s, ay - 12 * s); g.lineBetween(ax - face * 2 * s, ay - 6 * s, ax - face * 8 * s, ay - 9 * s); g.lineBetween(ax - face * 3 * s, ay - 10 * s, ax + face * 2 * s, ay - 15 * s);
+}
+function sleigh(g, x, y, s = 1, col = 0xc8282e, shadow = true) {
+  if (shadow) { g.fillStyle(0x7d93b4, .35); g.fillEllipse(x, y + 4 * s, 70 * s, 12 * s); }
+  g.lineStyle(3 * s, 0xd9a82b, 1); g.lineBetween(x - 30 * s, y, x + 24 * s, y); g.beginPath(); g.arc(x + 24 * s, y - 7 * s, 7 * s, Math.PI / 2, -Math.PI / 2, true); g.strokePath();
+  g.lineBetween(x - 20 * s, y, x - 20 * s, y - 8 * s); g.lineBetween(x + 12 * s, y, x + 12 * s, y - 8 * s);
+  g.fillStyle(col, 1); g.fillRoundedRect(x - 32 * s, y - 30 * s, 50 * s, 22 * s, 8 * s); g.fillRoundedRect(x - 36 * s, y - 42 * s, 16 * s, 34 * s, 6 * s);
+  g.fillStyle(0xd9a82b, 1); g.fillRect(x - 32 * s, y - 12 * s, 50 * s, 3 * s);
+}
+
+/* ---------- scene ---------- */
+let scene = null;
+class Works extends Phaser.Scene {
+  constructor() { super('works'); }
+  create() {
+    scene = this;
+    this.gs = this.add.graphics().setDepth(0);
+    this.gd = this.add.graphics().setDepth(5);
+    this.gf = this.add.graphics().setDepth(8);
+    this.parts = []; this.flies = []; this.T = 0; this.acc = 0; this.lastNow = 0; this.markT = 0; this.face = 1;
+    this.flakes = Array.from({ length: 70 }, () => ({ x: rnd(-50, SIM.W + 50), y: rnd(-50, SIM.H), r: rnd(1.2, 3), v: rnd(14, 34), w: rnd(0, TAU) }));
+    this.layout(); this.drawStatic();
+  }
+  layout() {
+    const cam = this.cameras.main, U = this.scale.width / innerWidth || 1;
+    const cs = getComputedStyle($('safe')), si = k => parseFloat(cs['padding' + k]) || 0;
+    const top = Math.max(56, $('hud').getBoundingClientRect().bottom);
+    const port = innerHeight > innerWidth * 1.1;
+    const l = 4 + si('Left'), r = 4 + si('Right'), b = 4 + si('Bottom');
+    const aw = innerWidth - l - r, ah = innerHeight - top - b;
+    const k = Math.min(aw / SIM.W, ah / (SIM.H + 20));
+    const ox = l + (aw - SIM.W * k) / 2, oy = port ? top + 90 * k : top + 20 * k + (ah - (SIM.H + 20) * k) / 2;
+    view = { k, ox, oy, top };
+    cam.setOrigin(0, 0); cam.setZoom(U * k); cam.setScroll(-ox / k, -oy / k);
+    // tips sit at the bottom (landscape: over the fence) or just under the map (portrait); toasts in the open snow between the two rows of buildings
+    if (port) { $('tip').style.top = (oy + (SIM.H + 6) * k) + 'px'; $('tip').style.bottom = ''; } else { $('tip').style.top = 'auto'; $('tip').style.bottom = 'calc(8px + env(safe-area-inset-bottom))'; }
+    $('toasts').style.top = (oy + 335 * k) + 'px';
+    for (const b of ORDER) if (cards[b]) cards[b].pos = '';
+    placePanel();
+  }
+  drawStatic() {
+    const g = this.gs; g.clear();
+    g.fillStyle(0xe9f1fa, 1); g.fillRect(-3000, -3000, 7000, 7000);
+    const R = new Phaser.Math.RandomDataGenerator(['npw']);
+    for (let i = 0; i < 70; i++) { g.fillStyle(R.pick([0xf5f9fe, 0xdde8f4, 0xffffff]), .9); g.fillEllipse(R.between(-300, 1300), R.between(-200, 960), R.between(60, 200), R.between(20, 50)); }
+    const ring = ['mine', 'shop', 'wrap', 'pad', 'stable', 'cottage', 'mine'].map(b => [D[b].x, D[b].y + 6]);
+    for (const [w, c] of [[54, 0xc3d1e3], [42, 0xd3deeb]]) { g.lineStyle(w, c, 1); for (let i = 0; i < ring.length - 1; i++) g.lineBetween(ring[i][0], ring[i][1], ring[i + 1][0], ring[i + 1][1]); g.fillStyle(c, 1); ring.forEach(([x, y]) => g.fillCircle(x, y, w / 2)); }
+    g.fillStyle(0xd3deeb, 1); g.fillEllipse(500, 470, 380, 130);
+    g.lineStyle(4, 0x8a5a34, 1); g.lineBetween(-300, 746, 1300, 746); g.lineBetween(-300, 733, 1300, 733); for (let x = -300; x <= 1300; x += 40) { g.fillStyle(0x8a5a34, 1); g.fillRect(x - 3, 722, 6, 32); g.fillStyle(0xffffff, 1); g.fillRect(x - 4, 718, 8, 5); }
+    for (const [x, y, s] of [[40, 100, 1.1], [335, 95, .85], [665, 95, .85], [960, 110, 1.2], [35, 400, 1.2], [970, 410, 1.1], [55, 690, .9], [950, 700, .9], [345, 700, .75], [655, 705, .75], [-60, 240, 1.3], [1060, 250, 1.3], [-60, 560, 1.2], [1060, 560, 1.2], [180, -20, 1.1], [820, -20, 1.1], [500, -40, 1], [-150, 420, 1.4], [1150, 420, 1.4], [-160, 120, 1.3], [1160, 120, 1.3], [-140, 690, 1.2], [1140, 690, 1.2]]) tree(g, x, y, s);
+    this.bMine(g); this.bShop(g); this.bWrap(g); this.bCottage(g); this.bStable(g); this.bPad(g);
+    const sx = 690, sy = 490; g.fillStyle(0x9fb3cc, .4); g.fillEllipse(sx, sy, 50, 14); g.fillStyle(0xffffff, 1); g.fillCircle(sx, sy - 16, 20); g.fillCircle(sx, sy - 44, 14);
+    g.fillStyle(0x333333, 1); g.fillCircle(sx - 4, sy - 47, 2); g.fillCircle(sx + 4, sy - 47, 2); g.fillCircle(sx, sy - 22, 2); g.fillCircle(sx, sy - 12, 2); g.fillStyle(0xf08a2b, 1); poly(g, [[sx, sy - 44], [sx, sy - 40], [sx + 12, sy - 42]]);
+    g.fillStyle(0xe2453c, 1); g.fillRect(sx - 13, sy - 34, 26, 5); g.fillRect(sx + 6, sy - 34, 6, 14); g.fillStyle(0x333333, 1); g.fillRect(sx - 10, sy - 62, 20, 4); g.fillRect(sx - 7, sy - 76, 14, 15);
+    for (const [x, y] of [[345, 330], [655, 330], [340, 670], [660, 670]]) { g.fillStyle(0x3a3f55, 1); g.fillRect(x - 3, y - 50, 6, 50); g.fillRect(x - 8, y - 56, 16, 8); g.fillStyle(0xffe08a, .18); g.fillCircle(x, y - 52, 16); g.fillStyle(0xffe08a, 1); g.fillCircle(x, y - 52, 5); }
+  }
+  roofSnow(g, x0, x1, y0, y1, h) { g.fillStyle(0xffffff, 1); poly(g, [[x0, y0], [x1, y0], [x1 - h, y1], [x0 + h, y1]]); }
+  win(g, x, y, w, h) { g.fillStyle(0xffe08a, .22); g.fillCircle(x + w / 2, y + h / 2, w); g.fillStyle(0x5a3a22, 1); g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle(0xffd66b, 1); g.fillRect(x, y, w, h); g.fillStyle(0x5a3a22, 1); g.fillRect(x + w / 2 - 1, y, 2, h); g.fillRect(x, y + h / 2 - 1, w, 2); }
+  bMine(g) {
+    const { x, y } = B.mine;
+    g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 66, 220, 40);
+    g.fillStyle(0x7d8299, 1); g.fillEllipse(x, y + 20, 210, 120); g.fillEllipse(x - 50, y - 5, 110, 90); g.fillEllipse(x + 45, y - 15, 120, 100);
+    g.fillStyle(0x8f94ab, 1); g.fillEllipse(x + 40, y - 20, 90, 70); g.fillEllipse(x - 55, y - 10, 70, 55);
+    g.fillStyle(0xffffff, 1); g.fillEllipse(x + 45, y - 52, 80, 30); g.fillEllipse(x - 50, y - 38, 60, 22); g.fillEllipse(x, y - 30, 50, 18);
+    for (const [dx, dy, c] of [[-80, 20, 0xc77dff], [70, 10, 0x6fe3ff], [-30, -20, 0xff8ad8], [85, 40, 0xc77dff], [-70, -12, 0x6fe3ff]]) ore(g, x + dx, y + dy, 9, c);
+    g.fillStyle(0x6b4a2e, 1); g.fillRoundedRect(x - 38, y + 2, 76, 70, { tl: 36, tr: 36, bl: 0, br: 0 });
+    g.fillStyle(0x221a2e, 1); g.fillRoundedRect(x - 28, y + 12, 56, 60, { tl: 28, tr: 28, bl: 0, br: 0 });
+    g.fillStyle(0x8a5a34, 1); g.fillRect(x - 44, y + 2, 88, 9);
+    g.fillStyle(0x5d6377, 1); g.fillRoundedRect(x - 98, y + 46, 40, 22, 4); g.fillStyle(0x222222, 1); g.fillCircle(x - 90, y + 70, 5); g.fillCircle(x - 66, y + 70, 5);
+    ore(g, x - 85, y + 46, 7, 0xc77dff); ore(g, x - 72, y + 45, 7, 0x6fe3ff);
+  }
+  bShop(g) {
+    const { x, y } = B.shop;
+    g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 72, 210, 34);
+    g.fillStyle(0x8f2c27, 1); g.fillRect(x - 70, y - 70, 18, 40); g.fillStyle(0xffffff, 1); g.fillRect(x - 72, y - 74, 22, 7);
+    g.fillStyle(0xc8423b, 1); g.fillRect(x - 85, y - 20, 170, 88); g.fillStyle(0xa83630, 1); g.fillRect(x - 85, y + 56, 170, 12);
+    g.fillStyle(0x5b3a26, 1); poly(g, [[x - 100, y - 18], [x + 100, y - 18], [x + 64, y - 78], [x - 64, y - 78]]);
+    this.roofSnow(g, x - 100, x + 100, y - 30, y - 80, 30); g.fillStyle(0xffffff, 1); for (let i = -90; i <= 90; i += 22) g.fillCircle(x + i, y - 20, 7);
+    this.win(g, x - 70, y - 2, 30, 24); this.win(g, x + 40, y - 2, 30, 24);
+    g.fillStyle(0x6b4a2e, 1); g.fillRoundedRect(x - 20, y + 16, 40, 52, { tl: 18, tr: 18, bl: 0, br: 0 }); g.fillStyle(0xffd66b, 1); g.fillCircle(x + 11, y + 44, 2.5);
+    g.fillStyle(0xffd66b, 1); g.fillCircle(x, y - 50, 16); toy(g, x, y - 41, 2);
+  }
+  bWrap(g) {
+    const { x, y } = B.wrap;
+    g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 72, 210, 34);
+    g.fillStyle(0x2f8f5b, 1); g.fillRect(x - 85, y - 20, 170, 88); g.fillStyle(0x267a4c, 1); g.fillRect(x - 85, y + 56, 170, 12);
+    const t = v => x - 64 + (v - (x - 100)) * 128 / 200;
+    for (let i = 0; i < 7; i++) { g.fillStyle(i % 2 ? 0xffffff : 0xe2453c, 1); const a = x - 100 + i * 200 / 7, b2 = a + 200 / 7; poly(g, [[a, y - 18], [b2, y - 18], [t(b2), y - 78], [t(a), y - 78]]); }
+    this.roofSnow(g, x - 66, x + 66, y - 74, y - 84, 6);
+    g.fillStyle(0xffd66b, 1); g.fillEllipse(x - 18, y - 92, 34, 22); g.fillEllipse(x + 18, y - 92, 34, 22); g.fillStyle(0xe0b040, 1); g.fillCircle(x, y - 90, 8);
+    g.fillStyle(0xffd66b, 1); poly(g, [[x - 4, y - 86], [x - 16, y - 66], [x - 8, y - 66]]); poly(g, [[x + 4, y - 86], [x + 16, y - 66], [x + 8, y - 66]]);
+    this.win(g, x - 70, y - 2, 30, 24); this.win(g, x + 40, y - 2, 30, 24);
+    g.fillStyle(0xffd66b, 1); g.fillRect(x - 85, y + 6, 170, 6);
+    g.fillStyle(0x6b4a2e, 1); g.fillRoundedRect(x - 20, y + 16, 40, 52, { tl: 18, tr: 18, bl: 0, br: 0 }); g.fillStyle(0xffd66b, 1); g.fillCircle(x + 11, y + 44, 2.5);
+  }
+  bCottage(g) {
+    const { x, y } = B.cottage;
+    g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 70, 190, 32);
+    g.fillStyle(0x8a5236, 1); g.fillRect(x + 36, y - 66, 18, 40);
+    g.fillStyle(0xb8773f, 1); g.fillRect(x - 70, y - 10, 140, 78);
+    g.fillStyle(0xe8a0b4, 1); poly(g, [[x - 86, y - 8], [x + 86, y - 8], [x, y - 82]]);
+    g.fillStyle(0xffffff, 1); for (let i = -80; i <= 80; i += 16) g.fillCircle(x + i, y - 8, 6); poly(g, [[x - 30, y - 56], [x + 30, y - 56], [x, y - 82]]);
+    for (let i = -66; i <= 66; i += 12) g.fillCircle(x + i, y + 66, 3);
+    this.win(g, x - 56, y + 8, 24, 22); this.win(g, x + 32, y + 8, 24, 22);
+    g.fillStyle(0xe2453c, 1); g.fillRoundedRect(x - 17, y + 18, 34, 50, { tl: 17, tr: 17, bl: 0, br: 0 }); g.fillStyle(0x2f9e5b, 1); g.fillCircle(x, y + 30, 8); g.fillStyle(0xe2453c, 1); g.fillCircle(x, y + 30, 4);
+    cookie(g, x, y - 34, 11);
+  }
+  bStable(g) {
+    const { x, y } = B.stable;
+    if (!S.lv.stable.built) {
+      g.lineStyle(4, 0xa9bbd2, 1); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, b2 = (i + .5) / 12 * TAU; g.lineBetween(x + Math.cos(a) * 95, y + 20 + Math.sin(a) * 50, x + Math.cos(b2) * 95, y + 20 + Math.sin(b2) * 50); }
+      g.fillStyle(0x8a5a34, 1); g.fillRect(x - 4, y - 10, 8, 50); g.fillRect(x - 36, y - 34, 72, 34); g.fillStyle(0xf5e2c0, 1); g.fillRect(x - 32, y - 30, 64, 26);
+      deer(g, x + 4, y - 7, 0, 1, .6);
+      g.fillStyle(0xd9b25b, 1); g.fillRoundedRect(x - 80, y + 30, 34, 22, 5); g.fillRoundedRect(x + 48, y + 36, 34, 22, 5);
+      return;
+    }
+    g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 72, 240, 34);
+    g.fillStyle(0x8a5a34, 1); g.fillRect(x - 100, y - 18, 200, 86);
+    g.lineStyle(2, 0x6b4426, 1); for (let i = -96; i < 100; i += 14) g.lineBetween(x + i, y - 18, x + i, y + 68);
+    g.fillStyle(0x7a2a24, 1); poly(g, [[x - 116, y - 16], [x + 116, y - 16], [x + 70, y - 70], [x - 70, y - 70]]); this.roofSnow(g, x - 116, x + 116, y - 28, y - 72, 36);
+    g.fillStyle(0x5a3a22, 1); g.fillRect(x - 34, y + 8, 68, 60); g.lineStyle(4, 0xd9b25b, 1); g.strokeRect(x - 34, y + 8, 68, 60); g.lineBetween(x - 34, y + 8, x + 34, y + 68); g.lineBetween(x + 34, y + 8, x - 34, y + 68);
+    g.fillStyle(0xd9b25b, 1); g.fillRoundedRect(x - 98, y + 46, 34, 22, 5); g.fillRoundedRect(x + 66, y + 46, 34, 22, 5);
+    this.win(g, x - 80, y + 4, 24, 20); this.win(g, x + 56, y + 4, 24, 20);
+  }
+  bPad(g) {
+    const { x, y } = B.pad;
+    g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 46, 250, 70);
+    g.fillStyle(0xa8794a, 1); g.fillEllipse(x, y + 36, 240, 92); g.fillStyle(0xb98a5a, 1); g.fillEllipse(x, y + 30, 230, 84);
+    g.lineStyle(2, 0x946a40, 1); for (let i = -100; i <= 100; i += 20) { const h = Math.sqrt(Math.max(0, 1 - (i / 115) ** 2)) * 40; g.lineBetween(x + i, y + 30 - h, x + i, y + 30 + h); }
+    g.fillStyle(0xffffff, .9); g.fillEllipse(x + 40, y + 22, 120, 36); g.lineStyle(3, 0xe2453c, .7); g.strokeEllipse(x + 40, y + 22, 120, 36);
+  }
+  mark(x, y) { this.markX = x; this.markY = y; this.markT = .6; }
+  pop(b) { if (this.parts.length > 140) return; const d = D[b]; this.parts.push({ k: b, x: d.x + rnd(-30, 30), y: d.y - 50, vx: rnd(-10, 10), vy: -45, life: 1, max: 1 }); }
+  puff(x, y, c, n) { for (let i = 0; i < n; i++) this.parts.push({ k: 'puff', c, x, y, vx: rnd(-50, 50), vy: rnd(-70, -10), life: .7, max: .7, r: rnd(3, 6) }); }
+  hearts(x, y, n) { for (let i = 0; i < n; i++) this.parts.push({ k: 'heart', x: x + rnd(-40, 40), y: y + rnd(-10, 10), vx: rnd(-20, 20), vy: rnd(-90, -50), life: 1.4 + i * .05, max: 1.5, r: rnd(6, 10) }); }
+  cookies(x, y, n) { for (let i = 0; i < n; i++) this.parts.push({ k: 'cookie', x: x + rnd(-30, 30), y: y + rnd(-10, 10), vx: rnd(-40, 40), vy: rnd(-120, -60), life: 1.6, max: 1.6, r: rnd(5, 8), grav: 1 }); }
+  feed(b) { // a cookie arcs from Santa into the station
+    const s = S.santa, d = D[b]; if (this.parts.length > 160) return;
+    this.parts.push({ k: 'cookie', x: s.x, y: s.y - 40, vx: (d.x - s.x + rnd(-40, 40)) / .55, vy: -260, life: .55, max: .55, r: 6, grav: 1 });
+  }
+  fly(x, y, s, big) { this.flies.push({ x, y, s, t: 0, big }); }
+  land(x, y) { this.flies.push({ x, y, s: 1, t: 0, big: true, land: true }); }
+  update() {
+    const now = performance.now(); const dt0 = this.lastNow ? Math.min(now - this.lastNow, 250) / 1000 : 0; this.lastNow = now;
+    const live = mode === 'play' && !paused;
+    if (live && !window.__hold) { this.acc += dt0; let n = 0; while (this.acc >= .025 && n < 12) { SIM.step(S, .025); this.acc -= .025; n++; } if (n >= 12) this.acc = 0; drainEvents(); }
+    const dt = live ? dt0 : dt0 * .3;
+    this.T += dt;
+    for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.grav) p.vy += 160 * dt; p.life -= dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    for (const f of this.flakes) { f.y += f.v * dt; f.x += Math.sin(this.T + f.w) * 10 * dt; if (f.y > SIM.H + 20) { f.y = -30; f.x = rnd(-50, SIM.W + 50); } }
+    for (const f of this.flies) f.t += dt; this.flies = this.flies.filter(f => f.t < 2.2);
+    if (this.markT > 0) this.markT -= dt;
+    this.draw();
+    if (view) updCards(view);
+    updHud(); tipTick(); if (live) hints(dt0);
+    if (ui.panel) { if (!SIM.near(S, ui.panel)) closePanel(); else renderPanel(); }
+  }
+  draw() {
+    const g = this.gd, T = this.T; g.clear();
+    tree(g, 330, 480, 2.1);
+    const LC = [0xff5a5a, 0xffd66b, 0x6fd3ff, 0xff9ad8, 0x8bff8b];
+    for (let i = 0; i < 18; i++) { const row = i % 3, yy = 480 - 34 - row * 36 + (i % 2) * 8, w = (34 - row * 8) * (((i * 7) % 10) / 10 - .5); const on = Math.sin(T * 3 + i * 1.7) > -.3; g.fillStyle(LC[i % 5], on ? 1 : .35); g.fillCircle(330 + w * 1.9, yy, 3.5); }
+    { const sy0 = 480 - 8 * 2.1 - 2 * 17 * 2.1 - 30 * 2.1; g.fillStyle(0xffd66b, 1); poly(g, [[330, sy0 - 12], [334, sy0 - 3], [343, sy0 - 3], [336, sy0 + 3], [339, sy0 + 12], [330, sy0 + 6], [321, sy0 + 12], [324, sy0 + 3], [317, sy0 - 3], [326, sy0 - 3]]); }
+    for (const [cx, cy] of [[B.shop.x - 61, B.shop.y - 78], [B.cottage.x + 45, B.cottage.y - 70]]) for (let i = 0; i < 4; i++) { const p = (T * .35 + i / 4) % 1; g.fillStyle(0xffffff, .55 * (1 - p)); g.fillCircle(cx + Math.sin(p * 6 + i) * 6 + p * 14, cy - p * 60, 6 + p * 10); }
+    { const n = Math.min(S.ore, 28), { x, y } = B.mine; const C = [0xc77dff, 0x6fe3ff, 0xff8ad8]; let i = 0; for (let row = 0; i < n; row++) for (let c = 0; c < 7 - row && i < n; c++, i++) ore(g, x + 62 + c * 11 + row * 5.5, y + 92 - row * 10, 7, C[i % 3]); }
+    { const n = Math.min(S.toys, 21), { x, y } = B.shop; g.fillStyle(0x8a5a34, 1); g.fillRect(x + 82, y + 82, 70, 10); let i = 0; for (let row = 0; i < n; row++) for (let c = 0; c < 5 - row && i < n; c++, i++) toy(g, x + 92 + c * 13 + row * 6.5, y + 82 - row * 14, i); }
+    { const n = S.pile, cap = SIM.pileCap(S), { x, y } = B.pad, shown = Math.min(n, 36), per = 8; let i = 0;
+      for (let row = 0; i < shown; row++) for (let c = 0; c < per - row && i < shown; c++, i++) { const [a, b2] = GIFT_C[i % GIFT_C.length]; gift(g, x - 108 + c * 13 + row * 6.5, y + 58 - row * 12, 12, a, b2); }
+      if (n >= cap) { const rows = Math.max(1, Math.ceil(shown / per)); g.lineStyle(3, 0xe2453c, .5 + .5 * Math.sin(T * 6)); g.strokeRoundedRect(x - 122, y + 58 - rows * 12 - 20, 124, rows * 12 + 28, 10); } }
+    if (S.lv.stable.built) S.autos.forEach((a, i) => { if (a.load) return; const x = B.stable.x - 75 + (i % 4) * 50, y = B.stable.y + 104; sleigh(g, x, y, .5, 0x3b7be0); deer(g, x + 30, y - 2, T * 2 + i, 1, .55); });
+    const s = S.santa;
+    if (!s.away) { deer(g, B.pad.x + 96, B.pad.y + 30, T * 2, 1, .9); deer(g, B.pad.x + 70, B.pad.y + 44, T * 2 + 1, 1, .9); sleigh(g, B.pad.x + 22, B.pad.y + 44, 1); }
+    const order = { mine: 0, shop: 0, wrap: 0, free: 0 }, ents = [];
+    S.elves.forEach((e, idx) => {
+      const hat = idx % 3 === 0 ? 0xe2453c : idx % 3 === 1 ? 0x2f9e5b : 0x3b7be0;
+      const slot = order[e.st]++;
+      let tx, ty;
+      if (e.st === 'free') { const a = slot * 2.4 + T * .15; tx = D.cottage.x + 75 + Math.cos(a) * 22 + (slot % 3) * 18; ty = D.cottage.y - 8 + Math.sin(a) * 8 + Math.floor(slot / 3) * 12; }
+      else { const d = D[e.st]; tx = d.x - 66 + (slot % 5) * 33; ty = d.y - 8 + Math.floor(slot / 5) * 18 + (slot % 2) * 5; }
+      if (e.tr > 0) { const fr = D[e.fr] || D.cottage, to = { x: tx, y: ty }; const p = 1 - e.tr / (e.tt || SIM.TRAVEL); const q = p * p * (3 - 2 * p); const xx = fr.x + (to.x - fr.x) * q; ents.push({ y: fr.y + (to.y - fr.y) * q, f: yy => elf(g, xx, yy, null, T * 9 + idx, true, hat) }); }
+      else { const working = e.st !== 'free' && S.st[e.st] === 'ok'; const munch = e.st !== 'free' && S.boost[e.st] > 0; ents.push({ y: ty, f: yy => elf(g, tx, yy, e.st === 'free' ? null : e.st, working ? T * (munch ? 12 : 7) + idx * 1.3 : 0, false, hat, munch) }); }
+    });
+    // cookie-trolley elf doing the rounds once the distributor is built
+    if (S.lv.cottage.dist) { const R = ['cottage', 'mine', 'shop', 'wrap', 'pad', 'stable']; const u = (T * .05) % 1 * R.length, i = Math.floor(u), f = u - i, A = D[R[i]], Bq = D[R[(i + 1) % R.length]]; const q = Math.min(1, f * 1.4); const tx2 = A.x + (Bq.x - A.x) * q, ty2 = A.y + 10 + (Bq.y - A.y) * q; const dir = Bq.x >= A.x ? 1 : -1;
+      ents.push({ y: ty2, f: yy => { const cx = tx2 + dir * 22; g.fillStyle(0x7d93b4, .35); g.fillEllipse(cx, yy + 1, 30, 7); g.fillStyle(0x8a5a34, 1); g.fillRoundedRect(cx - 14, yy - 20, 28, 14, 3); g.fillStyle(0x333333, 1); g.fillCircle(cx - 8, yy - 3, 3.5); g.fillCircle(cx + 8, yy - 3, 3.5); for (let j = 0; j < 3; j++) cookie(g, cx - 8 + j * 8, yy - 22, 4.5); elf(g, tx2, yy, null, T * 9, q < 1, 0xb8742a); } }); }
+    if (!s.away) { const walking = s.tx != null || !!(S.mv && (S.mv.x || S.mv.y)); if (s.tx != null && Math.abs(s.tx - s.x) > 2) this.face = s.tx < s.x ? -1 : 1; else if (S.mv && S.mv.x) this.face = Math.sign(S.mv.x); ents.push({ y: s.y, f: yy => santa(g, s.x, yy, T * 6, walking, this.face) }); }
+    ents.sort((a, b) => a.y - b.y).forEach(e => e.f(e.y));
+    if (this.markT > 0 && s.tx != null) { g.lineStyle(3, 0xffd66b, this.markT / .6); g.strokeEllipse(this.markX, this.markY, 40 * (1.2 - this.markT), 16 * (1.2 - this.markT)); }
+    for (const p of this.parts) {
+      const a = Math.min(1, p.life / p.max * 1.5);
+      if (p.k === 'puff') { g.fillStyle(p.c, a * .8); g.fillCircle(p.x, p.y, p.r); }
+      else if (p.k === 'heart') { g.fillStyle(0xff4f7a, a); g.fillCircle(p.x - p.r * .45, p.y, p.r * .55); g.fillCircle(p.x + p.r * .45, p.y, p.r * .55); poly(g, [[p.x - p.r, p.y + p.r * .1], [p.x + p.r, p.y + p.r * .1], [p.x, p.y + p.r * 1.1]]); }
+      else if (p.k === 'cookie') cookie(g, p.x, p.y, p.r);
+      else if (p.k === 'mine') ore(g, p.x, p.y, 7, 0xc77dff); else if (p.k === 'shop') toy(g, p.x, p.y + 7, Math.floor(p.x)); else gift(g, p.x, p.y + 6, 12, 0xe2453c, 0xffd66b);
+    }
+    for (const f of this.flies) {
+      let p = f.t / 2.2; if (f.land) p = 1 - p;
+      const x = f.x + p * p * (f.land ? -500 : 500), y = f.y - p * 340 - Math.sin(p * 3) * 20;
+      sleigh(g, x, y, f.s, f.big ? 0xc8282e : 0x3b7be0, false); deer(g, x + 62 * f.s, y - 6 * f.s, T * 12, 1, .8 * f.s);
+      if (f.big) santa(g, x - 6, y - 14, 0, false, 1);
+      for (let i = 0; i < 5; i++) { g.fillStyle(0xffd66b, .8); g.fillCircle(x - 40 * f.s - i * 14, y - 8 + Math.sin(i + T * 8) * 4, 3 - i * .4); }
+    }
+    const fg = this.gf; fg.clear(); fg.fillStyle(0xffffff, .85); for (const f of this.flakes) fg.fillCircle(f.x, f.y, f.r);
+  }
+}
+window.__npw = { SIM, get S() { return S; }, set S(v) { S = v; for (const b in cards) cards[b].sig = ''; if (scene) scene.drawStatic(); }, save, load, openPanel, closePanel, act, tapBuilding, get view() { return view; }, get mode() { return mode; }, get paused() { return paused; }, start, togglePause, ui, get scene() { return scene; }, drain: () => drainEvents() };
+
+function boot() {
+  $('load').remove();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), size = () => [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+  const [w, h] = size();
+  const game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: w, height: h, backgroundColor: '#e9f1fa', scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true }, scene: [Works] });
+  let t = 0; const onResize = () => { clearTimeout(t); t = setTimeout(() => { const [w2, h2] = size(); game.scale.resize(w2, h2); game.scale.setZoom(1 / dpr); if (scene) scene.layout(); }, 60); };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
+  window.__game = game;
+}
+if (!window.Phaser) $('load').textContent = 'The game could not load. Check your connection and reload.';
+else { const f = document.fonts ? Promise.all([document.fonts.load('700 40px Fredoka'), document.fonts.load('900 40px Nunito')]) : Promise.resolve(); Promise.race([f, new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(boot); }
+}
+</script>
+</body>
+</html>
