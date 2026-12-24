@@ -39,10 +39,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(24,48,20,.62);color:#fff;font:900 18px system-ui,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
 body:not(.playing) #hud,body:not(.playing) #bat,body:not(.playing) #snag{display:none}
-#bat{position:fixed;z-index:6;width:132px;height:132px;border-radius:50%;border:0;padding:0;cursor:pointer;--p:0;touch-action:none;display:grid;place-items:center;
-  background:conic-gradient(from 0deg,var(--fill) calc(var(--p) * 1turn),rgba(255,255,255,.18) 0);--fill:#ffcf3f;box-shadow:0 5px 16px rgba(0,0,0,.35)}
-#bat.red{--fill:#ff5a4a}
-#bat::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 calc(.92turn),rgba(255,70,60,.55) 0 1turn);-webkit-mask:radial-gradient(circle,transparent 59px,#000 60px);mask:radial-gradient(circle,transparent 59px,#000 60px)}
+#bat{position:fixed;z-index:6;width:132px;height:132px;border-radius:50%;border:4px solid #fff7e2;padding:0;cursor:pointer;touch-action:none;display:grid;place-items:center;background:#4a3418;box-shadow:0 5px 16px rgba(0,0,0,.35)}
 #bat span{position:relative;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#7a5a2e,#4a3418);display:grid;place-items:center;align-content:center;font:700 26px Fredoka,Nunito,sans-serif;color:#fff7e2;letter-spacing:.06em;line-height:1}
 #bat span small{display:block;font:800 11px Nunito,sans-serif;letter-spacing:.02em;opacity:.85;margin-top:3px}
 #bat.held span{background:radial-gradient(circle at 50% 35%,#a8803e,#6a4a1c)}
@@ -54,13 +51,13 @@ body:not(.desk) #bat small.k{display:none}
 #snag b{position:absolute;right:-4px;top:-4px;background:#ffcf3f;color:#3a2100;border-radius:12px;min-width:24px;height:24px;font-size:15px;line-height:24px;text-align:center}
 #snag.nope{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-#banner{position:fixed;left:0;right:0;z-index:4;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;transform:scale(.9)}
-#banner.on{opacity:1;transform:scale(1)}
-#banner b{display:inline-block;font:700 clamp(34px,7vmin,64px)/1.05 Fredoka,Nunito,sans-serif;color:#fff7e2;-webkit-text-stroke:2px #2b2416;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.35);letter-spacing:.02em}
-#banner b.bad{color:#ff8a7a}#banner b.good{color:#ffe25a}
-#banner small{display:block;margin:6px auto 0;font:900 clamp(15px,2.6vmin,20px)/1.3 Nunito,sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.7);max-width:min(560px,90vw)}
-#hint{position:fixed;left:50%;z-index:4;transform:translate(-50%,-100%);text-align:center;font-weight:900;font-size:16px;color:#fff;background:rgba(24,48,20,.72);padding:8px 14px;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .4s;max-width:min(520px,80vw)}
-#hint.on{opacity:1}
+#banner,#hint{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));z-index:4;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(24,48,20,.8);border-radius:14px;padding:5px 14px 6px;max-width:min(640px,calc(100vw - 150px));width:max-content;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#banner.on,#hint.on{opacity:1}
+body.bn #hint{opacity:0}
+#banner b{font:700 clamp(20px,3.6vmin,30px)/1.1 Fredoka,Nunito,sans-serif;color:#fff7e2;letter-spacing:.02em;margin-right:8px}
+#banner b.bad{color:#ff9a8a}#banner b.good{color:#ffe25a}
+#banner small{font:900 clamp(13px,2vmin,16px)/1.3 Nunito,sans-serif;color:#fff}
+#hint{font-weight:900;font-size:clamp(13px,2vmin,16px);color:#fff;line-height:1.3}
 .veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(18,40,16,.55);padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow:auto}
 .veil.show{display:grid}
 .card{text-align:center;max-width:620px;background:var(--cream);border-radius:28px;padding:22px 24px 20px;box-shadow:0 10px 0 #c9b27a,0 18px 40px rgba(0,0,0,.35);border:3px solid #e9d49a}
@@ -107,7 +104,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
     <g transform="rotate(-38 60 80)"><rect x="54" y="40" width="14" height="52" rx="5" fill="#e9c98f" stroke="#a07a3c" stroke-width="2"/><rect x="57" y="88" width="8" height="20" rx="3" fill="#2f6b2a"/></g>
   </svg>
   <h1>OVER AND OUT</h1>
-  <p>Backyard cricket, Christmas Eve. <b>Hold</b> to wind up, <b>let go</b> as the ball reaches the ring. Early pulls it <b>left</b>, late slices it <b>right</b>. Runs tick up until someone fields it, and along the ground into the fence is <b>four</b>.</p>
+  <p>Backyard cricket, Christmas Eve. <b>Hold</b> to wind up, <b>let go</b> when the marker on the <b>timing bar</b> hits the middle notch. Early pulls it <b>left</b>, late slices it <b>right</b>. Runs tick up until someone fields it, and along the ground into the fence is <b>four</b>.</p>
   <p>But hit it <b>over the fence on the full</b> and it's <b>over and out</b>. Don't hit it near Granny. Biscuit the dog will pinch the ball if he can.</p>
   <div class="cast"><span><b>Pip</b>: slow rollers</span><span><b>Uncle Kev</b>: sips, then spins</span><span><b>Cousin Jett</b>: far too fast</span></div>
   <p class="ctl" id="ctlText"></p>
@@ -336,6 +333,7 @@ class Match {
     }
     del.lateMax = Math.min(del.Wmax, (STUMP_Y - CONTACT_Y) / del.vEnd * .95);
     del.Wl = Math.min(del.Won, del.lateMax * .6);
+    this.del = del; del.red = this.redFor();
     this.del = del; this.ball = null; this.res = null;
     const bw = this.person(bid);
     for (const p of this.ppl) { p.st = p.id === bid ? 'bowl' : 'field'; p.tried = false; p.stun = 0; }
@@ -384,19 +382,44 @@ class Match {
     if (e > del.lateMax) return;
     this.hit(e);
   }
-  fullT() { return this.del ? Math.max(HOLD_FULL, this.del.tFl + .45) : HOLD_FULL; }
+  fullT() { return this.del ? Math.max(1.25, this.del.tFl + .45) : 1.25; }
   power() { const b = this.bat; return b.hold ? powerOf(this.T - b.hs, this.fullT()) : 0; }
-  hit(e) {
-    const del = this.del, b = this.bat, p = b.p;
+  // where a shot goes: e = release time minus arrival, p = power, jit = small random wobble (degrees)
+  launch(e, p, jit) {
+    const del = this.del;
     let q, th, k = 0;
     if (e < -del.Won) { q = 'early'; k = clamp((-e - del.Won) / (del.Wmax - del.Won), 0, 1); th = -(14 + 64 * k); }
     else if (e > del.Wl) { q = 'late'; k = clamp((e - del.Wl) / Math.max(.001, del.lateMax - del.Wl), 0, 1); th = 14 + 64 * k; }
     else { q = 'on'; th = e < 0 ? 10 * e / del.Won : 10 * e / Math.max(.001, del.Wl); }
-    th += this.R(-2.5, 2.5);
+    th += jit;
     const edge = k > .85, f = q === 'on' ? 1 : (.95 - .3 * k) * (edge ? .6 : 1);
     const spd = (7 + 19 * p) * f, vz = (.8 + 9.2 * p ** 6) * (q === 'on' ? 1 : 1 - .3 * k);
     const pos = this.delPos(del.tFl + clamp(e, -del.Wmax, del.lateMax)), a = th * DEG;
-    this.ball = { x: pos.x, y: Math.min(pos.y, CREASE_Y - .1), z: clamp(pos.z, .25, .8), vx: Math.sin(a) * spd, vy: -Math.cos(a) * spd, vz, touched: false, held: null, ht: 0, t0: this.T, pred: null, dirty: true, struck: false, band: false, snag: false, tree: false, hoist: false, inTramp: false, spin: 0, roof: false, lastFence: 0 };
+    return { q, k, edge, th, x: pos.x, y: Math.min(pos.y, CREASE_Y - .1), z: clamp(pos.z, .25, .8), vx: Math.sin(a) * spd, vy: -Math.cos(a) * spd, vz };
+  }
+  // would this launch clear the fence on the full? (ignores obstacles; exact parabola, so slightly generous vs the stepped physics)
+  clears(L) {
+    let tf = Infinity;
+    if (L.vx < 0) tf = Math.min(tf, (L.x - .1) / -L.vx); if (L.vx > 0) tf = Math.min(tf, (YW - .1 - L.x) / L.vx); if (L.vy < 0) tf = Math.min(tf, (L.y - .1) / -L.vy);
+    const tl = (L.vz + Math.sqrt(L.vz * L.vz + 2 * GR * L.z)) / GR;
+    return tf < tl && L.z + L.vz * tf - GR / 2 * tf * tf > FENCE_H;
+  }
+  // lowest power that could clear the fence on the full, anywhere in this ball's hitting window: the danger line for the meter
+  redFor() {
+    const del = this.del; let lo = 1.01;
+    for (let e = -del.Wmax; e <= del.lateMax + 1e-9; e += .003) for (const j of [-2.5, 0, 2.5]) {
+      if (!this.clears(this.launch(e, 1, j))) continue;
+      let a = 0, b = 1; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (this.clears(this.launch(e, m, j))) b = m; else a = m; }
+      lo = Math.min(lo, b);
+    }
+    return lo >= 1.01 ? 1.01 : Math.max(.3, lo - .015);
+  }
+  redAt() { return this.del && this.del.red != null ? this.del.red : 1.01; }
+  hit(e) {
+    const del = this.del, b = this.bat, p = b.p;
+    const L = this.launch(e, p, this.R(-2.5, 2.5)), q = L.q, edge = L.edge, th = L.th;
+    const pos = { x: L.x, y: L.y, z: L.z }, a = th * DEG, spd = Math.hypot(L.vx, L.vy), vz = L.vz;
+    this.ball = { x: pos.x, y: pos.y, z: pos.z, vx: L.vx, vy: L.vy, vz, touched: false, held: null, ht: 0, t0: this.T, pred: null, dirty: true, struck: false, band: false, snag: false, tree: false, hoist: false, inTramp: false, spin: 0, roof: false, lastFence: 0 };
     this.phase = 'live'; b.runT = 0; b.lastQ = q; this.runsDone = 0;
     this.stats.hits++; this.stats[q]++;
     this.emit('hit', { q, p, edge, th });
@@ -849,8 +872,8 @@ let desk = null;
 function setDesk(on) {
   if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
   $('ctlText').innerHTML = on
-    ? '<b>Hold Space</b> (or the mouse button) to wind up, <b>let go</b> to swing. Hold longer for more power; in the <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
-    : '<b>Hold anywhere</b> (or the big <b>BAT</b> button) to wind up, <b>let go</b> to swing. Hold longer for more power; in the <b>red</b> it can clear the fence.';
+    ? '<b>Hold Space</b> (or the mouse button) to wind up, <b>let go</b> to swing. The <b>power wedge</b> grows as you hold; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
+    : '<b>Hold anywhere</b> (or the big <b>BAT</b> button) to wind up, <b>let go</b> to swing. The <b>power wedge</b> grows as you hold; if it turns <b>red</b> it can clear the fence.';
 }
 setDesk(!isTouch);
 let holdSrc = null;
@@ -930,9 +953,6 @@ class Yard extends Phaser.Scene {
     if (this.resv === 'r') { bx = this.VW - s.r - 8 - RES / 2; by = Math.min(Bt - 76, this.P(0, CREASE_Y)[1]); nx = bx; ny = by - 124; }
     else { bx = this.VW / 2; by = Bt - RES / 2 + 4; nx = bx - 128; ny = by; }
     b.style.left = (bx - 66) + 'px'; b.style.top = (by - 66) + 'px'; sn.style.left = (nx - 38) + 'px'; sn.style.top = (ny - 38) + 'px';
-    const yardTop = this.P(0, 2)[1];
-    $('banner').style.top = Math.max(top + 4, yardTop) + 'px';
-    $('hint').style.top = (this.P(0, 21.2)[1]) + 'px';
     this.drawStatic();
   }
   P(x, y, z = 0) { return [this.ox + x * this.S, this.oy + (y * TILT - z * ZK) * this.S]; }
@@ -961,7 +981,7 @@ class Yard extends Phaser.Scene {
   }
   banner(title, sub = '', cls = '', dur = 1.7) {
     $('bnT').textContent = title; $('bnT').className = cls; $('bnS').textContent = sub; $('banner').classList.add('on');
-    clearTimeout(this.bnTo); this.bnTo = setTimeout(() => $('banner').classList.remove('on'), dur * 1000);
+    clearTimeout(this.bnTo); document.body.classList.add('bn'); this.bnTo = setTimeout(() => { $('banner').classList.remove('on'); document.body.classList.remove('bn'); }, dur * 1000);
   }
   hint(txt, on = true) { const h = $('hint'); if (txt) h.textContent = txt; h.classList.toggle('on', on); }
   burst(x, y, z, n, col, sp = 3, up = 3, size = 3, life = .8, grav = 9.8) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random() * sp; this.parts.push({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: Math.random() * up, col, size: size * (.6 + Math.random() * .7), life: life * (.6 + Math.random() * .6), grav }); } }
@@ -1070,9 +1090,9 @@ class Yard extends Phaser.Scene {
       $('snagN').textContent = m.snags; $('snag').classList.toggle('on', m.snags > 0);
     }
     const p = m.power(), b = $('bat');
-    if (p >= RED && !this.wasRed) { sfx.redzone(); if (!this.redHinted) { this.redHinted = true; this.hint('Red is a full swing: it might clear the fence! Hold on and your arms tire back to safe.', true); setTimeout(() => this.hint('', false), 2600); } }
-    this.wasRed = p >= RED;
-    if (Math.abs(p - (this.lastP || 0)) > .005 || m.bat.hold !== this.lastHold) { this.lastP = p; this.lastHold = m.bat.hold; b.style.setProperty('--p', p.toFixed(3)); b.classList.toggle('red', p >= RED); b.classList.toggle('held', m.bat.hold); }
+    const red = m.redAt(); if (p >= red && !this.wasRed) { sfx.redzone(); if (!this.redHinted) { this.redHinted = true; this.hint('Red wedge: too big, it can clear the fence! Let go sooner, or hold on and your arms tire back to safe.', true); setTimeout(() => this.hint('', false), 2600); } }
+    this.wasRed = p >= red;
+    if (Math.abs(p - (this.lastP || 0)) > .005 || m.bat.hold !== this.lastHold) { this.lastP = p; this.lastHold = m.bat.hold; b.classList.toggle('held', m.bat.hold); }
   }
   /* ----- static ground ----- */
   drawStatic() {
@@ -1091,9 +1111,8 @@ class Yard extends Phaser.Scene {
     for (let i = 0; i < 7; i++) { const [sx, sy] = P(1 + rnd() * 22, 1 + rnd() * 26); g.fillStyle(0xb8bf63, .45); g.fillEllipse(sx, sy, S * (1 + rnd() * 1.6), S * (.6 + rnd()) * TILT); }
     // fence shadow on the grass
     g.fillStyle(0x000000, .1); g.fillRect(lx, ly, rx - lx, S * .5 * TILT); g.fillRect(lx, ly, S * .35, ry - ly); g.fillRect(rx - S * .35, ly, S * .35, ry - ly);
-    // pitch
-    { const [a, b] = P(10.9, 12.3), [c, d] = P(13.1, 27.7); g.fillStyle(0xd9c58c, 1); g.fillRoundedRect(a, b, c - a, d - b, Math.min(S * .3, (c - a) / 2)); g.fillStyle(0xc6ae72, .6); const [e1, f1] = P(11.6, 13.4), [e2, f2] = P(12.4, 26.6); g.fillRect(e1, f1, e2 - e1, f2 - f1);
-      g.lineStyle(Math.max(1.5, S * .06), 0xffffff, .9); for (const cy of [CREASE_Y, FAR_Y + .7]) { const [p1, q1] = P(10.9, cy), [p2] = P(13.1, cy); g.lineBetween(p1, q1, p2, q1); } }
+    // pitch: just slightly worn grass, no proper strip
+    { const [a, b] = P(10.9, 12.6), [c, d] = P(13.1, 27.5); g.fillStyle(0x86c463, .35); g.fillRoundedRect(a, b, c - a, d - b, Math.min(S * .5, (c - a) / 2)); g.lineStyle(Math.max(1, S * .04), 0x5e9e42, .35); g.strokeRoundedRect(a, b, c - a, d - b, Math.min(S * .5, (c - a) / 2)); }
     // sprinkler patch and pool
     for (const o of y.obs) {
       if (o.k === 'sprink') { const [sx, sy] = P(o.x, o.y); g.fillStyle(0x4f9a3c, .7); g.fillEllipse(sx, sy, o.r * 2 * S, o.r * 2 * S * TILT); g.fillStyle(0x5aa846, .6); g.fillEllipse(sx, sy, o.r * 1.4 * S, o.r * 1.4 * S * TILT); }
@@ -1141,23 +1160,34 @@ class Yard extends Phaser.Scene {
     { const [a, b] = P(-.9, DECK_Y + .2, .8), [c] = P(YW + .9, DECK_Y + .2, .8); g.lineStyle(Math.max(2, S * .1), 0x7a4e2a, 1); g.lineBetween(a, b, c, b);
       const cols = [0xff4a4a, 0xffd83a, 0x4ad0ff, 0x6aff6a, 0xff7ad8];
       for (let i = 0; i < 26; i++) { const x = -.6 + i * (YW + 1.2) / 25, [sx, sy] = P(x, DECK_Y + .2, .8 - .12 * Math.abs(Math.sin(i * 1.7))); const on = (Math.floor(rt * 2) + i) % 3 !== 0; g.fillStyle(cols[i % 5], on ? 1 : .35); g.fillCircle(sx, sy + S * .1, Math.max(2, S * .09)); } }
-    // timing ring at the bat (top layer)
-    const R = this.fxg;
-    if (m.del && (m.phase === 'bowl' || (m.phase === 'run' && m.del.tRel - m.T < .5))) {
-      const del = m.del, left = del.tA - m.T, xa = m.delPos(del.tFl).x;
-      const k = clamp(left / 1.1, 0, 1), on = Math.abs(left) <= del.Won;
-      const [sx, sy] = P(xa, CONTACT_Y);
-      R.fillStyle(on ? 0x8aff5a : 0xffffff, on ? .35 : .12); R.fillEllipse(sx, sy, S * .9, S * .9 * TILT);
-      R.lineStyle(Math.max(2, S * .08), on ? 0x8aff5a : 0xffffff, .9); R.strokeEllipse(sx, sy, S * (.9 + 4.2 * k), S * (.9 + 4.2 * k) * TILT);
-      R.lineStyle(Math.max(1.5, S * .05), 0xffffff, .55); R.strokeEllipse(sx, sy, S * .9, S * .9 * TILT);
-    }
     this.drawBall(g);
     this.drawMagpie(g);
     // particles
     for (const p of this.parts) { const [sx, sy] = P(p.x, p.y, p.z); this.fxg.fillStyle(p.col, clamp(p.life * 2, 0, 1)); this.fxg.fillCircle(sx, sy, p.size * S / 28); }
-    // power arc over the batter
-    const pw = m.power();
-    if (m.bat.hold) { const [sx, sy] = this.P(this.batPos()[0], this.batPos()[1], 0); const r = S * 1.3; this.fxg.lineStyle(Math.max(3, S * .14), 0x000000, .25); this.fxg.beginPath(); this.fxg.arc(sx, sy - S * 1.4, r, Math.PI * .8, Math.PI * 2.2, false); this.fxg.strokePath(); this.fxg.lineStyle(Math.max(3, S * .14), pw >= RED ? 0xff4a3a : 0xffd23a, 1); this.fxg.beginPath(); this.fxg.arc(sx, sy - S * 1.4, r, Math.PI * .8, Math.PI * (.8 + 1.4 * pw), false); this.fxg.strokePath(); }
+    this.drawGauges();
+  }
+  /* timing bar (centre of the deck) and power wedge (left of it), both on the top layer */
+  drawGauges() {
+    const m = this.m, del = m.del, R = this.fxg, S = this.S, b = m.bat;
+    if (!this.started || !del || m.phase === 'end' || m.phase === 'sneak' || m.phase === 'sneakAsk') return;
+    const [cx, cy0] = this.P(CX, 29.75), cy = Math.min(cy0, this.VH - 12), hw = clamp(S * 4.2, 110, 210), bh = clamp(S * .34, 8, 14), SPAN = .6;
+    const ex = e => cx + clamp(e / SPAN, -1, 1) * hw;
+    R.fillStyle(0x1e2a16, .75); R.fillRoundedRect(cx - hw - 10, cy - bh - 8, hw * 2 + 20, bh * 2 + 16, bh + 6);
+    R.fillStyle(0x6b7560, 1); R.fillRect(cx - hw, cy - bh / 2, hw * 2, bh);
+    R.fillStyle(0xffa94a, 1); R.fillRect(ex(-del.Wmax), cy - bh / 2, ex(-del.Won) - ex(-del.Wmax), bh); R.fillRect(ex(del.Wl), cy - bh / 2, ex(del.lateMax) - ex(del.Wl), bh);
+    R.fillStyle(0x7be05a, 1); R.fillRect(ex(-del.Won), cy - bh / 2, ex(del.Wl) - ex(-del.Won), bh);
+    R.fillStyle(0xffffff, 1); R.fillRect(cx - 1.5, cy - bh, 3, bh * 2);
+    R.fillTriangle(cx - hw - 2, cy, cx - hw + 8, cy - 6, cx - hw + 8, cy + 6); R.fillTriangle(cx + hw + 2, cy, cx + hw - 8, cy - 6, cx + hw - 8, cy + 6);
+    const frozen = b.swingT >= del.tRun && m.T - b.swingT < 1.0, e = frozen ? b.swingT - del.tA : m.T - del.tA, live = frozen || ['run', 'bowl'].includes(m.phase);
+    if (live) { const x = ex(e), a = e < -SPAN ? .45 : 1; R.fillStyle(0x000000, .35 * a); R.fillRoundedRect(x - 4, cy - bh - 5, 8, bh * 2 + 10, 3); R.fillStyle(frozen ? 0xfff07a : 0xffffff, a); R.fillRoundedRect(x - 3, cy - bh - 4, 6, bh * 2 + 8, 3); }
+    const red = m.redAt(), pw = m.power(), wl = clamp(S * 3.2, 80, 150), wh = clamp(S * .9, 20, 34);
+    const wx = cx - hw - 26 - wl, wy = cy + wh / 2, hot = b.hold && pw >= red, pulse = hot ? .5 + .5 * Math.sin(this.rt * 22) : 0;
+    const pt = u => [wx + u * wl, wy - u * wh];
+    R.fillStyle(0x1e2a16, .75); R.fillTriangle(wx - 6, wy + 5, wx + wl + 6, wy + 5, wx + wl + 6, wy - wh - 6);
+    R.fillStyle(0x6b7560, 1); R.fillTriangle(wx, wy, wx + wl, wy, wx + wl, wy - wh);
+    if (b.hold && pw > 0) { const [px, py] = pt(pw); R.fillStyle(hot ? 0xff3b2f : 0xffd23a, 1); R.fillTriangle(wx, wy, px, wy, px, py); }
+    if (red <= 1) { const [rx, ry] = pt(red); R.lineStyle(2, 0xff3b2f, 1); R.lineBetween(rx, wy + 3, rx, ry - 3); }
+    if (hot) { R.lineStyle(2 + 3 * pulse, 0xffffff, .9); R.strokeTriangle(wx - 2, wy + 2, wx + wl + 2, wy + 2, wx + wl + 2, wy - wh - 3); }
   }
   dashRing(g, x, y, r, col, a, n, w) { g.lineStyle(w, col, a); const S = this.S; for (let i = 0; i < n; i++) { const a0 = i / n * TAU + this.rt * .2, a1 = a0 + TAU / n * .55; const [p1, q1] = this.P(x + Math.cos(a0) * r, y + Math.sin(a0) * r), [p2, q2] = this.P(x + Math.cos(a1) * r, y + Math.sin(a1) * r); g.lineBetween(p1, q1, p2, q2); } }
   /* ----- characters ----- */
@@ -1453,7 +1483,7 @@ function startGame() {
   holdSrc = null;
   scene.newMatch((Math.random() * 2 ** 32) >>> 0); scene.started = true; scene.paused = false; scene.lastNow = performance.now(); scene.hudKey = null;
   sfx.start();
-  scene.hint(desk ? 'Hold Space to wind up. Let go as the ball reaches the ring.' : 'Hold the BAT button (or anywhere) to wind up. Let go as the ball reaches the ring.', true);
+  scene.hint(desk ? 'Hold Space to wind up. Let go when the marker hits the middle notch.' : 'Hold BAT (or anywhere) to wind up. Let go when the marker hits the middle notch.', true);
 }
 function gameOver() {
   const m = scene.m; document.body.classList.remove('playing'); $('sneak').classList.remove('show'); scene.hint('', false); holdSrc = null;
