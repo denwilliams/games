@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
-<meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills. Four levels (neon street, old subway, rooftop concert, backstage), each with its own boss, plus demons that burrow up from the ground and dive from the sky. Works with on-screen touch controls on phones and tablets or with a keyboard. Similar to classic arcade brawlers.">
+<meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills. Four levels (neon street, old subway, rooftop concert, backstage), each with its own boss, plus demons that burrow up from the ground and dive from the sky. Works with on-screen touch controls on phones and tablets or with a keyboard, and up to three can play together on one big screen with phones as controllers. Similar to classic arcade brawlers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
@@ -69,6 +69,38 @@ body.ingame #top{display:flex}
 #pause h2{font:400 clamp(34px,7vmin,64px) Bungee,'Chakra Petch',sans-serif;margin:0 0 20px;color:var(--cy);text-shadow:0 0 18px var(--cy)}
 #pause button{display:block;margin:12px auto;min-width:220px;min-height:52px;border-radius:26px;border:2px solid var(--pk);background:rgba(255,63,164,.18);color:#fff;font:700 18px 'Chakra Petch',sans-serif;letter-spacing:.05em}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* Play together (phones as controllers) */
+#mpBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:6;display:none;min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--cy);background:rgba(10,5,23,.72);color:#dffcff;font:400 16px Bungee,'Chakra Petch',sans-serif;letter-spacing:.04em;box-shadow:0 0 16px rgba(62,240,255,.35)}
+body.title #mpBtn{display:block}
+body.watch #ctl{display:none!important}
+#lobby{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(10,5,23,.9);overflow:auto;padding:12px;touch-action:pan-y}
+#lobby.show{display:grid}
+.lb{width:min(980px,100%);background:rgba(20,10,44,.97);border:2px solid var(--pk);border-radius:22px;padding:16px 20px;position:relative;box-shadow:0 0 40px rgba(255,63,164,.25)}
+.lb h2{font:400 clamp(24px,4vmin,36px) Bungee,'Chakra Petch',sans-serif;margin:0 60px 10px 0;color:#ffe3f4;text-shadow:0 0 14px var(--pk)}
+#lbX{position:absolute;top:10px;right:10px;width:48px;height:48px;border-radius:50%;border:2px solid rgba(244,234,255,.5);background:transparent;color:#fff;font:700 22px system-ui,sans-serif;padding:0}
+.lbc{display:flex;gap:22px;flex-wrap:wrap}
+.lbj{flex:0 0 auto;text-align:center;width:min(260px,100%);margin:0 auto}
+#lbQr{width:220px;height:220px;border-radius:12px;background:#fff;display:block;margin:0 auto;image-rendering:pixelated}
+#lbCode{font:400 46px Bungee,'Chakra Petch',sans-serif;letter-spacing:.18em;padding-left:.18em;color:var(--cy);text-shadow:0 0 14px var(--cy);margin:8px 0 2px}
+.lbj p{margin:4px 0;font-size:14px;color:#c9b8ff;line-height:1.35;overflow-wrap:anywhere}
+.lbs{flex:1 1 380px;min-width:0}
+#lbList{list-style:none;margin:0 0 8px;padding:0}
+#lbList li{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 12px;margin:6px 0;border-radius:14px;background:rgba(42,28,74,.6);border:2px solid var(--c,#3a2a5a);font:700 16px 'Chakra Petch',sans-serif;color:#e9dcff}
+#lbList li .d{width:16px;height:16px;border-radius:50%;background:var(--c,#3a2a5a);box-shadow:0 0 8px var(--c,transparent);flex:none}
+#lbList li b{font:400 18px Bungee,'Chakra Petch',sans-serif;color:var(--c,#c9b8ff)}
+#lbList li .m{margin-left:auto;font-size:12px;letter-spacing:.08em;padding:3px 8px;border-radius:9px;border:1.5px solid currentColor;white-space:nowrap}
+.m.direct{color:#9dff3a}.m.relay{color:#ffc83d}.m.link,.m.here{color:#c9b8ff}.m.off{color:#ff8a9a}
+.lbrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.lbrow>span{font:700 15px 'Chakra Petch',sans-serif;color:#c9b8ff;min-width:96px}
+.chip{min-height:44px;min-width:72px;padding:0 12px;border-radius:22px;border:2px solid var(--c,#6a5a8a);background:transparent;color:var(--c,#c9b8ff);font:400 15px Bungee,'Chakra Petch',sans-serif}
+.chip.on{background:var(--c,#6a5a8a);color:#140a2c}
+.chip:disabled{opacity:.28}
+#lbLv{flex:1;text-align:center;font:400 16px Bungee,'Chakra Petch',sans-serif;color:#ffe3f4}
+#lbStart{display:block;width:100%;min-height:60px;border-radius:30px;border:2px solid var(--pk);background:var(--pk);color:#140a2c;font:400 24px Bungee,'Chakra Petch',sans-serif;margin:12px 0 6px}
+#lbStart:disabled{background:transparent;color:#a898c8;border-color:#6a5a8a}
+.lbn{font-size:13px;color:#a898c8;margin:6px 0;line-height:1.35}
+.lbn.err{color:#ff8a9a;font-size:15px}
+#lbEnd{min-height:44px;border-radius:22px;border:2px solid #6a5a8a;background:transparent;color:#c9b8ff;font:700 14px 'Chakra Petch',sans-serif;padding:0 16px}
 </style>
 </head>
 <body>
@@ -84,6 +116,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </div>
   <div id="top"><button id="bMute" aria-label="Sound on or off">♪</button><button id="bPause" aria-label="Pause">II</button></div>
   <div id="pause"><div><h2>PAUSED</h2><button id="pResume">Resume</button><button id="pSelect">Pick fighter</button><button id="pGames">All games</button></div></div>
+  <button id="mpBtn" aria-label="Play together, with phones as controllers">PLAY TOGETHER</button>
+  <div id="lobby" role="dialog" aria-label="Play together"><div class="lb">
+    <button id="lbX" aria-label="Close">×</button>
+    <h2>PLAY TOGETHER</h2>
+    <div class="lbc">
+      <div class="lbj"><canvas id="lbQr" width="220" height="220" aria-label="QR code to join on a phone"></canvas>
+        <div id="lbCode">····</div><p id="lbUrl"></p></div>
+      <div class="lbs">
+        <ul id="lbList"></ul>
+        <div class="lbrow"><span>This screen</span><div id="lbHost" class="lbrow" style="margin:0"></div></div>
+        <div class="lbrow"><span>Level</span><button class="chip" id="lbPrev" aria-label="Previous level">◀</button><div id="lbLv"></div><button class="chip" id="lbNext" aria-label="Next level">▶</button></div>
+        <button id="lbStart">START</button>
+        <p class="lbn" id="lbMsg"></p>
+        <p class="lbn">Up to 3 players, one idol each. Phones on the same wifi link straight to this screen; if they can't, their buttons go through the internet instead (a little slower). A knocked-out player gets back up when a teammate stands next to them.</p>
+        <button id="lbEnd">End session</button>
+      </div>
+    </div>
+  </div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
 <script>
@@ -702,7 +752,8 @@ function buildCity(sc,withArena){
 /* ---------- title + level select ---------- */
 class Title extends Phaser.Scene{
   constructor(){super('title')}
-  create(){buildCity(this,false);document.body.classList.remove('ingame');this.started=false;
+  create(){buildCity(this,false);document.body.classList.remove('ingame');document.body.classList.add('title');this.started=false;
+    this.events.once('shutdown',()=>{document.body.classList.remove('title');lobbyHide()});if(NET.code)setTimeout(()=>{if(window.__title===this&&!this.started)lobbyShow()},50);
     const cam=this.cameras.main;this.tweens.add({targets:cam,scrollX:{from:0,to:900},duration:26000,yoyo:true,repeat:-1,ease:'Sine.inOut'});
     const shade=this.add.graphics().setScrollFactor(0).setDepth(50);shade.fillStyle(0x0a0517,.5);shade.fillRect(0,0,W,H);
     const t=this.add.text(W/2,128,'K-POP',{fontFamily:'Bungee, sans-serif',fontSize:'108px',color:'#ffe3f4',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
@@ -728,7 +779,7 @@ class Title extends Phaser.Scene{
     k.on('keydown-LEFT',()=>mv(-1));k.on('keydown-A',()=>mv(-1));k.on('keydown-RIGHT',()=>mv(1));k.on('keydown-D',()=>mv(1));
     k.on('keydown-ENTER',()=>this.go(this.sel));k.on('keydown-SPACE',()=>this.go(this.sel));
     window.__title=this}
-  go(i){if(this.started)return;this.started=true;auInit();S.level=i;sfx('pick');this.scene.start('select')}
+  go(i){if(this.started||lobbyOpen())return;this.started=true;auInit();S.level=i;sfx('pick');this.scene.start('select')}
   update(time){const t=time/1000;
     this.chips.forEach((c,i)=>{const on=i===this.sel,g=c.bg;g.clear();g.fillStyle(0x140a2c,c.open?.94:.7);g.fillRoundedRect(c.cx-104,c.cy-46,208,92,16);
       const col=c.open?[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a][i]:0x3a2a5a;g.lineStyle(on?4:2,col,on?1:.5);g.strokeRoundedRect(c.cx-104,c.cy-46,208,92,16);
@@ -772,7 +823,7 @@ class Select extends Phaser.Scene{
 /* ---------- the stage ---------- */
 class Game extends Phaser.Scene{
   constructor(){super('game')}
-  create(data){data=data||{};const F=this.F=FIGHTERS[S.fi];document.body.classList.add('ingame');
+  create(data){data=data||{};this.mp=!!(data.mp&&NET.code);document.body.classList.add('ingame');
     const L=this.L=clamp(Number.isInteger(data.level)?data.level:S.level,0,LEVELS.length-1);S.level=L;const LV=this.LV=LEVELS[L];
     BUILD[LV.theme](this);
     const cam=this.cameras.main;cam.setZoom(Z);cam.scrollY=(H-VH)/2;this.uiCam=this.cameras.add(0,0,W,H);
@@ -781,10 +832,14 @@ class Game extends Phaser.Scene{
     this.fx=this.add.graphics().setDepth(5000).setBlendMode(Phaser.BlendModes.ADD);
     this.hud=this.add.graphics().setScrollFactor(0).setDepth(9000);
     this.parts=[];this.slashes=[];this.orbs=[];this.enemies=[];this.pickups=[];this.quakes=[];this.shocks=[];
-    const hp0=Number.isFinite(data.hp)?clamp(Math.round(data.hp),1,F.hp):F.hp;
-    this.p={F,x:160,y:450,z:0,vz:0,kx:0,face:1,st:'idle',at:0,step:0,queued:false,hp:hp0,max:F.hp,inv:0,walk:0,jAtk:false,at2:0,jHit:new Set(),trail:[],buf:0,jbuf:0,sbuf:0,g:this.add.graphics()};
-    this.hype=0;this.combo=0;this.comboT=0;this.maxCombo=0;this.score=data.score|0;this.startScore=this.score;this.startHp=hp0;this.dmgTaken=0;this.freeze=0;this.elapsed=0;this.clock=0;this.over=false;this.paused=false;this.won=false;
+    this.scrollX=0;this.ps=[];
+    if(this.mp){for(const r of mpRoster())this.addPlayer(r,data.hps&&data.hps[r.id]);if(!this.ps.length)this.addPlayer({id:'host',local:true,fi:S.fi,slot:1})}
+    else this.addPlayer({id:'solo',local:true,fi:S.fi},data.hp);
+    this.p=this.ps[0];const F=this.F=this.p.F,hp0=this.p.hp,n=this.pn=this.ps.length;this.waiting=false;
+    this.combo=0;this.comboT=0;this.maxCombo=0;this.score=data.score|0;this.startScore=this.score;this.startHp=hp0;this.dmgTaken=0;this.freeze=0;this.elapsed=0;this.clock=0;this.over=false;this.paused=false;this.won=false;
     this.segs=LV.segs;this.hpM=LV.hpM;this.dmM=LV.dmM;this.tokMax=LV.tok;this.carded=new Set();this.card=null;
+    // more players: tougher demons, bigger waves, more of them allowed to swing at once
+    this.bossM=1;if(n>1){this.hpM*=1+.3*(n-1);this.bossM=1+.6*(n-1);this.tokMax+=n-1}
     this.segI=0;this.wave=0;this.locked=false;this.scrollX=0;this.goT=0;this.boss=null;
     const K=Phaser.Input.Keyboard.KeyCodes;
     this.keys=this.input.keyboard.addKeys({l:K.LEFT,r:K.RIGHT,u:K.UP,d:K.DOWN,a:K.A,dd:K.D,w:K.W,s:K.S,j:K.J,z:K.Z,k:K.K,x:K.X,sp:K.SPACE,l2:K.L,c:K.C,p:K.P,esc:K.ESC,m:K.M,en:K.ENTER});
@@ -798,6 +853,8 @@ class Game extends Phaser.Scene{
     this.tGo=T(W-30,250,'GO ▶',44,'#ffc83d').setOrigin(1,.5).setFontFamily('Bungee, sans-serif').setVisible(false);this.tGo.setShadow(0,0,'#ff9b1a',16,false,true);
     this.tBoss=T(W/2,H-44,'',16,'#ff8a9a').setOrigin(.5,1).setVisible(false);
     this.banner=T(W/2,200,'',64,'#ffffff').setOrigin(.5).setFontFamily('Bungee, sans-serif').setAlpha(0);
+    this.tWait=T(W/2,H/2-40,'WAITING FOR A CONTROLLER…',30,'#ffe3f4').setOrigin(.5).setFontFamily('Bungee, sans-serif').setVisible(false);this.tWait.setShadow(0,0,'#ff3fa4',14,false,true);
+    if(this.mp){this.tName.setVisible(false);this.tHype.setVisible(false);if(!this.ps.some(q=>q.local))document.body.classList.add('watch')}
     this.ui=[];
     this.input.keyboard.on('keydown-P',()=>this.togglePause());this.input.keyboard.on('keydown-ESC',()=>this.togglePause());this.input.keyboard.on('keydown-M',()=>setMute(!S.muted));
     setMusic(LV.mus);AU.intense=false;AU.t0=now();musicStart(false);this.startSeg(0);
@@ -806,9 +863,40 @@ class Game extends Phaser.Scene{
     this.introT=1.9;const ig=this.add.graphics().setScrollFactor(0).setDepth(9400);ig.fillStyle(0x0a0517,.72);ig.fillRect(0,170,W,190);ig.fillStyle(F.color,1);ig.fillRect(0,170,W,4);ig.fillRect(0,356,W,4);
     this.intro=[ig,T(W/2,222,'LEVEL '+(L+1),62,'#ffffff').setOrigin(.5).setFontFamily('Bungee, sans-serif').setShadow(0,0,hex(F.color),18,false,true),
       T(W/2,286,LV.name,30,hex(F.color)).setOrigin(.5).setFontFamily('Bungee, sans-serif'),T(W/2,326,LV.sub,18,'#e9dcff').setOrigin(.5)].map(o=>o.setDepth(9400));
-    this.events.once('shutdown',()=>{musicStop();document.body.classList.remove('ingame','menu','showhint');$('pause').classList.remove('show');window.__scene=null});
+    this.events.once('shutdown',()=>{musicStop();document.body.classList.remove('ingame','menu','showhint','watch');$('pause').classList.remove('show');window.__scene=null});
     this._lt=0;this.manual=false;window.__scene=this}
-  togglePause(f){if(this.over)return;this.paused=f===undefined?!this.paused:f;$('pause').classList.toggle('show',this.paused);document.body.classList.toggle('menu',this.paused);
+  addPlayer(r,hp){const F=FIGHTERS[r.fi]||FIGHTERS[0],i=this.ps.length,hp0=Number.isFinite(hp)?clamp(Math.round(hp),1,F.hp):F.hp,P0=[[160,450],[105,395],[105,505]][i%3];
+    const p={id:r.id,peer:r.peer||null,local:!!r.local,slot:r.slot||i+1,F,x:this.scrollX+P0[0],y:P0[1],z:0,vz:0,kx:0,face:1,st:'idle',at:0,step:0,queued:false,hp:hp0,max:F.hp,inv:0,walk:0,jAtk:false,at2:0,jHit:new Set(),trail:[],buf:0,jbuf:0,sbuf:0,g:this.add.graphics(),hype:0,rv:0,away:false,awayT:0,gone:false};
+    if(p.peer){const R=p.peer.I;R.atk=R.jump=R.sp=0;R.hold=false}
+    if(this.mp){p.lab=this.add.text(0,0,'P'+p.slot,{fontFamily:'Bungee, sans-serif',fontSize:'22px',color:hex(F.color),resolution:2}).setOrigin(.5,1);p.lab.setShadow(0,0,'#000000',6,false,true)}
+    this.ps.push(p);return p}
+  isUp(q){return !q.gone&&!q.away&&q.st!=='ko'}
+  hitList(){return this.mp?this.ps.filter(q=>!q.gone&&!q.away):this.ps}
+  hitAll(cond,fn){let any=false;for(const q of this.hitList())if(cond(q)&&fn(q))any=true;return any}
+  // each demon picks a standing player to chase, spreading out over the team
+  target(e,dt){if(!this.mp)return this.p;e.tpT=(e.tpT||0)-dt;const cur=e.tp;if(cur&&this.isUp(cur)&&e.tpT>0)return cur;
+    let best=null,bd=1e9;for(const q of this.ps){if(!this.isUp(q))continue;let n=0;for(const o of this.enemies)if(o!==e&&!o.dead&&o.tp===q)n++;
+      const d=Math.abs(q.x-e.x)+Math.abs(q.y-e.y)*1.5+n*70-(q===cur?60:0);if(d<bd){bd=d;best=q}}
+    e.tpT=rnd(1.5,2.5);return best||cur||this.ps.find(q=>!q.gone)||this.p}
+  camLead(){const xs=this.ps.filter(q=>this.isUp(q)).map(q=>q.x);if(!xs.length)return this.scrollX;return Math.min(Math.max(...xs)-VW*.42,Math.min(...xs)-40)}
+  // multiplayer upkeep: drop-ins, dropped phones (grace period), revives, and the all-down check
+  updMp(dt){
+    for(const r of mpRoster())if(this.ps.length<3&&!this.ps.some(q=>q.id===r.id)){const p=this.addPlayer(r);p.inv=2;this.popup(p.x,p.y-170,'P'+p.slot+' JOINS!',hex(p.F.color),22)}
+    for(const p of this.ps){if(p.local)continue;const pe=NET.peers.get(p.id);if(pe)p.peer=pe;const on=!!pe&&netLive(pe);
+      if(on&&p.gone){const a=this.ps.find(q=>q!==p&&this.isUp(q));Object.assign(p,{gone:false,away:false,st:'idle',at:0,z:0,vz:0,kx:0,hp:Math.round(p.max*.5),inv:2,rv:0,x:a?a.x-60:this.scrollX+160,y:a?a.y:450});
+        this.popup(p.x,p.y-170,'P'+p.slot+' IS BACK!',hex(p.F.color),22)}
+      else if(!on&&!p.away&&!p.gone){p.away=true;p.awayT=0;if(p.st!=='ko'){p.st='idle';p.heldBy=null}this.popup(p.x,p.y-170,'P'+p.slot+' DROPPED',hex(p.F.color),20)}
+      else if(on&&p.away){p.away=false;p.inv=1.5;this.popup(p.x,p.y-170,'P'+p.slot+' IS BACK!',hex(p.F.color),22)}
+      if(p.away){p.awayT+=dt;if(p.awayT>MP_GRACE){p.away=false;p.gone=true;this.popup(p.x,p.y-170,'P'+p.slot+' LEFT','#c9b8ff',20)}}}
+    for(const p of this.ps){if(p.st!=='ko'||p.gone||p.away)continue;let near=false;
+      for(const q of this.ps)if(q!==p&&this.isUp(q)&&Math.abs(q.x-p.x)<85&&Math.abs(q.y-p.y)<45)near=true;
+      p.rv=near?p.rv+dt/MP_REVIVE:Math.max(0,p.rv-dt*.35);if(p.rv>=1)this.revive(p)}
+    const up=this.ps.some(q=>this.isUp(q)),away=this.ps.some(q=>q.away);
+    this.waiting=!up&&away;if(!up&&!away&&!this.over)this.gameOver()}
+  revive(p){p.st='down';p.at=.3;p.z=0;p.vz=0;p.kx=0;p.rv=0;p.hp=Math.round(p.max*.4);p.inv=2.2;sfx('pick');this.burst(p.x,p.y-60,0x9dff3a,14);
+    this.parts.push({t:'ring',x:p.x,y:p.y,r:20,vr:420,life:.4,max:.4,col:0x9dff3a,w:8});this.popup(p.x,p.y-150,'REVIVED!','#9dff3a',26)}
+  nextHps(){const o={};for(const q of this.ps){const h=q.st==='ko'||q.gone?q.max*.4:q.hp+q.max*.4;o[q.id]=Math.min(q.max,Math.round(h))}return o}
+  togglePause(f){if(this.over)return;$('pSelect').textContent=this.mp?'Lobby':'Pick fighter';this.paused=f===undefined?!this.paused:f;$('pause').classList.toggle('show',this.paused);document.body.classList.toggle('menu',this.paused);
     if(AU.ctx){if(this.paused)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})}}
   showBanner(s,col,dur=1100){const b=this.banner;b.setText(s).setColor(col).setAlpha(1).setScale(1.6);b.setShadow(0,0,col,20,false,true);this.tweens.killTweensOf(b);
     this.tweens.add({targets:b,scale:1,duration:220,ease:'Back.out'});this.tweens.add({targets:b,alpha:0,delay:dur,duration:300})}
@@ -821,17 +909,18 @@ class Game extends Phaser.Scene{
     const tx=[this.T(W/2-110,112,'NEW DEMON',16,'#ffc83d'),this.T(W/2-110,134,c.name,34,hex(c.col),{fontFamily:'Bungee, sans-serif',fontStyle:'normal'}),
       this.T(W/2-110,182,c.tip,17,'#f4eaff',{wordWrap:{width:380}})].map(o=>o.setDepth(9302));
     this.card={type,t:0,objs:[g,demo,...tx],demo}}
-  readInput(){const k=this.keys,JD=Phaser.Input.Keyboard.JustDown;let x=IN.sx,y=IN.sy;
+  readInput(p){if(p&&p.peer){const R=p.peer.I,fresh=performance.now()-p.peer.lastIn<1200,I={x:fresh?R.x:0,y:fresh?R.y:0,atk:R.atk>0,jump:R.jump>0,sp:R.sp>0,hold:fresh&&R.hold,aim:0};R.atk=R.jump=R.sp=0;return I}
+    const k=this.keys,JD=Phaser.Input.Keyboard.JustDown;let x=IN.sx,y=IN.sy;
     if(k.l.isDown||k.a.isDown)x=-1;if(k.r.isDown||k.dd.isDown)x=1;if(k.u.isDown||k.w.isDown)y=-1;if(k.d.isDown||k.s.isDown)y=1;
     const I={x,y,atk:IN.atk>0||JD(k.j)||JD(k.z),jump:IN.jump>0||JD(k.k)||JD(k.x)||JD(k.sp),sp:IN.sp>0||JD(k.l2)||JD(k.c),hold:IN.hold.atk||k.j.isDown||k.z.isDown,aim:IN.atkDir};
     IN.atk=IN.jump=IN.sp=0;IN.atkDir=0;return I}
   startSeg(i){const s=this.segs[i];this.locked=true;this.wave=0;this.spawnWave();
     if(s.boss){AU.intense=true;this.showBanner('WARNING','#ff3b5b',1500);sfx('roar');this.cameras.main.shake(500,.008);this.tBoss.setText(EDEF[s.waves[0][0]].name).setVisible(true)}}
-  spawnWave(){const s=this.segs[this.segI],w=s.waves[this.wave++];
+  spawnWave(){const s=this.segs[this.segI],w0=s.waves[this.wave++],w=w0.slice();if(!s.boss)for(let k=1;k<this.pn;k++)w.push(w0[k%w0.length]);
     w.forEach((type,i)=>{const side=s.boss?1:(i%2?-1:1),x=this.scrollX+(side>0?VW+90+i*40:-90-i*40);this.spawn(type,x,rnd(TOP+20,BOT-10),side)})}
-  spawn(type,x,y,side){const d=EDEF[type],hp=d.boss?d.hp:Math.round(d.hp*this.hpM);
+  spawn(type,x,y,side){const d=EDEF[type],hp=d.boss?Math.round(d.hp*this.bossM):Math.round(d.hp*this.hpM);
     const e={type,d,x,y,z:0,vz:0,kx:0,hp,max:hp,st:'enter',at:0,cd:rnd(.6,1.4),face:-side,flash:0,seed:rnd(0,9),g:this.add.graphics(),token:false,dead:false,poise:0,boss:!!d.boss,summon:[.66,.33]};
-    if(d.dig){e.st='under';e.surfT=6;const p=this.p;let bx=x,by=y;
+    if(d.dig){e.st='under';e.surfT=6;const p=this.ps.find(q=>this.isUp(q))||this.p;let bx=x,by=y;
       for(let k=0;k<12;k++){bx=this.scrollX+rnd(120,VW-120);by=rnd(TOP+20,BOT-10);if(Math.abs(bx-p.x)>260)break}
       e.x=d.boss?this.scrollX+VW-160:bx;e.y=d.boss?(TOP+BOT)/2:by;e.face=Math.sign(p.x-e.x)||-1}
     if(d.dive){e.z=FLYZ;e.st='enter'}
@@ -843,7 +932,7 @@ class Game extends Phaser.Scene{
   update(time,delta){const nowT=performance.now(),real=this._lt?Math.min(.25,(nowT-this._lt)/1000):0;this._lt=nowT;
     if(this.paused)return;
     const k=this.keys,JD=Phaser.Input.Keyboard.JustDown;
-    if(this.over){this.clock+=real;const p=this.p;if(p.z>0||p.vz){p.vz-=1600*real;p.z=Math.max(0,p.z+p.vz*real);if(p.z<=0)p.vz=0}if(p.kx){p.x+=p.kx*real;p.kx*=Math.pow(.015,real);if(Math.abs(p.kx)<6)p.kx=0}
+    if(this.over){this.clock+=real;for(const p of this.ps){if(p.z>0||p.vz){p.vz-=1600*real;p.z=Math.max(0,p.z+p.vz*real);if(p.z<=0)p.vz=0}if(p.kx){p.x+=p.kx*real;p.kx*=Math.pow(.015,real);if(Math.abs(p.kx)<6)p.kx=0}}
       if(this.ui.length&&(JD(k.en)||JD(k.j)||IN.atk))this.ui[0].cb();else if(this.ui.length&&JD(k.c))this.ui[1].cb();IN.atk=IN.jump=IN.sp=0;this.draw(this.clock,real);return}
     if(!this.manual){let r=real;while(r>1e-4&&!this.over){const st=Math.min(.025,r);this.tick(st);r-=st}}
     this.draw(this.clock,this.freeze>0?0:real)}
@@ -852,7 +941,8 @@ class Game extends Phaser.Scene{
     if(this.introT>0){this.introT-=dt;return}
     if(this.card){this.card.t+=dt;if(this.card.t<1.5)return}
     if(this.freeze>0){this.freeze-=dt;return}
-    this.elapsed+=dt;this.updPlayer(dt);for(const e of this.enemies)this.updEnemy(e,dt);
+    if(this.mp){this.updMp(dt);if(this.waiting||this.over)return}
+    this.elapsed+=dt;for(const p of this.ps)this.updPlayer(p,dt);for(const e of this.enemies)this.updEnemy(e,dt);
     this.enemies=this.enemies.filter(e=>{if(e.gone){e.g.destroy();return false}return true});
     this.updOrbs(dt);this.updQuakes(dt);this.updShocks(dt);this.updPickups(dt);this.updCamera(dt);
     if(this.comboT>0){this.comboT-=dt;if(this.comboT<=0)this.combo=0}}
@@ -863,60 +953,61 @@ class Game extends Phaser.Scene{
       else if(alive===0&&this.wave>=s.waves.length&&!this.enemies.length){this.locked=false;
         if(this.segI>=this.segs.length-1){this.levelClear();return}
         this.segI++;this.goT=3;sfx('clear');this.showBanner('CLEAR!','#ffc83d',700);if(this.segI===2)this.pickups.push({x:this.scrollX+VW/2,y:(TOP+BOT)/2,t:0})}}
-    else{const nx=this.segs[this.segI].cam,target=Math.min(Math.max(this.scrollX,p.x-VW*.42),nx);this.scrollX=lerp(this.scrollX,target,1-Math.pow(.002,dt));
+    else{const nx=this.segs[this.segI].cam,target=Math.min(Math.max(this.scrollX,this.mp?this.camLead():p.x-VW*.42),nx);this.scrollX=lerp(this.scrollX,target,1-Math.pow(.002,dt));
       if(this.scrollX>=nx-3){this.scrollX=nx;this.startSeg(this.segI)}}
     this.goT=Math.max(0,this.goT-dt);this.cameras.main.scrollX=Math.round(this.scrollX)-(W-VW)/2}
-  aimDir(I){const p=this.p,F=this.F,ax=I.aim||I.x;if(Math.abs(ax)>.3)return Math.sign(ax);
+  aimDir(p,I){const F=p.F,ax=I.aim||I.x;if(Math.abs(ax)>.3)return Math.sign(ax);
     let best=null,bd=1e9;for(const e of this.enemies){if(e.dead||e.st==='dying'||!this.canHit(e))continue;const dy=Math.abs(e.y-p.y);if(dy>70)continue;const dx=e.x-p.x,front=Math.sign(dx)===p.face;
       const d=Math.abs(dx)+dy*1.5-(front&&Math.abs(dx)<F.reach+20?120:0);if(Math.abs(dx)<F.reach+260&&d<bd){bd=d;best=e}}
     return best?(Math.sign(best.x-p.x)||p.face):p.face}
-  updPlayer(dt){const p=this.p,F=this.F,I=this.readInput();p.inv=Math.max(0,p.inv-dt);p.at+=dt;
+  updPlayer(p,dt){if(p.gone||p.away){p.z=0;p.vz=0;p.kx=0;p.x=clamp(p.x,this.scrollX+28,this.scrollX+VW-28);p.y=clamp(p.y,TOP+6,BOT);return}
+    const F=p.F,I=this.readInput(p);p.inv=Math.max(0,p.inv-dt);p.at+=dt;
     if(I.atk){p.buf=.3;p.aimBuf=I.aim||0}else{p.buf=Math.max(0,(p.buf||0)-dt);if(!p.buf)p.aimBuf=0}
     if(I.jump)p.jbuf=.2;else p.jbuf=Math.max(0,(p.jbuf||0)-dt);
     if(I.sp)p.sbuf=.3;else p.sbuf=Math.max(0,(p.sbuf||0)-dt);
-    const wantSp=p.sbuf>0&&this.hype>=100;
+    const wantSp=p.sbuf>0&&p.hype>=100;
     switch(p.st){
       case 'idle':case 'walk':
-        if(wantSp){this.doSpecial();break}
-        if(p.jbuf>0){this.startJump(I);break}
-        if(p.buf>0){this.startAtk(0,I);break}
+        if(wantSp){this.doSpecial(p);break}
+        if(p.jbuf>0){this.startJump(p,I);break}
+        if(p.buf>0){this.startAtk(p,0,I);break}
         if(I.x||I.y){p.st='walk';p.x+=I.x*F.speed*dt;p.y+=I.y*F.speed*.62*dt;if(Math.abs(I.x)>.15)p.face=Math.sign(I.x);p.walk+=dt*Math.min(1,Math.hypot(I.x,I.y))}else p.st='idle';break;
       case 'jump':p.x+=p.jx*dt;p.y+=p.jy*dt;if(Math.abs(I.x)>.3)p.face=Math.sign(I.x);
-        if(p.buf>0&&!p.jAtk){p.jAtk=true;p.buf=0;p.at2=0;sfx('swing');p.face=this.aimDir({x:I.x,aim:I.aim||p.aimBuf||0});p.aimBuf=0}
-        if(p.jAtk){p.at2+=dt;if(p.at2>.04&&p.at2<.36)this.meleeHits({d:Math.round(F.hits[0].d*1.5),jump:1},F.reach*.85,p.jHit)}
+        if(p.buf>0&&!p.jAtk){p.jAtk=true;p.buf=0;p.at2=0;sfx('swing');p.face=this.aimDir(p,{x:I.x,aim:I.aim||p.aimBuf||0});p.aimBuf=0}
+        if(p.jAtk){p.at2+=dt;if(p.at2>.04&&p.at2<.36)this.meleeHits(p,{d:Math.round(F.hits[0].d*1.5),jump:1},F.reach*.85,p.jHit)}
         if(p.z<=0&&p.vz<=0&&p.at>.05){p.st='idle';p.z=0;p.vz=0;p.sq=1.12;this.time.delayedCall(90,()=>{p.sq=0})}break;
       case 'attack':{const h=F.hits[p.step],pr=p.at/h.t;
-        if(wantSp){this.doSpecial();break}
-        const back=p.buf>0&&pr>=.3&&this.aimDir({x:I.x,aim:I.aim||p.aimBuf||0})!==p.face;
-        if(p.buf>0&&back&&pr>=.3){this.startAtk(0,I);break}
-        if(p.jbuf>0&&p.hitDone){this.startJump(I);break}
+        if(wantSp){this.doSpecial(p);break}
+        const back=p.buf>0&&pr>=.3&&this.aimDir(p,{x:I.x,aim:I.aim||p.aimBuf||0})!==p.face;
+        if(p.buf>0&&back&&pr>=.3){this.startAtk(p,0,I);break}
+        if(p.jbuf>0&&p.hitDone){this.startJump(p,I);break}
         if(p.buf>0||(I.hold&&pr>.45)){p.queued=true;p.buf=0}
         if(pr>.15&&pr<.5)p.x+=p.face*(h.fin?190:55)*dt;
-        if(!p.hitDone&&pr>=.3){p.hitDone=true;this.slash(h);this.meleeHits(h,F.reach,null)}
-        if(p.at>=h.t){if(p.queued){const last=p.step>=F.hits.length-1;this.startAtk(last?0:p.step+1,I)}else if(p.at>=h.t+(h.fin?.1:.02))p.st='idle'}
+        if(!p.hitDone&&pr>=.3){p.hitDone=true;this.slash(p,h);this.meleeHits(p,h,F.reach,null)}
+        if(p.at>=h.t){if(p.queued){const last=p.step>=F.hits.length-1;this.startAtk(p,last?0:p.step+1,I)}else if(p.at>=h.t+(h.fin?.1:.02))p.st='idle'}
         break}
       case 'hurt':if(p.at>.26)p.st='idle';break;
       case 'held':{const b=p.heldBy;if(b&&!b.dead){p.x=b.x+b.face*34;p.y=b.y+1}if(p.at>.9||!b||b.dead){p.st='down';p.at=0;p.vz=320;p.kx=(b?b.face:p.face)*240;p.inv=1.8;p.heldBy=null}break}
       case 'down':if(p.z<=0&&p.at>.85){p.st='idle';p.inv=1.1}break;
-      case 'special':if(!p.blast&&p.at>.38){p.blast=true;this.encoreBlast()}if(p.at>.95){p.st='idle';p.inv=.5}break;
+      case 'special':if(!p.blast&&p.at>.38){p.blast=true;this.encoreBlast(p)}if(p.at>.95){p.st='idle';p.inv=.5}break;
       case 'ko':break}
     if(p.z>0||p.vz!==0){p.vz-=1600*dt;p.z+=p.vz*dt;if(p.z<=0){p.z=0;p.vz=0}}
     if(p.kx){p.x+=p.kx*dt;p.kx*=Math.pow(.015,dt);if(Math.abs(p.kx)<6)p.kx=0}
     p.x=clamp(p.x,this.scrollX+28,this.scrollX+VW-28);p.y=clamp(p.y,TOP+6,BOT)}
-  startJump(I){const p=this.p,F=this.F;p.st='jump';p.at=0;p.vz=600;p.jx=I.x*F.speed*1.05;p.jy=I.y*F.speed*.5;p.jAtk=false;p.jHit.clear();p.jbuf=0;sfx('jump');if(Math.abs(I.x)>.15)p.face=Math.sign(I.x)}
-  startAtk(i,I){const p=this.p;const nf=this.aimDir({x:I?I.x:0,aim:(I&&I.aim)||p.aimBuf||0});p.aimBuf=0;if(nf!==p.face){p.face=nf;i=0}p.st='attack';p.step=i;p.at=0;p.queued=false;p.hitDone=false;p.buf=0;sfx('swing')}
-  slash(h){const p=this.p,F=this.F,r=F.reach*.62;this.slashes.push({x:p.x+p.face*r*.55,y:p.y,z:p.z+78+(h.fin?12:0),r,face:p.face,a0:h.a[0],a1:h.a[1],col:F.color,life:.2,max:.2,w:h.fin?12:8})}
+  startJump(p,I){const F=p.F;p.st='jump';p.at=0;p.vz=600;p.jx=I.x*F.speed*1.05;p.jy=I.y*F.speed*.5;p.jAtk=false;p.jHit.clear();p.jbuf=0;sfx('jump');if(Math.abs(I.x)>.15)p.face=Math.sign(I.x)}
+  startAtk(p,i,I){const nf=this.aimDir(p,{x:I?I.x:0,aim:(I&&I.aim)||p.aimBuf||0});p.aimBuf=0;if(nf!==p.face){p.face=nf;i=0}p.st='attack';p.step=i;p.at=0;p.queued=false;p.hitDone=false;p.buf=0;sfx('swing')}
+  slash(p,h){const F=p.F,r=F.reach*.62;this.slashes.push({x:p.x+p.face*r*.55,y:p.y,z:p.z+78+(h.fin?12:0),r,face:p.face,a0:h.a[0],a1:h.a[1],col:F.color,life:.2,max:.2,w:h.fin?12:8})}
   // underground or high in the air = out of reach
   canHit(e){if(e.st==='under'||e.st==='rumble'||e.st==='burrow'&&e.at>.3)return false;if(e.d.dive&&e.z>70)return false;return true}
-  meleeHits(h,range,set){const p=this.p;let hit=0;
+  meleeHits(p,h,range,set){let hit=0;this.atkP=p;
     for(const e of this.enemies){if(e.dead||e.st==='down'||e.st==='getup'||e.st==='enter'&&!this.onScreen(e)||!this.canHit(e))continue;if(set&&set.has(e))continue;
       const dx=(e.x-p.x)*p.face,reach=range+(e.boss?(e.type==='skyboss'?50:70):e.type==='brute'?26:0);
       if(dx>-18&&dx<reach&&Math.abs(e.y-p.y)<(e.boss?48:32)){if(set)set.add(e);this.hitEnemy(e,h.d,p.face,!!h.fin,h);hit++}}
     for(const o of this.orbs){const dx=(o.x-p.x)*p.face;if(dx>-10&&dx<range&&Math.abs(o.y-p.y)<30){o.dead=true;this.burst(o.x,o.y-o.z,0xb46bff,6);this.score+=20;hit++}}
     if(hit){this.combo+=hit;this.comboT=1.9;this.maxCombo=Math.max(this.maxCombo,this.combo);
       let gain=5*hit+Math.min(6,this.combo*.4);
-      if(beatOff()<.075){gain*=2;this.popup(p.x,p.y-p.z-130,'ON BEAT',hex(this.F.color),20);sfx('beat')}
-      this.hype=Math.min(100,this.hype+gain);this.tCombo.setScale(1.35);this.tweens.add({targets:this.tCombo,scale:1,duration:160});
+      if(beatOff()<.075){gain*=2;this.popup(p.x,p.y-p.z-130,'ON BEAT',hex(p.F.color),20);sfx('beat')}
+      p.hype=Math.min(100,p.hype+gain);this.tCombo.setScale(1.35);this.tweens.add({targets:this.tCombo,scale:1,duration:160});
       this.freeze=h.fin?.09:.045;sfx(h.fin?'big':'hit');if(h.fin)this.cameras.main.shake(140,.006)}}
   onScreen(e){return e.x>this.scrollX-10&&e.x<this.scrollX+VW+10}
   hitEnemy(e,dmg,dir,knock,h){const d=e.d;
@@ -924,7 +1015,7 @@ class Game extends Phaser.Scene{
     if(d.dive&&e.st==='stun'){dmg=Math.round(dmg*(e.boss?1.5:1.8));if(!e.bashed){e.bashed=1;this.popup(e.x,e.y-110,'BASH!','#ffe66b',22)}}
     if(d.dig&&e.st==='emerge'){dmg=Math.round(dmg*1.5)}
     e.hp-=dmg;e.flash=.11;this.score+=dmg*10;const hy=e.y-e.z-EH[e.type]*(e.type==='shrieker'?1:.75)*(e.d.dive&&e.st==='stun'?.6:1);
-    this.burst(e.x-dir*14,hy,this.F.color,knock?16:9);this.parts.push({t:'ring',x:e.x-dir*14,y:hy,r:8,vr:260,life:.18,max:.18,col:0xffffff,w:5});
+    this.burst(e.x-dir*14,hy,(this.atkP||this.p).F.color,knock?16:9);this.parts.push({t:'ring',x:e.x-dir*14,y:hy,r:8,vr:260,life:.18,max:.18,col:0xffffff,w:5});
     if(e.token&&(knock||!d.heavy||e.hp<=0)){e.token=false}
     if(e.boss){e.poise+=dmg;if(e.hp<=0){this.killEnemy(e);e.st='down';e.at=0;e.vz=260;e.kx=dir*120;return}
       const canStagger=d.dive?false:d.dig?['walk','windup','strike'].includes(e.st):e.st!=='dash';
@@ -934,13 +1025,13 @@ class Game extends Phaser.Scene{
     if(e.hp<=0)this.killEnemy(e);
     if(d.dive&&e.hp>0){if(e.st!=='stun'){e.st='stun';e.at=1.2;e.vz=0;e.bashed=0;sfx('dizzy');this.popup(e.x,e.y-90,'DIZZY!','#ffe66b',24)}e.kx=dir*(knock?160:50);return}
     if(e.hp<=0||knock||(h&&h.jump&&e.type==='imp')){e.st='down';e.at=0;e.vz=d.heavy&&!knock?260:380;e.kx=dir*(d.heavy?220:300);e.z=Math.max(e.z,1);e.token=false}
-    else if(!(d.heavy&&e.st==='windup'&&Math.random()<.5)){if(e.st==='hold')this.p.at=9;e.st='hurt';e.at=0;e.kx=dir*(d.heavy?60:140);e.token=false}}
+    else if(!(d.heavy&&e.st==='windup'&&Math.random()<.5)){if(e.st==='hold'&&e.held)e.held.at=9;e.st='hurt';e.at=0;e.kx=dir*(d.heavy?60:140);e.token=false}}
   killEnemy(e){if(e.dead)return;e.dead=true;e.token=false;this.score+=e.d.score;
     if(e.type==='brute'||(e.type==='shrieker'&&Math.random()<.35)||((e.type==='digger'||e.type==='diver')&&Math.random()<.25))this.pickups.push({x:clamp(e.x,this.scrollX+60,this.scrollX+VW-60),y:e.y,t:0})}
-  doSpecial(){const p=this.p;p.st='special';p.at=0;p.blast=false;this.hype=0;sfx('special');p.inv=1.2;this.cameras.main.flash(250,...this.rgb(this.F.color));
-    this.showBanner(this.F.special.toUpperCase(),hex(this.F.color),900)}
+  doSpecial(p){const F=p.F;p.st='special';p.at=0;p.blast=false;p.hype=0;sfx('special');p.inv=1.2;this.cameras.main.flash(250,...this.rgb(F.color));
+    this.showBanner(F.special.toUpperCase(),hex(F.color),900)}
   rgb(c){return [c>>16&255,c>>8&255,c&255]}
-  encoreBlast(){const p=this.p,F=this.F;this.cameras.main.shake(380,.014);
+  encoreBlast(p){const F=p.F;this.atkP=p;this.cameras.main.shake(380,.014);
     for(let i=0;i<3;i++)this.parts.push({t:'ring',x:p.x,y:p.y-60,r:20,vr:900+i*260,life:.6,max:.6,col:i?F.accent:F.color,w:10-i*2});
     for(let i=0;i<26;i++){const a=rnd(0,Math.PI*2),s=rnd(160,520);this.parts.push({t:'note',x:p.x,y:p.y-70,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,life:rnd(.7,1.2),max:1.2,col:i%2?F.color:F.accent,s:rnd(.8,1.5)})}
     if(F.key==='bex')for(let i=0;i<14;i++)this.parts.push({t:'spark',x:p.x+rnd(-40,40),y:p.y,vx:(i%2?1:-1)*rnd(300,700),vy:rnd(-40,-10),life:.5,max:.5,col:F.color});
@@ -948,13 +1039,13 @@ class Game extends Phaser.Scene{
     this.orbs.forEach(o=>o.dead=true);this.quakes.forEach(q=>q.dead=true);this.score+=500}
   burst(x,y,col,n){this.parts.push({t:'flash',x,y,r:14,life:.1,max:.1,col:0xffffff});for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(180,420);this.parts.push({t:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.15,.3),max:.3,col})}}
   dirt(x,y,n,col=0x6a4a30){for(let i=0;i<n;i++){const a=rnd(-Math.PI*.95,-Math.PI*.05),s=rnd(120,380);this.parts.push({t:'rock',x:x+rnd(-20,20),y,z:0,vx:Math.cos(a)*s*.7,vz:-Math.sin(a)*s*1.3,life:rnd(.5,.9),max:.9,col,r:rnd(2.5,5.5)})}}
-  hurtPlayer(d,dir,knock){const p=this.p;if(p.inv>0||p.st==='special'||p.st==='ko'||p.st==='held'||this.over)return false;
-    p.hp-=d;this.dmgTaken+=d;this.combo=0;this.comboT=0;this.hype=Math.max(0,this.hype-5);sfx('hurt');this.cameras.main.shake(160,.007);this.burst(p.x,p.y-90-p.z,0xff3b5b,9);
-    if(p.hp<=0){p.hp=0;p.st='ko';p.at=0;p.vz=320;p.kx=dir*260;this.gameOver()}
+  hurtPlayer(p,d,dir,knock){if(p.away||p.gone||p.inv>0||p.st==='special'||p.st==='ko'||p.st==='held'||this.over)return false;
+    p.hp-=d;this.dmgTaken+=d;this.combo=0;this.comboT=0;p.hype=Math.max(0,p.hype-5);sfx('hurt');this.cameras.main.shake(160,.007);this.burst(p.x,p.y-90-p.z,0xff3b5b,9);
+    if(p.hp<=0){p.hp=0;p.st='ko';p.at=0;p.vz=320;p.kx=dir*260;p.rv=0;if(this.mp){p.heldBy=null;this.popup(p.x,p.y-150,'P'+p.slot+' DOWN!',hex(p.F.color),24)}else this.gameOver()}
     else if(knock){p.st='down';p.at=0;p.vz=340;p.kx=dir*280;p.inv=2}
     else{p.st='hurt';p.at=0;p.kx=dir*170;p.inv=.65}
     return true}
-  updEnemy(e,dt){const p=this.p,d=e.d;e.at+=dt;e.flash=Math.max(0,e.flash-dt);e.cd-=dt;
+  updEnemy(e,dt){const p=e.tp=this.target(e,dt),d=e.d;e.at+=dt;e.flash=Math.max(0,e.flash-dt);e.cd-=dt;
     const grounded=!d.dive||e.st==='down'||e.st==='dying'||e.st==='getup';
     if(grounded&&(e.z>0||e.vz!==0)){e.vz-=1500*dt;e.z+=e.vz*dt;if(e.z<=0){e.z=0;if(e.vz<-200&&e.st==='down'){e.vz=-e.vz*.25;this.cameras.main.shake(60,e.boss?.01:.003)}else e.vz=0}}
     if(e.kx){e.x+=e.kx*dt;e.kx*=Math.pow(.02,dt);if(Math.abs(e.kx)<5)e.kx=0}
@@ -975,7 +1066,7 @@ class Game extends Phaser.Scene{
         break}
       case 'windup':if(e.at>=d.wind){e.st='strike';e.at=0;
         if(d.ranged){this.orbs.push({x:e.x+e.face*24,y:e.y,z:76,vx:e.face*270,life:4,dmg:this.dm(9)});sfx('shoot')}
-        else{sfx('swing');const fx=(p.x-e.x)*e.face;if(fx>-10&&fx<d.range+14&&Math.abs(p.y-e.y)<24&&p.z<45)this.hurtPlayer(this.dm(d.dmg),e.face,!!d.knock)}}break;
+        else{sfx('swing');for(const q of this.hitList()){const fx=(q.x-e.x)*e.face;if(fx>-10&&fx<d.range+14&&Math.abs(q.y-e.y)<24&&q.z<45)this.hurtPlayer(q,this.dm(d.dmg),e.face,!!d.knock)}}}break;
       case 'strike':if(e.at>=.32){e.st='walk';e.at=0;e.cd=rnd(...d.cd);e.token=false}break;
       case 'hurt':if(e.at>=.32){e.st='walk';e.at=0;e.cd=Math.max(e.cd,.4)}break;
       case 'down':if(e.z<=0&&e.vz===0){if(e.dead&&e.at>.4){e.st='dying';e.at=0}else if(!e.dead&&e.at>1){e.st='getup';e.at=0}}break;
@@ -983,7 +1074,7 @@ class Game extends Phaser.Scene{
       case 'dying':if(e.at>.7)e.gone=true;break}
     if(e.st!=='enter')e.x=clamp(e.x,this.scrollX+24,this.scrollX+VW-24);e.y=clamp(e.y,TOP+6,BOT)}
   // BURROWER: tunnels under the street, cracks the ground where it will surface, grabs if you stay
-  updDig(e,dt,dx,dy){const p=this.p,d=e.d;
+  updDig(e,dt,dx,dy){const p=e.tp,d=e.d;
     switch(e.st){
       case 'under':{const tx=p.x,ty=p.y,ddx=tx-e.x,ddy=ty-e.y,dd=Math.hypot(ddx,ddy),sp=300;
         if(dd>2){const m=Math.min(dd,sp*dt);e.x+=ddx/dd*m;e.y+=ddy/dd*m}
@@ -992,13 +1083,13 @@ class Game extends Phaser.Scene{
       case 'rumble':if(Math.random()<dt*16)this.dirt(e.x+rnd(-26,26),e.y+rnd(-8,8),1);
         if(e.at>=1.1){e.st='emerge';e.at=0;e.grabbed=false;e.face=Math.sign(p.x-e.x)||e.face;sfx('burst');this.dirt(e.x,e.y,14);this.cameras.main.shake(120,.006)}break;
       case 'emerge':if(!e.grabbed&&e.at>.08&&e.at<.4&&Math.abs(p.x-e.x)<46&&Math.abs(p.y-e.y)<24&&p.z<30&&['idle','walk','attack','hurt'].includes(p.st)){
-          e.grabbed=true;if(this.hurtPlayer(this.dm(d.dmg+2),e.face,false)&&p.hp>0){p.st='held';p.at=0;p.inv=0;p.heldBy=e;e.face=Math.sign(p.x-e.x)||e.face;e.st='hold';e.at=0;sfx('grab');this.popup(p.x,p.y-150,'GRABBED!','#ff8a2a',22);break}}
+          e.grabbed=true;if(this.hurtPlayer(p,this.dm(d.dmg+2),e.face,false)&&p.hp>0){p.st='held';p.at=0;p.inv=0;p.heldBy=e;e.held=p;e.face=Math.sign(p.x-e.x)||e.face;e.st='hold';e.at=0;sfx('grab');this.popup(p.x,p.y-150,'GRABBED!','#ff8a2a',22);break}}
         if(e.at>=.7){e.st='walk';e.at=0;e.cd=rnd(.5,1);e.surfT=rnd(5,7)}break;
       case 'hold':if(e.at>.9){e.st='strike';e.at=0}break;
       case 'burrow':if(e.at>=.6){e.st='under';e.at=0;this.dirt(e.x,e.y,8)}break}
     e.x=clamp(e.x,this.scrollX+40,this.scrollX+VW-40);e.y=clamp(e.y,TOP+10,BOT)}
   // SKYDROP: hovers high, its shadow chases you, locks, then drops. Miss = dizzy on the ground.
-  updDive(e,dt,dx,dy){const p=this.p,d=e.d;
+  updDive(e,dt,dx,dy){const p=e.tp,d=e.d;
     switch(e.st){
       case 'enter':{const tx=clamp(e.x,this.scrollX+80,this.scrollX+VW-80);e.x+=Math.sign(tx-e.x)*d.speed*1.3*dt;e.z=FLYZ;e.face=Math.sign(dx)||e.face;if(Math.abs(tx-e.x)<6){e.st='hover';e.at=0;e.hT=rnd(1.6,2.4)}break}
       case 'hover':{e.face=Math.sign(dx)||e.face;e.x+=Math.sign(dx)*Math.min(Math.abs(dx),d.speed*1.3*dt);e.y+=Math.sign(dy)*Math.min(Math.abs(dy),d.speed*.8*dt);e.z=FLYZ+Math.sin(this.clock*3+e.seed)*8;
@@ -1006,25 +1097,25 @@ class Game extends Phaser.Scene{
         if(e.at>=e.hT&&(Math.abs(dx)<30&&Math.abs(dy)<16||e.at>e.hT+3)&&!busy&&p.st!=='ko'&&this.onScreen(e)){e.st='lock';e.at=0;sfx('lock')}break}
       case 'lock':if(e.at>=.75){e.st='drop';e.at=0;e.vz=-250;sfx('whoosh')}break;
       case 'drop':e.vz-=2600*dt;e.z+=e.vz*dt;if(e.z<=0){e.z=0;e.vz=0;sfx('thud');this.cameras.main.shake(140,.006);this.dirt(e.x,e.y,8,0x8a8aa0);this.parts.push({t:'ring',x:e.x,y:e.y,r:10,vr:380,life:.25,max:.25,col:0xbfe8ff,w:6});
-          if(Math.abs(p.x-e.x)<44&&Math.abs(p.y-e.y)<26&&p.z<45&&this.hurtPlayer(this.dm(d.dmg),Math.sign(p.x-e.x)||1,true)){e.st='rise';e.at=0}
+          if(this.hitAll(q=>Math.abs(q.x-e.x)<44&&Math.abs(q.y-e.y)<26&&q.z<45,q=>this.hurtPlayer(q,this.dm(d.dmg),Math.sign(q.x-e.x)||1,true))){e.st='rise';e.at=0}
           else{e.st='stun';e.at=0;e.bashed=0;sfx('dizzy');this.popup(e.x,e.y-90,'DIZZY!','#ffe66b',24)}}break;
       case 'stun':if(e.z>0)e.z=Math.max(0,e.z-520*dt);if(e.at>=2.4){e.st='rise';e.at=0}break;
       case 'rise':e.z=lerp(0,FLYZ,ease(e.at/.8));if(e.at>=.8){e.st='hover';e.at=0;e.hT=rnd(1.6,2.6)}break}
     e.x=clamp(e.x,this.scrollX+30,this.scrollX+VW-30);e.y=clamp(e.y,TOP+8,BOT)}
   // THE UNDERTONE (level 2 boss): a giant burrower
-  updMole(e,dt,dx,dy){const p=this.p,d=e.d,dist=Math.abs(dx);
+  updMole(e,dt,dx,dy){const p=e.tp,d=e.d,dist=Math.abs(dx);
     switch(e.st){
       case 'enter':e.st='under';e.at=0;break;
       case 'under':{const ddx=p.x-e.x,ddy=p.y-e.y,dd=Math.hypot(ddx,ddy);if(dd>2){e.x+=ddx/dd*Math.min(dd,230*dt);e.y+=ddy/dd*Math.min(dd,150*dt)}
         if(Math.random()<dt*14)this.dirt(e.x+rnd(-20,20),e.y,1,0x5a4030);
         if((dd<30||e.at>1.8)&&e.at>.7){e.st='rumble';e.at=0;sfx('rumble');this.cameras.main.shake(1200,.004)}break}
       case 'rumble':if(Math.random()<dt*24)this.dirt(e.x+rnd(-60,60),e.y+rnd(-14,14),1);if(e.at>=1.3){e.st='emerge';e.at=0;e.face=Math.sign(dx)||e.face;sfx('burst');sfx('roar');this.dirt(e.x,e.y,26);this.cameras.main.shake(260,.012);
-          if(Math.abs(p.x-e.x)<84&&Math.abs(p.y-e.y)<36&&p.z<50)this.hurtPlayer(this.dm(16),Math.sign(p.x-e.x)||1,true)}break;
+          this.hitAll(q=>Math.abs(q.x-e.x)<84&&Math.abs(q.y-e.y)<36&&q.z<50,q=>this.hurtPlayer(q,this.dm(16),Math.sign(q.x-e.x)||1,true))}break;
       case 'emerge':if(e.at>=.6){e.st='walk';e.at=0;e.cd=.6;e.surfT=e.hp<e.max*.5?3.6:4.6}break;
       case 'walk':{e.face=Math.sign(dx)||e.face;e.surfT-=dt;if(dist>120)e.x+=Math.sign(dx)*d.speed*dt;if(Math.abs(dy)>4)e.y+=Math.sign(dy)*d.speed*.5*dt;
         if(e.surfT<=0){e.st='burrow';e.at=0;sfx('rumble');break}
         if(e.cd<=0&&dist<190&&Math.abs(dy)<40){e.st='windup';e.at=0}break}
-      case 'windup':if(e.at>=d.wind){e.st='strike';e.at=0;sfx('swing');const fx=(p.x-e.x)*e.face;if(fx>-20&&fx<d.range+40&&Math.abs(p.y-e.y)<42&&p.z<70)this.hurtPlayer(this.dm(d.dmg),e.face,true)}break;
+      case 'windup':if(e.at>=d.wind){e.st='strike';e.at=0;sfx('swing');this.hitAll(q=>{const fx=(q.x-e.x)*e.face;return fx>-20&&fx<d.range+40&&Math.abs(q.y-e.y)<42&&q.z<70},q=>this.hurtPlayer(q,this.dm(d.dmg),e.face,true))}break;
       case 'strike':if(e.at>=.5){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break;
       case 'hurt':if(e.at>=.45){e.st='walk';e.at=0;e.cd=.5}break;
       case 'burrow':if(e.at>=.8){e.st='under';e.at=0;this.dirt(e.x,e.y,16)}break;
@@ -1032,7 +1123,7 @@ class Game extends Phaser.Scene{
       case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,200),0xff8a2a,4);break}
     e.x=clamp(e.x,this.scrollX+70,this.scrollX+VW-70);e.y=clamp(e.y,TOP+10,BOT)}
   // THE HIGH NOTE (level 3 boss): a giant skydrop whose landing sends out a shockwave
-  updSky(e,dt,dx,dy){const p=this.p,d=e.d;
+  updSky(e,dt,dx,dy){const p=e.tp,d=e.d;
     switch(e.st){
       case 'enter':e.x-=200*dt;e.z=FLYZ+30;e.face=-1;if(e.x<this.scrollX+VW-200){e.st='hover';e.at=0;e.hT=2}break;
       case 'hover':{e.face=Math.sign(dx)||e.face;const sp=e.hp<e.max*.5?260:200;e.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp*dt);e.y+=Math.sign(dy)*Math.min(Math.abs(dy),sp*.6*dt);e.z=FLYZ+30+Math.sin(this.clock*2)*12;
@@ -1041,7 +1132,7 @@ class Game extends Phaser.Scene{
       case 'lock':if(e.at>=.9){e.st='drop';e.at=0;e.vz=-300;sfx('whoosh')}break;
       case 'drop':e.vz-=2800*dt;e.z+=e.vz*dt;if(e.z<=0){e.z=0;e.vz=0;sfx('thud');sfx('roar');this.cameras.main.shake(300,.014);this.dirt(e.x,e.y,18,0x8a8aa0);
           this.shocks.push({x:e.x,y:e.y,r:40,max:260,dmg:this.dm(12),hit:false});
-          if(Math.abs(p.x-e.x)<70&&Math.abs(p.y-e.y)<34&&p.z<50&&this.hurtPlayer(this.dm(d.dmg),Math.sign(p.x-e.x)||1,true)){e.st='rise';e.at=0}
+          if(this.hitAll(q=>Math.abs(q.x-e.x)<70&&Math.abs(q.y-e.y)<34&&q.z<50,q=>this.hurtPlayer(q,this.dm(d.dmg),Math.sign(q.x-e.x)||1,true))){e.st='rise';e.at=0}
           else{e.st='stun';e.at=0;e.bashed=0;sfx('dizzy');this.popup(e.x,e.y-170,'DIZZY!','#ffe66b',30)}}break;
       case 'stun':if(e.at>=3){e.st='rise';e.at=0}break;
       case 'rise':e.z=lerp(0,FLYZ+30,ease(e.at/1));if(e.at>=1){e.st='hover';e.at=0;e.hT=e.hp<e.max*.5?1.3:2}break;
@@ -1049,53 +1140,54 @@ class Game extends Phaser.Scene{
       case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,200),0xffd23a,4);break}
     if(e.st==='down'||e.st==='dying'){if(e.z>0||e.vz){e.vz-=1500*dt;e.z=Math.max(0,e.z+e.vz*dt);if(e.z<=0)e.vz=0}}
     e.x=clamp(e.x,this.scrollX+80,this.scrollX+VW-80);e.y=clamp(e.y,TOP+10,BOT)}
-  updBoss(e,dt,dx,dy){const p=this.p,d=e.d,dist=Math.abs(dx);
+  updBoss(e,dt,dx,dy){const p=e.tp,d=e.d,dist=Math.abs(dx);
     switch(e.st){
       case 'enter':e.x-=110*dt;e.face=-1;if(e.x<this.scrollX+VW-150){e.st='walk';e.at=0;e.cd=1}break;
       case 'walk':{e.face=Math.sign(dx)||e.face;const mx=dist-110;if(mx>0)e.x+=Math.sign(dx)*d.speed*dt;if(Math.abs(dy)>4)e.y+=Math.sign(dy)*d.speed*.5*dt;
         if(e.cd<=0){const r=Math.random();if(d.final&&e.hp<e.max*.75&&r<.28&&!this.quakes.length)e.atk='quake';else if(dist<170&&Math.abs(dy)<34&&r<.65)e.atk='swipe';else if(r<.55)e.atk='charge';else e.atk='volley';e.st='windup';e.at=0}break}
       case 'windup':{const w=e.atk==='charge'?.85:e.atk==='volley'?.7:e.atk==='quake'?.8:d.wind;if(e.atk==='charge'){e.y+=Math.sign(dy)*Math.min(Math.abs(dy),90*dt)}
-        if(e.at>=w){e.at=0;if(e.atk==='swipe'){e.st='strike';sfx('swing');const fx=(p.x-e.x)*e.face;if(fx>-20&&fx<d.range+30&&Math.abs(p.y-e.y)<40&&p.z<70)this.hurtPlayer(this.dm(d.dmg),e.face,true)}
-          else if(e.atk==='charge'){e.st='dash';e.hitP=false;sfx('roar')}
+        if(e.at>=w){e.at=0;if(e.atk==='swipe'){e.st='strike';sfx('swing');this.hitAll(q=>{const fx=(q.x-e.x)*e.face;return fx>-20&&fx<d.range+30&&Math.abs(q.y-e.y)<40&&q.z<70},q=>this.hurtPlayer(q,this.dm(d.dmg),e.face,true))}
+          else if(e.atk==='charge'){e.st='dash';e.hitS=new Set();sfx('roar')}
           else if(e.atk==='quake'){e.st='strike';sfx('rumble');this.cameras.main.shake(400,.006);for(const [ox,oy] of [[0,0],[-120,-22],[120,22]])this.quakes.push({x:clamp(p.x+ox,this.scrollX+50,this.scrollX+VW-50),y:clamp(p.y+oy,TOP+14,BOT-4),r:52,t:0,T:1.15,dmg:this.dm(13)})}
           else{e.st='strike';sfx('shoot');(d.final?[-80,-40,0,40,80]:[-44,0,44]).forEach(o=>this.orbs.push({x:e.x+e.face*60,y:clamp(e.y+o,TOP+10,BOT-6),z:84,vx:e.face*300,life:4,dmg:this.dm(9)}))}}break}
-      case 'dash':e.x+=e.face*560*dt;if(!e.hitP&&Math.abs(p.x-e.x)<80&&Math.abs(p.y-e.y)<40&&p.z<70){e.hitP=true;this.hurtPlayer(this.dm(17),e.face,true)}
+      case 'dash':e.x+=e.face*560*dt;for(const q of this.hitList())if(!e.hitS.has(q)&&Math.abs(q.x-e.x)<80&&Math.abs(q.y-e.y)<40&&q.z<70){e.hitS.add(q);this.hurtPlayer(q,this.dm(17),e.face,true)}
         if(e.at>1.3||e.x<this.scrollX+90||e.x>this.scrollX+VW-90){e.st='strike';e.at=0;this.cameras.main.shake(150,.006)}break;
       case 'strike':if(e.at>=.5){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break;
       case 'hurt':if(e.at>=.45){e.st='walk';e.at=0;e.cd=Math.min(e.cd,.5)}break;
       case 'down':if(e.z<=0&&e.vz===0&&e.at>.6){e.st='dying';e.at=0}break;
       case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,220),d.final?0xffc83d:0xff2e5e,4);break}
     e.x=clamp(e.x,this.scrollX+60,this.scrollX+VW-60);e.y=clamp(e.y,TOP+10,BOT)}
-  updOrbs(dt){const p=this.p;for(const o of this.orbs){o.x+=o.vx*dt;o.life-=dt;
-      if(!o.dead&&Math.abs(o.x-p.x)<24&&Math.abs(o.y-p.y)<20&&p.z<45){if(this.hurtPlayer(o.dmg||9,Math.sign(o.vx),false))o.dead=true}
+  updOrbs(dt){for(const o of this.orbs){o.x+=o.vx*dt;o.life-=dt;
+      for(const p of this.hitList())if(!o.dead&&Math.abs(o.x-p.x)<24&&Math.abs(o.y-p.y)<20&&p.z<45){if(this.hurtPlayer(p,o.dmg||9,Math.sign(o.vx),false))o.dead=true}
       if(o.x<this.scrollX-60||o.x>this.scrollX+VW+60)o.dead=true}
     this.orbs=this.orbs.filter(o=>!o.dead&&o.life>0)}
-  updQuakes(dt){const p=this.p;for(const q of this.quakes){q.t+=dt;if(Math.random()<dt*10)this.dirt(q.x+rnd(-q.r,q.r)*.6,q.y,1);
-      if(q.t>=q.T&&!q.boom){q.boom=1;sfx('burst');this.dirt(q.x,q.y,12);this.cameras.main.shake(120,.006);if(Math.hypot(p.x-q.x,(p.y-q.y)*2)<q.r+10&&p.z<40)this.hurtPlayer(q.dmg,Math.sign(p.x-q.x)||1,true)}
+  updQuakes(dt){for(const q of this.quakes){q.t+=dt;if(Math.random()<dt*10)this.dirt(q.x+rnd(-q.r,q.r)*.6,q.y,1);
+      if(q.t>=q.T&&!q.boom){q.boom=1;sfx('burst');this.dirt(q.x,q.y,12);this.cameras.main.shake(120,.006);for(const p of this.hitList())if(Math.hypot(p.x-q.x,(p.y-q.y)*2)<q.r+10&&p.z<40)this.hurtPlayer(p,q.dmg,Math.sign(p.x-q.x)||1,true)}
       if(q.t>q.T+.25)q.dead=true}
     this.quakes=this.quakes.filter(q=>!q.dead)}
-  updShocks(dt){const p=this.p;for(const s of this.shocks){s.r+=420*dt;const de=Math.hypot(p.x-s.x,(p.y-s.y)*2.2);
-      if(!s.hit&&Math.abs(de-s.r)<22&&p.z<22){s.hit=true;this.hurtPlayer(s.dmg,Math.sign(p.x-s.x)||1,true)}}
+  updShocks(dt){for(const s of this.shocks){s.r+=420*dt;const hs=s.hitS||(s.hitS=new Set());
+      for(const p of this.hitList()){const de=Math.hypot(p.x-s.x,(p.y-s.y)*2.2);if(!hs.has(p)&&Math.abs(de-s.r)<22&&p.z<22){hs.add(p);this.hurtPlayer(p,s.dmg,Math.sign(p.x-s.x)||1,true)}}}
     this.shocks=this.shocks.filter(s=>s.r<s.max)}
-  updPickups(dt){const p=this.p;for(const k of this.pickups){k.t+=dt;if(!k.got&&k.t>.3&&Math.abs(k.x-p.x)<34&&Math.abs(k.y-p.y)<24&&p.z<40){k.got=true;const h=Math.min(35,p.max-p.hp);p.hp+=h;sfx('pick');this.popup(k.x,k.y-60,'+'+Math.max(h,0)+' HP','#9dff3a',22);this.score+=100}}
+  updPickups(dt){for(const k of this.pickups){k.t+=dt;for(const p of this.hitList())if(!k.got&&k.t>.3&&p.st!=='ko'&&Math.abs(k.x-p.x)<34&&Math.abs(k.y-p.y)<24&&p.z<40){k.got=true;const h=Math.min(35,p.max-p.hp);p.hp+=h;sfx('pick');this.popup(k.x,k.y-60,'+'+Math.max(h,0)+' HP','#9dff3a',22);this.score+=100}}
     this.pickups=this.pickups.filter(k=>!k.got)}
-  saveBest(){if(this.score>S.best){S.best=this.score;store.set('best',S.best);return true}return false}
+  saveBest(){if(!this.mp&&this.score>S.best){S.best=this.score;store.set('best',S.best);return true}return false}
   gameOver(){this.over=true;sfx('ko');musicStop();this.saveBest();const L=this.L,F=this.F;
-    this.time.delayedCall(1200,()=>{this.overlay('THE CITY WENT QUIET','#ff3b5b',['Knocked out on level '+(L+1)+'. Score '+this.score,'Retry starts this level again.'],
-      [['RETRY',()=>this.scene.restart({level:L,score:this.startScore,hp:Math.max(this.startHp,Math.round(F.hp*.7))})],['LEVELS',()=>this.scene.start('title')]])})}
-  levelClear(){this.over=true;this.won=true;this.p.st='win';sfx('clear');AU.intense=false;const L=this.L,last=L>=LEVELS.length-1,p=this.p;
-    const tm=this.elapsed,bonus=Math.max(0,Math.round((240-tm)*20))+Math.round(p.hp*30);this.score+=bonus;
-    const rank=this.dmgTaken<35&&tm<170?'S':this.dmgTaken<80&&tm<240?'A':this.dmgTaken<140?'B':'C';
-    const lvScore=this.score-this.startScore,lvBest=lvScore>(S.lb[L+1]||0);if(lvBest){S.lb[L+1]=lvScore;store.set('lb',S.lb)}
+    this.time.delayedCall(1200,()=>{this.overlay('THE CITY WENT QUIET','#ff3b5b',[(this.mp?'Everyone is down on level ':'Knocked out on level ')+(L+1)+'. Score '+this.score,'Retry starts this level again.'],
+      [['RETRY',()=>this.scene.restart(this.mp?{level:L,score:this.startScore,mp:true}:{level:L,score:this.startScore,hp:Math.max(this.startHp,Math.round(F.hp*.7))})],[this.mp?'LOBBY':'LEVELS',()=>this.scene.start('title')]])})}
+  levelClear(){this.over=true;this.won=true;for(const q of this.ps)if(!q.gone&&q.st!=='ko')q.st='win';sfx('clear');AU.intense=false;const L=this.L,last=L>=LEVELS.length-1,p=this.p,mp=this.mp;
+    const here=this.ps.filter(q=>!q.gone),hpAvg=mp?here.reduce((a,q)=>a+q.hp,0)/Math.max(1,here.length):p.hp;
+    const tm=this.elapsed,bonus=Math.max(0,Math.round((240-tm)*20))+Math.round(hpAvg*30);this.score+=bonus;
+    const dmg=this.dmgTaken/(mp?Math.max(1,this.pn):1),rank=dmg<35&&tm<170?'S':dmg<80&&tm<240?'A':dmg<140?'B':'C';
+    const lvScore=this.score-this.startScore,lvBest=!mp&&lvScore>(S.lb[L+1]||0);if(lvBest){S.lb[L+1]=lvScore;store.set('lb',S.lb)}
     if(!last&&S.lvl<L+2){S.lvl=L+2;store.set('lvl',S.lvl)}
     const best=this.saveBest();if(!last)S.level=L+1;
     const heal=Math.round(p.max*.4),nextHp=Math.min(p.max,p.hp+heal);
     this.showBanner(last?'ENCORE!':'LEVEL CLEAR!','#ffc83d',1400);
     this.time.delayedCall(1500,()=>this.overlay((last?'ALL LEVELS CLEAR':'LEVEL '+(L+1)+' CLEAR')+'  ·  RANK '+rank,hex(this.F.color),
       [`Time ${Math.floor(tm/60)}:${String(Math.floor(tm%60)).padStart(2,'0')}    Best combo ${this.maxCombo}    Damage taken ${this.dmgTaken}`,
-       `Level score ${lvScore}${lvBest?' (new best)':''}    Total ${this.score}${best?' (best run)':''}`,last?'The city is singing again. Thank you!':`Next: ${LEVELS[L+1].name}.  You get ${nextHp-p.hp} health back.`],
-      last?[['PLAY AGAIN',()=>this.scene.restart({level:0,score:0})],['LEVELS',()=>this.scene.start('title')]]
-          :[['NEXT LEVEL',()=>this.scene.restart({level:L+1,score:this.score,hp:nextHp})],['LEVELS',()=>this.scene.start('title')]]))}
+       `Level score ${lvScore}${lvBest?' (new best)':''}    Total ${this.score}${best?' (best run)':''}`,last?'The city is singing again. Thank you!':mp?`Next: ${LEVELS[L+1].name}.  Everyone gets health back.`:`Next: ${LEVELS[L+1].name}.  You get ${nextHp-p.hp} health back.`],
+      last?[['PLAY AGAIN',()=>this.scene.restart(mp?{level:0,score:0,mp:true}:{level:0,score:0})],[mp?'LOBBY':'LEVELS',()=>this.scene.start('title')]]
+          :[['NEXT LEVEL',()=>this.scene.restart(mp?{level:L+1,score:this.score,mp:true,hps:this.nextHps()}:{level:L+1,score:this.score,hp:nextHp})],[mp?'LOBBY':'LEVELS',()=>this.scene.start('title')]]))}
   overlay(title,col,lines,btns){document.body.classList.add('menu');IN.sx=IN.sy=0;const g=this.add.graphics().setScrollFactor(0).setDepth(9500);g.fillStyle(0x0a0517,.8);g.fillRect(0,0,W,H);
     const T=(y,s,sz,c,f,x=W/2)=>this.add.text(x,y,s,{fontFamily:f||'Chakra Petch, sans-serif',fontSize:sz+'px',fontStyle:f?'normal':'bold',color:c,resolution:2,align:'center'}).setOrigin(.5).setScrollFactor(0).setDepth(9501);
     T(140,title,40,col,'Bungee, sans-serif').setShadow(0,0,col,18,false,true);lines.forEach((l,i)=>T(205+i*34,l,21,'#f4eaff'));
@@ -1108,9 +1200,9 @@ class Game extends Phaser.Scene{
       this.add.zone(W/2,y,200,48).setScrollFactor(0).setDepth(9502).setInteractive({useHandCursor:true}).on('pointerdown',()=>{location.href='/'})}
     if(!isTouch)T(495,'Enter: '+btns[0][0].toLowerCase()+'    C: '+btns[1][0].toLowerCase(),16,'#c9b8ff')}
   camSort(){const m=this.cameras.main,u=this.uiCam;for(const o of this.children.list){if(o._cs)continue;o._cs=1;if(o.depth>=9000&&o.scrollFactorX===0)m.ignore(o);else u.ignore(o)}}
-  draw(t,dt){const p=this.p,F=this.F;this.camSort();
+  draw(t,dt){this.camSort();
     const sg=this.shadowG;sg.clear();const shadow=(x,y,z,w)=>{const k=clamp(1-z/260,.4,1);sg.fillStyle(0x000000,.45*k);sg.fillEllipse(x,y,w*k,w*.24*k)};
-    shadow(p.x,p.y,p.z,66);
+    for(const q of this.ps)if(!q.gone)shadow(q.x,q.y,q.z,66);
     for(const e of this.enemies){const w=SHW[e.type]||72;
       if(e.d.dig&&(e.st==='under'||e.st==='rumble'||e.st==='burrow'||e.st==='emerge')){const B=e.boss?2:1;
         if(e.st==='under'){sg.fillStyle(0x3a2418,.9);for(let i=0;i<3;i++)sg.fillEllipse(e.x-i*7*Math.sign(e.face||1),e.y-2+i*.5,(26-i*6)*B,(10-i*2)*B)}
@@ -1122,11 +1214,7 @@ class Game extends Phaser.Scene{
       shadow(e.x,e.y,e.type==='shrieker'?60:e.z,w)}
     for(const q of this.quakes)drawCracks(sg,q.x,q.y,q.r,clamp(q.t/.5,.3,1),t,0xffc83d);
     for(const o of this.orbs)shadow(o.x,o.y,o.z,26);
-    FL=false;
-    const pg=p.g;pg.setVisible(!(p.inv>0&&p.st!=='down'&&p.st!=='special'&&Math.floor(t*20)%2===0));
-    const P=drawFighter(pg,F,p.st==='held'?Object.assign({},p,{st:'hurt'}):p,t),sq=P.sq||1;pg.setPosition(p.x,p.y-p.z-P.lift).setScale(p.face*FS*sq,FS/sq).setDepth(p.y+.5);pg.rotation=P.lie?-p.face*Math.PI/2*P.lie:0;if(P.lie)pg.y-=10;
-    const swinging=(p.st==='attack'&&p.at/F.hits[p.step].t>.08&&p.at/F.hits[p.step].t<.6)||(p.st==='jump'&&p.jAtk&&p.at2<.36)||p.st==='special';
-    if(swinging&&P.tip&&!P.lie)p.trail.push({x:p.x+P.tip[0]*p.face*FS*sq,y:p.y-p.z-P.lift+P.tip[1]*FS/sq,life:.13});
+    FL=false;for(const q of this.ps)this.drawPlayer(q,t);
     const DRAW={imp:drawImp,brute:drawBrute,shrieker:drawShrieker,boss:drawBoss,king:drawBoss,digger:drawDigger,mole:drawDigger,diver:drawDiver,skyboss:drawDiver};
     for(const e of this.enemies){const g=e.g;g.clear();
       if(e.d.dig&&(e.st==='under'||e.st==='rumble')){g.setVisible(false);continue}g.setVisible(true);
@@ -1136,9 +1224,9 @@ class Game extends Phaser.Scene{
       const es=ES[e.type],hq=e.st==='hurt'&&e.at<.12?1.08:1;g.setPosition(e.x,e.y-e.z).setScale(e.face*es*hq,es/hq*rise).setDepth(e.y);g.rotation=e.type==='shrieker'?lie*-e.face*.9:-e.face*Math.PI/2*lie*(e.boss?.5:1);
       g.setAlpha(e.st==='dying'?(Math.floor(e.at*14)%2?.2:1)*(1-e.at/(e.boss?1.4:.7)):1)}
     const fx=this.fx,fn=this.fxN;fx.clear();fn.clear();
-    for(const q of p.trail)q.life-=dt;p.trail=p.trail.filter(q=>q.life>0);
+    for(const p of this.ps){const F=p.F;for(const q of p.trail)q.life-=dt;p.trail=p.trail.filter(q=>q.life>0);
     for(let i=1;i<p.trail.length;i++){const a=p.trail[i-1],b=p.trail[i],k=b.life/.13;if(Math.hypot(a.x-b.x,a.y-b.y)>140)continue;
-      fx.lineStyle(16*k,F.color,.35*k);fx.lineBetween(a.x,a.y,b.x,b.y);fx.lineStyle(6*k,0xffffff,.8*k);fx.lineBetween(a.x,a.y,b.x,b.y)}
+      fx.lineStyle(16*k,F.color,.35*k);fx.lineBetween(a.x,a.y,b.x,b.y);fx.lineStyle(6*k,0xffffff,.8*k);fx.lineBetween(a.x,a.y,b.x,b.y)}}
     for(const s of this.slashes){s.life-=dt;const k=s.life/s.max,cx=s.x,cy=s.y-s.z;let a0=canvasAng(s.a0),a1=canvasAng(s.a1);if(s.face<0){a0=Math.PI-a0;a1=Math.PI-a1}
       const acw=(s.face>0)!==(s.a1<s.a0);for(let i=0;i<3;i++){fx.lineStyle(s.w*(1-i*.3)*k,i?s.col:0xffffff,(i?.6:.9)*k);fx.beginPath();fx.arc(cx,cy,s.r+i*6,a0,a1,acw);fx.strokePath()}}
     this.slashes=this.slashes.filter(s=>s.life>0);
@@ -1153,24 +1241,47 @@ class Game extends Phaser.Scene{
     for(const o of this.orbs){const y=o.y-o.z;fx.fillStyle(0xb46bff,.25);fx.fillCircle(o.x,y,18);fx.lineStyle(3,0xff2e9a,1);fx.strokeCircle(o.x,y,10+Math.sin(t*30)*2);fx.fillStyle(0xffffff,.8);fx.fillCircle(o.x,y,4)}
     for(const k of this.pickups){const y=k.y-30+Math.sin(t*5)*5;fx.fillStyle(0x9dff3a,.22);fx.fillCircle(k.x,y,22);fx.lineStyle(5,0x9dff3a,1);fx.lineBetween(k.x-4,y+16,k.x+4,y-6);
       const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?5:12;pts.push({x:k.x+5+Math.cos(a)*r,y:y-12+Math.sin(a)*r})}fx.fillStyle(0xffffff,1);fx.fillPoints(pts,true)}
-    if(p.st==='special'){const k=Math.min(1,p.at*3);fx.fillStyle(F.color,.18*k);fx.fillCircle(p.x,p.y-60-p.z,90+Math.sin(t*30)*8);
+    for(const p of this.ps)if(p.st==='special'){const F=p.F,k=Math.min(1,p.at*3);fx.fillStyle(F.color,.18*k);fx.fillCircle(p.x,p.y-60-p.z,90+Math.sin(t*30)*8);
       for(let i=0;i<6;i++){const a=t*6+i*Math.PI/3;fx.lineStyle(3,i%2?F.accent:F.color,.8*k);fx.beginPath();fx.arc(p.x,p.y-60,70+i*6,a,a+1,false);fx.strokePath()}}
+    // downed teammates: a ring fills while someone stands close
+    if(this.mp)for(const p of this.ps)if(p.st==='ko'&&!p.gone&&!p.away){const pl=.5+.5*Math.sin(t*8);fn.lineStyle(4,0x2a1c4a,.9);fn.strokeEllipse(p.x,p.y,170,62);
+      fn.lineStyle(3,p.F.color,.35+.4*pl);fn.strokeEllipse(p.x,p.y,170+pl*10,62+pl*4);
+      if(p.rv>0){fx.lineStyle(8,0x9dff3a,1);fx.beginPath();fx.arc(p.x,p.y-p.z-120,26,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,p.rv),false);fx.strokePath()}}
     // intro + name card
     if(this.intro){const k=clamp(this.introT/.35,0,1);this.intro.forEach(o=>o.setAlpha(k));if(this.introT<=0){this.intro.forEach(o=>o.destroy());this.intro=null}}
     if(this.card){const c=this.card,k=c.t<.2?c.t/.2:c.t>2.4?Math.max(0,1-(c.t-2.4)/.4):1;c.objs.forEach(o=>o.setAlpha(k));
       c.demo.clear();FL=false;const fake={st:c.type==='digger'?(Math.floor(t*1.2)%2?'walk':'emerge'):(Math.floor(t*1.2)%2?'hover':'stun'),at:.3,z:0,seed:1,face:1};(c.type==='digger'?drawDigger:drawDiver)(c.demo,fake,t);c.demo.setScale(1.25);
       if(c.t>2.8){c.objs.forEach(o=>o.destroy());this.card=null}}
     this.drawHud(t)}
+  drawPlayer(p,t){const F=p.F,pg=p.g;if(p.gone){pg.setVisible(false);if(p.lab)p.lab.setVisible(false);return}
+    pg.setVisible(!(p.inv>0&&p.st!=='down'&&p.st!=='special'&&Math.floor(t*20)%2===0));
+    const P=drawFighter(pg,F,p.st==='held'?Object.assign({},p,{st:'hurt'}):p,t),sq=P.sq||1;pg.setPosition(p.x,p.y-p.z-P.lift).setScale(p.face*FS*sq,FS/sq).setDepth(p.y+.5);pg.rotation=P.lie?-p.face*Math.PI/2*P.lie:0;if(P.lie)pg.y-=10;
+    pg.setAlpha(p.away?.35:1);
+    const swinging=(p.st==='attack'&&p.at/F.hits[p.step].t>.08&&p.at/F.hits[p.step].t<.6)||(p.st==='jump'&&p.jAtk&&p.at2<.36)||p.st==='special';
+    if(swinging&&P.tip&&!P.lie)p.trail.push({x:p.x+P.tip[0]*p.face*FS*sq,y:p.y-p.z-P.lift+P.tip[1]*FS/sq,life:.13});
+    if(p.lab)p.lab.setVisible(true).setPosition(p.x,p.y-p.z-P.lift-(P.lie?80:182)).setDepth(p.y+.6).setText('P'+p.slot+(p.away?' …':p.st==='ko'?' HELP!':'')).setAlpha(p.away?.5:1)}
+  drawHudMp(h,t){const me=this.ps.find(q=>q.local);bSp.classList.toggle('ready',!!me&&me.hype>=100);
+    this.ps.forEach((p,i)=>{const F=p.F,x=78+i*212,y=8,dim=p.gone||p.away,full=p.hype>=100,hk=Math.max(0,p.hp/p.max);
+      h.fillStyle(0x0a0517,.62);h.fillRoundedRect(x,y,202,66,12);h.lineStyle(2,F.color,dim?.3:.85);h.strokeRoundedRect(x,y,202,66,12);
+      h.fillStyle(F.color,dim?.35:1);h.fillCircle(x+26,y+34,20);h.fillStyle(0x140a2c,1);h.fillCircle(x+26,y+34,16);h.fillStyle(F.skin,1);h.fillCircle(x+26,y+37,9);h.fillStyle(F.hair,1);h.fillEllipse(x+25,y+30,21,11);
+      h.fillStyle(0x2a1c4a,1);h.fillRoundedRect(x+52,y+30,140,12,5);if(hk>0){h.fillStyle(hk>.35?0xff3fa4:0xff3b3b,dim?.4:1);h.fillRoundedRect(x+52,y+30,Math.max(6,140*hk),12,5)}
+      h.fillStyle(0x2a1c4a,1);h.fillRoundedRect(x+52,y+48,140,8,4);h.fillStyle(full?(Math.floor(t*8)%2?0xffffff:0xffc83d):0xffc83d,1);h.fillRoundedRect(x+52,y+48,Math.max(4,140*p.hype/100),8,4);
+      if(!p.hName){p.hName=this.T(x+52,y+7,'',15,hex(F.color)).setFontFamily('Bungee, sans-serif');p.hTag=this.T(x+194,y+9,'',11,'#c9b8ff').setOrigin(1,0)}
+      const md=p.peer?peerMode(p.peer):'';
+      p.hName.setText('P'+p.slot+' '+F.name).setAlpha(dim?.5:1);
+      p.hTag.setText(p.gone?'LEFT':p.away?'AWAY '+Math.max(0,Math.ceil(MP_GRACE-p.awayT))+'s':p.st==='ko'?'DOWN':md==='direct'?'DIRECT':md==='relay'?'RELAY':md?'LINKING':'')
+        .setColor(p.gone||p.away||p.st==='ko'?'#ff8a9a':md==='relay'?'#ffe7a8':md==='direct'?'#c8ffa0':'#c9b8ff')})}
   drawHud(t){const h=this.hud,p=this.p,F=this.F;h.clear();const bp=beatPhase(),pulse=Math.max(0,1-bp*4);
-    h.fillStyle(0x0a0517,.6);h.fillRoundedRect(10,8,330,82,14);
+    if(this.mp)this.drawHudMp(h,t);else{h.fillStyle(0x0a0517,.6);h.fillRoundedRect(10,8,330,82,14);
     h.fillStyle(F.color,1);h.fillCircle(46,48,28);h.fillStyle(0x140a2c,1);h.fillCircle(46,48,23);
     h.fillStyle(F.skin,1);h.fillCircle(46,52,13);h.fillStyle(F.hair,1);h.fillEllipse(44,42,30,16);h.fillStyle(F.color,1);h.fillCircle(52,52,2);
     h.fillStyle(0x2a1c4a,1);h.fillRoundedRect(84,44,240,16,6);const hpk=p.hp/p.max;h.fillStyle(hpk>.35?0xff3fa4:0xff3b3b,1);h.fillRoundedRect(84,44,Math.max(8,240*hpk),16,6);
-    h.fillStyle(0x2a1c4a,1);h.fillRoundedRect(130,68,194,12,5);const full=this.hype>=100;
-    h.fillStyle(full?(Math.floor(t*8)%2?0xffffff:0xffc83d):0xffc83d,1);h.fillRoundedRect(130,68,Math.max(6,194*this.hype/100),12,5);
+    h.fillStyle(0x2a1c4a,1);h.fillRoundedRect(130,68,194,12,5);const full=p.hype>=100;
+    h.fillStyle(full?(Math.floor(t*8)%2?0xffffff:0xffc83d):0xffc83d,1);h.fillRoundedRect(130,68,Math.max(6,194*p.hype/100),12,5);
     if(full){h.lineStyle(2,0xffffff,.6+pulse*.4);h.strokeRoundedRect(128,66,198,16,6)}
     this.tHype.setText(full?'READY':'HYPE').setColor(full?'#ffffff':'#ffe7a8');
-    bSp.classList.toggle('ready',full);
+    bSp.classList.toggle('ready',full)}
+    this.tWait.setVisible(!!this.waiting).setAlpha(.6+.4*Math.sin(t*5));
     const nx=W-70,ny=60,s=1+pulse*.35;h.fillStyle(F.color,.35+pulse*.6);h.fillEllipse(nx,ny,18*s,13*s);h.lineStyle(3,F.color,.5+pulse*.5);h.lineBetween(nx+8*s,ny,nx+8*s,ny-24*s);h.lineBetween(nx+8*s,ny-24*s,nx+18*s,ny-16*s);
     this.tScore.setText(String(this.score));
     this.tCombo.setText(this.combo>1?this.combo+' HIT':'');this.tComboS.setText(this.combo>4?(this.combo>=20?'UNSTOPPABLE':this.combo>=12?'ON FIRE':'NICE'):'');
@@ -1179,12 +1290,165 @@ class Game extends Phaser.Scene{
     else this.tBoss.setVisible(false)}
 }
 
+/* ---------- Play together: phones as controllers (this screen is the host) ---------- */
+// The Worker room (worker/rooms.js) only introduces phones to this screen. Controller input then
+// comes over a WebRTC data channel on the local network, or through the room's WebSocket when a
+// direct link can't be made. The pad page is /kpop-vs-demons/pad/.
+const MP_GRACE=90,MP_REVIVE=1.6,ICE=[{urls:'stun:stun.cloudflare.com:3478'}];
+const MP={hostPlays:true,host:{id:'host',local:true,fi:S.fi,slot:1,want:null}};
+const NET={code:null,key:null,ws:null,open:false,want:false,retry:0,peers:new Map(),err:'',qr:'',lock:null};
+window.__net=NET;window.__mp=MP;window.__mpRoster=()=>mpRoster().map(r=>({id:r.id,fi:r.fi,slot:r.slot}));
+const netLive=pe=>performance.now()-pe.last<3000;
+const mpInGame=()=>{const sc=window.__scene;return !!(sc&&sc.mp)};
+function mpParts(){const a=[];if(MP.hostPlays)a.push(MP.host);for(const pe of NET.peers.values())if(!pe.left)a.push(pe);return a}
+// One idol per player: phones keep their pick first, then the host, then the rest get what's free.
+function mpAssign(){const parts=mpParts(),used=new Set(),keep=parts.filter(x=>x!==MP.host).concat(MP.hostPlays?[MP.host]:[]);let n=0;
+  for(const x of keep){if(x.fi>=0&&x.fi<3&&!used.has(x.fi))used.add(x.fi);else x.fi=-1}
+  for(const x of keep)if(x.fi<0&&Number.isInteger(x.want)&&x.want>=0&&x.want<3&&!used.has(x.want)){x.fi=x.want;used.add(x.fi)}
+  for(const x of keep)if(x.fi<0){const f=[0,1,2].find(i=>!used.has(i));if(f!==undefined){x.fi=f;used.add(f)}}
+  for(const x of parts)x.slot=x.fi>=0?++n:0}
+function mpRoster(){mpAssign();return mpParts().filter(x=>x.fi>=0&&(x===MP.host||netLive(x))).map(x=>x===MP.host?{id:'host',local:true,fi:x.fi,slot:x.slot}:{id:x.pid,peer:x,fi:x.fi,slot:x.slot})}
+function newPeer(pid){const pe={pid,fi:-1,want:null,slot:0,pc:null,pcT:0,dc:null,di:null,ice:[],I:{x:0,y:0,hold:false,atk:0,jump:0,sp:0},inSeq:-1,last:performance.now(),lastIn:0,sent:'',sentT:0,left:false,ws:true};NET.peers.set(pid,pe);return pe}
+function peerMode(pe){if(pe.dc&&pe.dc.readyState==='open')return 'direct';if(pe.pc&&performance.now()-pe.pcT<8000&&pe.pc.connectionState!=='failed')return 'link';return 'relay'}
+function wsTo(pid,d){if(NET.ws&&NET.open){try{NET.ws.send(JSON.stringify({t:'m',to:pid,d}))}catch(e){}}}
+function netSend(pe,d){if(pe.dc&&pe.dc.readyState==='open'){try{pe.dc.send(JSON.stringify(d));return}catch(e){}}wsTo(pe.pid,d)}
+async function netStart(){if(NET.code)return true;NET.err='';NET.busy=true;lobbyRender();
+  try{const r=await fetch('/api/kpop/rooms',{method:'POST'}),b=await r.json();if(!b.ok)throw new Error(b.error||'no room');NET.code=b.code;NET.key=b.key;
+    try{sessionStorage.setItem('starlit-room',JSON.stringify({code:b.code,key:b.key,t:Date.now()}))}catch(e){}}
+  catch(e){NET.busy=false;NET.err='Could not open a room. Check the internet connection and try again.';lobbyRender();return false}
+  NET.busy=false;NET.want=true;netConnect();lobbyRender();return true}
+function netConnect(){clearTimeout(NET.rt);if(!NET.code)return;try{NET.ws&&NET.ws.close()}catch(e){}
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/kpop/rooms/'+NET.code+'/ws?role=host&key='+NET.key);NET.ws=ws;NET.open=false;
+  ws.onopen=()=>{if(NET.ws!==ws)return;NET.open=true;NET.retry=0;lobbyRender()};
+  ws.onmessage=e=>{if(NET.ws!==ws||e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(_){return}
+    if(m.t==='hello'){for(const pid of m.pads||[]){const pe=NET.peers.get(pid)||newPeer(pid);pe.last=performance.now();pe.ws=true}}
+    else if(m.t==='join'){const pe=NET.peers.get(m.pid)||newPeer(m.pid);pe.last=performance.now();pe.left=false;pe.ws=true}
+    else if(m.t==='leave'){const pe=NET.peers.get(m.pid);if(pe){pe.ws=false;if(!(pe.dc&&pe.dc.readyState==='open'))pe.last=0}}
+    else if(m.t==='m'&&typeof m.from==='string')peerData(m.from,m.d,'relay');
+    lobbyRender()};
+  ws.onclose=e=>{if(NET.ws!==ws)return;NET.open=false;lobbyRender();
+    if(e.code===4004||e.code===4010||e.code===4005){netEnd(true);NET.err='That room has closed. Press PLAY TOGETHER to open a new one.';lobbyRender();return}
+    if(e.code===4001)return;
+    if(NET.want)NET.rt=setTimeout(netConnect,Math.min(8000,400*Math.pow(2,NET.retry++)))}}
+function netEnd(quiet){const ws=NET.ws,peers=[...NET.peers.values()];if(!quiet)for(const pe of peers)netSend(pe,{k:'end'});
+  NET.want=false;NET.code=NET.key=null;NET.ws=null;NET.open=false;NET.peers=new Map();NET.qr='';clearTimeout(NET.rt);
+  try{sessionStorage.removeItem('starlit-room')}catch(e){}if(NET.lock){NET.lock.release().catch(()=>{});NET.lock=null}
+  setTimeout(()=>{for(const pe of peers){try{pe.pc&&pe.pc.close()}catch(e){}}try{ws&&ws.close(1000)}catch(e){}},400);lobbyRender()}
+// The phone makes the WebRTC offer; this screen answers. Signalling always goes over the room socket.
+function peerRTC(pe,sdp){try{pe.pc&&pe.pc.close()}catch(e){}pe.dc=pe.di=null;pe.pc=null;
+  if(!window.RTCPeerConnection){wsTo(pe.pid,{k:'nortc'});return}
+  let pc;try{pc=new RTCPeerConnection({iceServers:ICE})}catch(e){wsTo(pe.pid,{k:'nortc'});return}
+  pe.pc=pc;pe.pcT=performance.now();
+  pc.onicecandidate=e=>{if(e.candidate)wsTo(pe.pid,{k:'ice',c:e.candidate.toJSON()})};
+  pc.ondatachannel=e=>{const ch=e.channel;ch.onmessage=ev=>{if(typeof ev.data!=='string'||ev.data.length>2000)return;let d;try{d=JSON.parse(ev.data)}catch(_){return}peerData(pe.pid,d,'direct')};
+    if(ch.label==='in')pe.di=ch;else{pe.dc=ch;ch.onopen=()=>{pushState(pe,true);lobbyRender()};ch.onclose=()=>{if(pe.dc===ch){pe.dc=null;if(!pe.ws)pe.last=0;lobbyRender()}}}};
+  pc.onconnectionstatechange=()=>{if(pe.pc===pc)lobbyRender()};
+  (async()=>{await pc.setRemoteDescription({type:'offer',sdp});for(const c of pe.ice.splice(0))pc.addIceCandidate(c).catch(()=>{});
+    await pc.setLocalDescription(await pc.createAnswer());wsTo(pe.pid,{k:'answer',sdp:pc.localDescription.sdp})})().catch(()=>{})}
+function peerData(pid,d,via){if(!d||typeof d.k!=='string'||!/^[a-z0-9]{8,24}$/.test(pid))return;let pe=NET.peers.get(pid);
+  if(!pe){if(NET.peers.size>=8)return;pe=newPeer(pid)}const now=performance.now();pe.last=now;pe.left=false;
+  const I=pe.I,bump=k=>{I[k]=Math.min(2,I[k]+1)};
+  switch(d.k){
+    case 'offer':if(typeof d.sdp==='string'&&d.sdp.length<4000)peerRTC(pe,d.sdp);break;
+    case 'ice':if(d.c&&typeof d.c==='object'){if(pe.pc&&pe.pc.remoteDescription)pe.pc.addIceCandidate(d.c).catch(()=>{});else if(pe.ice.length<40)pe.ice.push(d.c)}break;
+    case 'hi':pe.inSeq=-1;if(Number.isInteger(d.fi))pe.want=d.fi;mpAssign();pushState(pe,true);lobbyRender();break;
+    case 'pick':if(Number.isInteger(d.fi)&&d.fi>=0&&d.fi<3&&!mpInGame()&&!mpParts().some(x=>x!==pe&&x.fi===d.fi)){pe.fi=d.fi;pe.want=d.fi;sfx('pick')}mpAssign();pushAll(true);lobbyRender();break;
+    case 'in':{const s=+d.s;if(!(s>pe.inSeq||s<pe.inSeq-500))break;pe.inSeq=s;I.x=clamp(+d.x||0,-1,1);I.y=clamp(+d.y||0,-1,1);I.hold=!!d.h;pe.lastIn=now;break}
+    case 'b':pe.lastIn=now;if(d.b==='a'){bump('atk');I.hold=true}else if(d.b==='u')I.hold=false;else if(d.b==='j')bump('jump');else if(d.b==='s')bump('sp');break;
+    case 'bye':pe.left=true;pe.last=0;mpAssign();pushAll(true);lobbyRender();break}}
+function padState(pe){const sc=window.__scene,g=sc&&sc.mp?sc:null,p=g&&g.ps.find(q=>q.id===pe.pid),F=FIGHTERS[pe.fi];
+  return {k:'st',ph:g?(g.over?'over':g.paused?'pause':g.waiting?'wait':'play'):'lobby',slot:pe.slot,fi:pe.fi,taken:mpParts().filter(x=>x!==pe&&x.fi>=0).map(x=>x.fi),
+    ingame:!!(p&&!p.gone),hp:p?Math.max(0,Math.ceil(p.hp)):F?F.hp:0,max:p?p.max:F?F.hp:0,hy:p?Math.floor(p.hype/5)*5:0,dn:p&&p.st==='ko'?1:0,rv:p?Math.round(p.rv*20)/20:0}}
+function pushState(pe,force){const s=padState(pe),j=JSON.stringify(s),now=performance.now();if(!force&&j===pe.sent&&now-pe.sentT<1500)return;pe.sent=j;pe.sentT=now;netSend(pe,s)}
+function pushAll(force){for(const pe of NET.peers.values())if(netLive(pe)&&!pe.left)pushState(pe,force)}
+setInterval(()=>{if(!NET.code)return;pushAll(false);
+  if(!mpInGame()){const now=performance.now();let ch=false;for(const [id,pe] of NET.peers)if(pe.left||!netLive(pe)&&now-pe.last>30000){try{pe.pc&&pe.pc.close()}catch(e){}NET.peers.delete(id);ch=true}if(ch)mpAssign()}
+  if(lobbyOpen())lobbyRender()},200);
+setInterval(()=>{if(NET.ws&&NET.open)try{NET.ws.send('ping')}catch(e){}},25000);
+async function hostWake(){if(!NET.code||NET.lock||document.hidden||!('wakeLock' in navigator))return;try{NET.lock=await navigator.wakeLock.request('screen');NET.lock.addEventListener('release',()=>{NET.lock=null})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET.code){hostWake();if(NET.want&&!NET.open)netConnect()}});
+// QR code encoder (byte mode, error correction M, versions 1-10). Written for this game after
+// the structure of Project Nayuki's QR Code generator (MIT licence). Returns rows of 0/1.
+function qrMatrix(text){
+  const data=[...new TextEncoder().encode(text)],ECC=[0,10,16,26,18,24,16,18,22,22,26],BLK=[0,1,1,1,2,2,4,4,4,5,5];
+  const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const n=(v/7|0)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36}return r};
+  const cap=v=>((raw(v)>>3)-ECC[v]*BLK[v])*8;let ver=1;
+  while(ver<=10&&4+(ver<10?8:16)+8*data.length>cap(ver))ver++;if(ver>10)throw new Error('QR text too long');
+  const bb=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bb.push(v>>>i&1)},C=cap(ver);
+  put(4,4);put(data.length,ver<10?8:16);data.forEach(b=>put(b,8));put(0,Math.min(4,C-bb.length));put(0,(8-bb.length%8)%8);
+  for(let p=0xEC;bb.length<C;p^=0xEC^0x11)put(p,8);
+  const dw=[];for(let i=0;i<bb.length;i+=8){let b=0;for(let j=0;j<8;j++)b=b<<1|bb[i+j];dw.push(b)}
+  const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=z<<1^(z>>>7)*0x11d;z^=(y>>>i&1)*x}return z&255};
+  const ne=ECC[ver],nb=BLK[ver],div=new Array(ne).fill(0);div[ne-1]=1;
+  for(let i=0,root=1;i<ne;i++){for(let j=0;j<ne;j++){div[j]=mul(div[j],root);if(j+1<ne)div[j]^=div[j+1]}root=mul(root,2)}
+  const rs=d=>{const r=new Array(ne).fill(0);for(const b of d){const f=b^r.shift();r.push(0);div.forEach((c,i)=>r[i]^=mul(c,f))}return r};
+  const rc=raw(ver)>>3,nShort=nb-rc%nb,sLen=rc/nb|0,blocks=[];
+  for(let i=0,k=0;i<nb;i++){const d=dw.slice(k,k+sLen-ne+(i<nShort?0:1));k+=d.length;const e=rs(d);if(i<nShort)d.push(0);blocks.push(d.concat(e))}
+  const cw=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==sLen-ne||j>=nShort)cw.push(b[i])});
+  const N=ver*4+17,M=[],F=[];for(let y=0;y<N;y++){M.push(new Array(N).fill(0));F.push(new Array(N).fill(0))}
+  const set=(x,y,d)=>{M[y][x]=d?1:0;F[y][x]=1};
+  for(let i=0;i<N;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  for(const [cx,cy] of [[3,3],[N-4,3],[3,N-4]])for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy,d=Math.max(Math.abs(dx),Math.abs(dy));if(x>=0&&x<N&&y>=0&&y<N)set(x,y,d!==2&&d!==4)}
+  if(ver>1){const n=(ver/7|0)+2,step=Math.ceil((ver*4+4)/(n*2-2))*2,pos=[6];for(let p=N-7;pos.length<n;p-=step)pos.splice(1,0,p);
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i===0&&j===0||i===0&&j===n-1||i===n-1&&j===0)continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(pos[i]+dx,pos[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}}
+  const fmt=mask=>{const d=mask;let r=d;for(let i=0;i<10;i++)r=r<<1^(r>>>9)*0x537;const b=(d<<10|r)^0x5412,g=i=>b>>>i&1;
+    for(let i=0;i<6;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+    for(let i=0;i<8;i++)set(N-1-i,8,g(i));for(let i=8;i<15;i++)set(8,N-15+i,g(i));set(8,N-8,1)};
+  fmt(0);
+  if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=r<<1^(r>>>11)*0x1f25;const b=ver<<12|r;for(let i=0;i<18;i++){const a=N-11+i%3,c=i/3|0,v=b>>>i&1;set(a,c,v);set(c,a,v)}}
+  for(let right=N-1,i=0;right>=1;right-=2){if(right===6)right=5;for(let v=0;v<N;v++)for(let j=0;j<2;j++){const x=right-j,y=(right+1&2)===0?N-1-v:v;
+    if(!F[y][x]&&i<cw.length*8){M[y][x]=cw[i>>>3]>>>7-(i&7)&1;i++}}}
+  const MASK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>((x/3|0)+(y/2|0))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const flip=m=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&MASK[m](x,y))M[y][x]^=1};
+  const score=()=>{let s=0,dark=0;const line=get=>{let run=1;const seq=[get(0)];for(let i=1;i<N;i++){const c=get(i);seq.push(c);if(c===get(i-1)){run++;if(run===5)s+=3;else if(run>5)s++}else run=1}
+      const str=seq.join('');for(const p of ['10111010000','00001011101']){let k=str.indexOf(p);while(k>=0){s+=40;k=str.indexOf(p,k+1)}}};
+    for(let y=0;y<N;y++)line(i=>M[y][i]);for(let x=0;x<N;x++)line(i=>M[i][x]);
+    for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])s+=3}
+    for(const r of M)for(const c of r)dark+=c;return s+Math.floor(Math.abs(dark*20-N*N*10)/(N*N))*10};
+  let best=0,bs=1e9;for(let m=0;m<8;m++){flip(m);fmt(m);const s=score();if(s<bs){bs=s;best=m}flip(m)}
+  flip(best);fmt(best);return M}
+
+/* ---------- the lobby ---------- */
+const lobbyOpen=()=>$('lobby').classList.contains('show');
+async function lobbyShow(){$('lobby').classList.add('show');document.body.classList.add('menu');lobbyRender();if(!NET.code)await netStart();hostWake();lobbyRender()}
+function lobbyHide(){$('lobby').classList.remove('show');document.body.classList.remove('menu');lobbyRender()}
+function lobbyRender(){$('mpBtn').textContent=NET.code?'PLAY TOGETHER · '+NET.code:'PLAY TOGETHER';if(!lobbyOpen())return;
+  const url=NET.code?location.origin+'/kpop-vs-demons/pad/?room='+NET.code:'',cv=$('lbQr');
+  if(url!==NET.qr){NET.qr=url;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+    if(url){const M=qrMatrix(url),n=M.length+8,sc=Math.floor(440/n);cv.width=cv.height=n*sc;c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.fillStyle='#000';
+      M.forEach((row,y)=>row.forEach((v,x)=>{if(v)c.fillRect((x+4)*sc,(y+4)*sc,sc,sc)}))}}
+  $('lbCode').textContent=NET.code||'····';
+  $('lbUrl').textContent=NET.code?'Scan with a phone camera, or open '+location.host+'/kpop-vs-demons/pad and type the code.':NET.busy?'Opening a room…':'';
+  mpAssign();const parts=mpParts(),list=$('lbList');list.textContent='';
+  const li=(col,html,mode,label)=>{const e=document.createElement('li');if(col)e.style.setProperty('--c',col);e.innerHTML='<span class="d"></span>'+html+(mode?'<span class="m '+mode+'"></span>':'');if(mode)e.lastChild.textContent=label;list.appendChild(e);return e};
+  for(const x of parts){const F=FIGHTERS[x.fi],host=x===MP.host,live=host||netLive(x),md=host?'here':!live?'off':peerMode(x);
+    const e=li(F?hex(F.color):'',F?'<b></b><span></span>':'<span></span>',md,host?'THIS SCREEN':!live?'RECONNECTING':md==='direct'?'DIRECT':md==='relay'?'RELAY':'LINKING…');
+    if(F){e.children[1].textContent='P'+x.slot+' '+F.name;e.children[2].textContent=host?'touch / keys':'phone'}else e.children[1].textContent='Phone watching (game is full)'}
+  if(!NET.peers.size)li('','<span>Waiting for phones… scan the code to join.</span>');
+  const hb=$('lbHost');if(!hb.children.length){FIGHTERS.forEach((F,i)=>{const b=document.createElement('button');b.className='chip';b.style.setProperty('--c',hex(F.color));b.textContent=F.name;b.onclick=()=>{if(b.disabled)return;MP.hostPlays=true;MP.host.fi=i;MP.host.want=i;S.fi=i;sfx('pick');mpAssign();pushAll(true);lobbyRender()};hb.appendChild(b)});
+    const w=document.createElement('button');w.className='chip';w.textContent='SCREEN ONLY';w.onclick=()=>{MP.hostPlays=false;mpAssign();pushAll(true);lobbyRender()};hb.appendChild(w)}
+  const taken=new Set(parts.filter(x=>x!==MP.host&&x.fi>=0).map(x=>x.fi));
+  [...hb.children].forEach((b,i)=>{if(i<3){b.classList.toggle('on',MP.hostPlays&&MP.host.fi===i);b.disabled=taken.has(i)}else b.classList.toggle('on',!MP.hostPlays)});
+  S.level=clamp(S.level,0,S.lvl-1);$('lbLv').textContent='LEVEL '+(S.level+1)+' · '+LEVELS[S.level].name;$('lbPrev').disabled=S.level<=0;$('lbNext').disabled=S.level>=S.lvl-1;
+  const phones=mpRoster().filter(r=>!r.local).length;$('lbStart').disabled=!NET.open||!phones;
+  const m=$('lbMsg');m.classList.toggle('err',!!NET.err);m.textContent=NET.err||(!NET.code?'':!NET.open?'Connecting to the room…':!phones?'Start unlocks when a phone has joined.':'')}
+function lobbyStart(){const t=window.__title;if($('lbStart').disabled||!t||t.started)return;t.started=true;lobbyHide();auInit();sfx('pick');hostWake();if(MP.hostPlays)S.fi=MP.host.fi;t.scene.start('game',{level:S.level,score:0,mp:true})}
+$('mpBtn').addEventListener('click',()=>{auInit();lobbyShow()});
+$('lbX').addEventListener('click',lobbyHide);
+$('lbEnd').addEventListener('click',()=>{netEnd();lobbyHide()});
+$('lbStart').addEventListener('click',lobbyStart);
+$('lbPrev').addEventListener('click',()=>{S.level=Math.max(0,S.level-1);lobbyRender()});
+$('lbNext').addEventListener('click',()=>{S.level=Math.min(S.lvl-1,S.level+1);lobbyRender()});
+document.addEventListener('keydown',e=>{if(!lobbyOpen())return;if(e.key==='Escape')lobbyHide();else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')lobbyStart()});
+// a reload of this page re-opens the same room, so phones don't need a new code
+try{const r=JSON.parse(sessionStorage.getItem('starlit-room')||'null');if(r&&/^[A-Z]{4}$/.test(r.code)&&Date.now()-r.t<7*3600e3){NET.code=r.code;NET.key=r.key;NET.want=true;netConnect()}}catch(e){}
+
 /* ---------- boot ---------- */
 let game=null;
 const pr=$('pResume'),ps=$('pSelect');
 $('bPause').addEventListener('click',()=>{const sc=window.__scene;if(sc)sc.togglePause()});
 pr.addEventListener('click',()=>{const sc=window.__scene;if(sc)sc.togglePause(false)});
-ps.addEventListener('click',()=>{const sc=window.__scene;if(sc){sc.togglePause(false);sc.scene.start('select')}});
+ps.addEventListener('click',()=>{const sc=window.__scene;if(sc){sc.togglePause(false);sc.scene.start(sc.mp?'title':'select')}});
 $('pGames').addEventListener('click',()=>{location.href='/'});
 // Home button contract (/home.js): a run is in progress while the Game scene is live and not over.
 // pause() opens the game's own pause screen, so "Keep playing" leaves the player there.

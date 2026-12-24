@@ -1,6 +1,7 @@
 {
   // Static site on Cloudflare Workers. Each game is a folder in the repo root, served at /<folder>/.
-  // A small Worker script (worker/index.js) runs only for /api/*: the game-request box.
+  // A small Worker script (worker/index.js) runs only for /api/*: the game-request box, and the
+  // K-Pop vs. Demons "Play together" rooms (worker/rooms.js).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "games",
   "main": "worker/index.js",
@@ -18,5 +19,11 @@
   // Game / improvement requests ("games-requests", created by wrangler on the first deploy).
   // The admin key is the ADMIN_KEY Worker secret, supplied by the deploy workflow from the
   // ADMIN_KEY GitHub repo secret (see .github/workflows/deploy.yml). It is never written here.
-  "kv_namespaces": [{ "binding": "REQUESTS", "id": "bc668926437542a7b66808a45f4c5c9f" }]
+  "kv_namespaces": [{ "binding": "REQUESTS", "id": "bc668926437542a7b66808a45f4c5c9f" }],
+  // K-Pop vs. Demons "Play together" rooms (worker/rooms.js): one SQLite-backed Durable Object
+  // per room code, used only to introduce phones to the host screen (WebRTC signalling) and to
+  // relay controller messages when a direct link can't be made. SQLite-backed classes are
+  // available on the Workers Free plan.
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1-rooms", "new_sqlite_classes": ["Room"] }]
 }
