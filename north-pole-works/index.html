@@ -87,6 +87,7 @@ body:not(.desk) #panel kbd{display:none}
 .toast{background:rgba(16,26,54,.93);color:#fff;border-radius:14px;padding:7px 14px;font-weight:900;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:tin .3s ease-out;white-space:nowrap}
 .toast.gold{background:linear-gradient(#ffe08a,#ffb347);color:#4a2500}
 .toast.cookie{background:linear-gradient(#f3c98b,#c98a3e);color:#3a1d00;font-size:20px}
+.toast.warn{background:linear-gradient(#bfe8ff,#5aa8e0);color:#0b2440}
 .toast.out{opacity:0;transition:opacity .5s}
 @keyframes tin{from{transform:translateY(-10px) scale(.9);opacity:0}}
 .veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(20,34,70,.6),rgba(8,14,34,.9));padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
@@ -150,6 +151,9 @@ const SIM = (() => {
     pad: { x: 800, y: 590, name: 'Sleigh Pad', icon: '🛷' }
   };
   const DOOR = {}; for (const b in BLD) DOOR[b] = { x: BLD[b].x, y: BLD[b].y + 80 };
+  DOOR.guard = { x: 318, y: 650 }; // the guard post beside the Elf Cottage
+  // Skrag Icetooth, the frost goblin: sneaks in after THIEF_AT presents have been made and steals one station's stock
+  const THIEF_AT = 150, GUARD_MAX = 6, THIEF_GAP = [150, 240], THIEF_IN = 62, THIEF_OUT = 48, THIEF_FLEE = 140, CATCH = 55, ORE_KEEP = 10;
   const ST = ['mine', 'shop', 'wrap'];
   const BASE_T = { mine: 3.0, shop: 7.0, wrap: 5.5 };
   const TRAVEL = 2.2, SPEED = 330, NEAR = 72;
@@ -163,7 +167,7 @@ const SIM = (() => {
   const cocoa = S => 1 + .12 * S.lv.cottage.cocoa;
   const baseRate = (S, b) => (1 + .35 * S.lv[b].speed) * cocoa(S) / BASE_T[b];
   const rate = (S, b) => baseRate(S, b) * (S.boost[b] > 0 ? 2 : 1);
-  const slots = (S, b) => (b === 'mine' ? 3 : 2) + S.lv[b].room;
+  const slots = (S, b) => b === 'guard' ? GUARD_MAX : (b === 'mine' ? 3 : 2) + S.lv[b].room;
   const pileCap = S => 12 + 8 * S.lv.pad.pile + 6 * S.lv.cottage.shelves;
   const sleighCap = S => 12 + 8 * S.lv.pad.sleigh;
   const tripTime = S => Math.max(8, Math.round(30 * Math.pow(.85, S.lv.pad.deer)));
@@ -207,7 +211,8 @@ const SIM = (() => {
       lv: { mine: { speed: 0, room: 0 }, shop: { speed: 0, room: 0 }, wrap: { speed: 0, room: 0 }, pad: { pile: 0, deer: 0, sleigh: 0 }, stable: { built: 0, auto: 0, turbo: 0 }, cottage: { cocoa: 0, lucky: 0, shelves: 0, boots: 0, dist: 0 } }, dist: { on: true, keep: DIST_KEEP },
       prog: { mine: 0, shop: 0, wrap: 0 }, help: { shop: 0, wrap: 0 }, boost: { mine: 0, shop: 0, wrap: 0 },
       santa: { x: 500, y: 450, tx: null, ty: null, goal: null, away: 0, trip: 0, load: 0 },
-      autos: [], st: {}, stats: {}, ms: {}, tip: 0, tipsOff: false, won: false, ev: [], mv: null
+      autos: [], st: {}, stats: {}, ms: {}, tip: 0, tipsOff: false, won: false, ev: [], mv: null,
+      thief: { on: 0, b: '', ph: '', x: 0, y: 0, sx: 0, sy: 0, loot: 0, rolled: 0 }, thiefNext: 0, thiefN: 0, thiefStolen: 0, thiefCaught: 0
     };
   }
   const ev = (S, e) => { if (S.ev.length < 300) S.ev.push(e); };
@@ -318,8 +323,52 @@ const SIM = (() => {
     S.likes += likes; S.delivered += n; S.cookies += c; S.cookiesAll += c;
     return { n, m, c, likes };
   }
-  function step(S, dt) {
+  const guardChance = S => 1 - Math.pow(.6, count(S, 'guard', true));
+  function thiefStep(S, dt, calm) {
+    const th = S.thief, s = S.santa;
+    if (!th.on) {
+      if (S.made < THIEF_AT || S.sent < 2) return;
+      if (!S.thiefNext) S.thiefNext = S.t + 25;
+      if (S.t < S.thiefNext || calm) return;
+      // he goes for the biggest stockpile (counted in presents' worth)
+      const opts = [['mine', (S.ore - ORE_KEEP) / 3], ['shop', S.toys], ['pad', S.pile]].filter(o => o[1] >= 3).sort((a, b) => b[1] - a[1]);
+      if (!opts.length) { S.thiefNext = S.t + 20; return; }
+      const b = opts[0][0], E = [[-40, 470], [W + 40, 470], [500, -40], [-40, 120], [W + 40, 120]][Math.floor(Math.random() * 5)];
+      Object.assign(th, { on: 1, b, ph: 'in', x: E[0], y: E[1], sx: E[0], sy: E[1], loot: 0, rolled: 0 });
+      ev(S, { t: 'thief', b, first: S.thiefN === 0 }); S.thiefN++;
+      return;
+    }
+    const tx = th.ph === 'in' ? DOOR[th.b].x + 34 : th.sx, ty = th.ph === 'in' ? DOOR[th.b].y - 6 : th.sy;
+    const sp = th.ph === 'in' ? THIEF_IN : th.ph === 'out' ? THIEF_OUT : THIEF_FLEE;
+    const dx = tx - th.x, dy = ty - th.y, d = Math.hypot(dx, dy), m = sp * dt;
+    // Santa walks up to him: he drops his loot and runs
+    if (th.ph !== 'flee' && !s.away && Math.hypot(s.x - th.x, s.y - th.y) < CATCH) {
+      const n = th.loot; if (n) { if (th.b === 'mine') S.ore += n; else if (th.b === 'shop') S.toys += n; else S.pile += n; }
+      const c = cookiesOn(S) ? 5 + Math.floor(n / 4) : 0; S.cookies += c; S.cookiesAll += c; S.thiefCaught++;
+      th.loot = 0; th.ph = 'flee'; ev(S, { t: 'caught', b: th.b, n, c, by: 'santa' }); return;
+    }
+    // guards get one go at chasing him off as he crosses the yard
+    if (th.ph === 'in' && !th.rolled && d < 200) {
+      th.rolled = 1;
+      if (Math.random() < guardChance(S)) { const c = cookiesOn(S) ? 4 : 0; S.cookies += c; S.cookiesAll += c; S.thiefCaught++; th.ph = 'flee'; ev(S, { t: 'caught', b: th.b, n: 0, c, by: 'guards' }); return; }
+    }
+    if (d > m) { th.x += dx / d * m; th.y += dy / d * m; return; }
+    th.x = tx; th.y = ty;
+    if (th.ph === 'in') {
+      // steal that station's stock only (the mine keeps ORE_KEEP so nothing can get stuck)
+      let n = 0;
+      if (th.b === 'mine') { n = Math.max(0, Math.floor(S.ore) - ORE_KEEP); S.ore -= n; }
+      else if (th.b === 'shop') { n = S.toys; S.toys = 0; }
+      else { n = S.pile; S.pile = 0; }
+      th.loot = n; th.ph = 'out'; S.thiefStolen += n; ev(S, { t: 'stolen', b: th.b, n });
+    } else {
+      if (th.ph === 'out' && th.loot) ev(S, { t: 'escaped', b: th.b, n: th.loot });
+      th.on = 0; th.loot = 0; th.ph = ''; S.thiefNext = S.t + THIEF_GAP[0] + Math.random() * (THIEF_GAP[1] - THIEF_GAP[0]);
+    }
+  }
+  function step(S, dt, calm) {
     S.t += dt;
+    thiefStep(S, dt, calm);
     for (const e of S.elves) if (e.tr > 0) e.tr = Math.max(0, e.tr - dt);
     for (const b of ST) if (S.boost[b] > 0) S.boost[b] = Math.max(0, S.boost[b] - dt);
     // auto cookie distributor: tops every staffed station up to DIST_TOP s, never dipping below the reserve
@@ -375,7 +424,7 @@ const SIM = (() => {
     if (!S.won && S.delivered >= GOAL) { S.won = true; stat(S, 'goal'); ev(S, { t: 'win' }); }
   }
   return { W, H, BLD, DOOR, ST, UP, TURBO, BASE_T, ELF_AT, LVCAP, STABLE_AT, STABLE_COST, GOAL, TRAVEL, NEAR, BOOST_ADD, BOOST_MAX, BOOST_SEC, DIST_KEEP,
-    fresh, step, buy, build, boost, boostSec, help, deliver, assign, donor, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
+    THIEF_AT, GUARD_MAX, guardChance, fresh, step, buy, build, boost, boostSec, help, deliver, assign, donor, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
 })();
 /*SIM-END*/
 if (typeof module !== 'undefined') module.exports = SIM;
@@ -407,7 +456,7 @@ function load() {
     }
     for (const b in f.lv) for (const j in f.lv[b]) { const v = d.lv && d.lv[b] && d.lv[b][j]; if (typeof v === 'number' && isFinite(v)) f.lv[b][j] = Math.max(0, Math.floor(v)); }
     for (const k of ['stats', 'ms']) if (d[k] && typeof d[k] === 'object') f[k] = Object.assign({}, d[k]);
-    if (Array.isArray(d.elves) && d.elves.length) f.elves = d.elves.filter(e => e && typeof e.st === 'string').map(e => ({ st: ['mine', 'shop', 'wrap', 'free'].includes(e.st) ? e.st : 'free', fr: typeof e.fr === 'string' ? e.fr : 'cottage', tr: +e.tr || 0, tt: +e.tt || SIM.TRAVEL }));
+    if (Array.isArray(d.elves) && d.elves.length) f.elves = d.elves.filter(e => e && typeof e.st === 'string').map(e => ({ st: ['mine', 'shop', 'wrap', 'free', 'guard'].includes(e.st) ? e.st : 'free', fr: typeof e.fr === 'string' ? e.fr : 'cottage', tr: +e.tr || 0, tt: +e.tt || SIM.TRAVEL }));
     if (Array.isArray(d.autos)) f.autos = d.autos.map(a => ({ trip: +a.trip || 0, load: +a.load || 0, T: +a.T || 0 }));
     f.v = SAVE_V; f.ev = []; f.mv = null;
     return f;
@@ -416,7 +465,7 @@ function load() {
 let S = load() || SIM.fresh();
 function save() { if (!S) return; const o = Object.assign({}, S, { v: SAVE_V }); delete o.ev; delete o.mv; store.set('save', o); }
 let mode = 'title', paused = false;
-const ui = { panel: null, psig: '' };
+const ui = { panel: null, psig: '', thiefTip: 0 };
 
 /* ---------- sound ---------- */
 let ac = null, master = null, musicBus = null, noiseBuf = null;
@@ -441,6 +490,7 @@ const sfx = {
   up() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12].forEach((s, i) => bell(semi(784, s), t + i * .07, .07, .5)); },
   elf() { if (!ac) return; const t = ac.currentTime; tone('square', 880, 1320, t, .08, .03); tone('square', 1100, 1650, t + .09, .1, .03); bell(1568, t + .2, .06, .4); },
   munch() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) noise(t + i * .09, .06, .15, 'bandpass', 1200, 700, 3); },
+  goblin() { if (!ac) return; const t = ac.currentTime; tone('sawtooth', 120, 70, t, .5, .06); tone('square', 180, 90, t + .05, .35, .03); noise(t, .4, .08, 'bandpass', 3000, 6000, 2); },
   click() { if (!ac) return; const t = ac.currentTime; tone('sine', 1200, 900, t, .04, .06); },
   nope() { if (!ac) return; const t = ac.currentTime; tone('square', 150, 120, t, .14, .05); },
   win() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => bell(semi(523, s), t + i * .1, .08, .8)); }
@@ -486,6 +536,7 @@ const TIPS = [
 ];
 function tipTick() {
   let show = false;
+  if (ui.thiefTip > 0) { $('tip').classList.add('show'); return; }
   if (!S.tipsOff && mode === 'play') {
     while (S.tip < TIPS.length && TIPS[S.tip].done()) S.tip++;
     const t = TIPS[S.tip];
@@ -493,7 +544,7 @@ function tipTick() {
   }
   $('tip').classList.toggle('show', show && !(ui.panel && innerHeight > innerWidth * 1.1));
 }
-$('tipX').onclick = () => { S.tipsOff = true; tipTick(); sfx.click(); };
+$('tipX').onclick = () => { if (ui.thiefTip > 0) ui.thiefTip = 0; else S.tipsOff = true; $('tip').classList.remove('show'); tipTick(); sfx.click(); };
 function setDesk(on) {
   if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
   $('ctlText').innerHTML = on
@@ -509,6 +560,7 @@ const cards = {};
 for (const b of ORDER) {
   const el = document.createElement('div'); el.className = 'bcard'; el.id = 'c-' + b;
   el.innerHTML = `<div class="bn">${B[b].icon} ${B[b].name}<small></small></div><div class="bs"></div><div class="st"></div>` +
+    (b === 'cottage' ? `<div class="er gr"><button class="m" type="button" data-a="elf:guard:-1" aria-label="Take an elf off guard duty">−</button><span class="ec"></span><button class="p" type="button" data-a="elf:guard:1" aria-label="Put an elf on guard duty">+</button></div>` : '') +
     (SIM.ST.includes(b) ? `<div class="er"><button class="m" type="button" data-a="elf:${b}:-1" aria-label="Send an elf home">−</button><span class="ec"></span><button class="p" type="button" data-a="elf:${b}:1" aria-label="Send an elf here">+</button></div>` : '');
   $('cards').appendChild(el); cards[b] = { el, sig: '' };
 }
@@ -528,7 +580,10 @@ function stockText(b) {
     case 'stable': return S.lv.stable.built ? '🛷 ' + S.autos.length + ' auto-sleigh' + (S.autos.length === 1 ? '' : 's') : (S.likes >= SIM.STABLE_AT ? 'Ready to build · 💎 ' + SIM.STABLE_COST : '🔒 at ' + SIM.STABLE_AT + '♥');
   }
 }
+const guardsOn = () => S.thiefN > 0 || S.made >= SIM.THIEF_AT - 30;
+const thiefName = 'Skrag Icetooth';
 function statusOf(b) {
+  if (S.thief.on && S.thief.b === b && S.thief.ph === 'in') return ['blocked', '⚠ Frost goblin coming!'];
   if (SIM.ST.includes(b)) {
     const s = S.st[b] || 'idle';
     if (s === 'idle') return ['idle', 'No elves'];
@@ -548,12 +603,14 @@ function updCards(view) {
   for (const b of ORDER) {
     const c = cards[b], [sc, stx] = statusOf(b);
     const isSt = SIM.ST.includes(b), n = isSt ? SIM.count(S, b) : 0, sl = isSt ? SIM.slots(S, b) : 0, f = SIM.free(S);
-    const sig = [stockText(b), sc, stx, lvText(b), n, sl, f, SIM.near(S, b), isSt && !f ? SIM.donor(S, b) : ''].join('|');
+    const gOn = b === 'cottage' && guardsOn(), gn = gOn ? SIM.count(S, 'guard') : 0;
+    const sig = [stockText(b), sc, stx, lvText(b), n, sl, f, SIM.near(S, b), isSt && !f ? SIM.donor(S, b) : '', gOn, gn, gOn && !f ? SIM.donor(S, 'guard') : ''].join('|');
     if (sig !== c.sig) {
       c.sig = sig;
       c.el.querySelector('.bn small').textContent = lvText(b);
       c.el.querySelector('.bs').textContent = stockText(b);
       const st = c.el.querySelector('.st'); st.className = 'st ' + sc + ((sc === 'blocked' || sc === 'starved') ? ' pulse' : ''); st.textContent = stx;
+      if (b === 'cottage') { const r = c.el.querySelector('.gr'); r.style.display = gOn ? '' : 'none'; if (gOn) { r.querySelector('.ec').textContent = '🛡 ' + gn + '/' + SIM.GUARD_MAX; r.querySelector('.m').disabled = gn === 0; r.querySelector('.p').disabled = gn >= SIM.GUARD_MAX || (f === 0 && !SIM.donor(S, 'guard')); } }
       if (isSt) { c.el.querySelector('.ec').textContent = '🧝 ' + n + '/' + sl; c.el.querySelector('.m').disabled = n === 0; c.el.querySelector('.p').disabled = n >= sl || (f === 0 && !SIM.donor(S, b)); }
       c.el.classList.toggle('here', SIM.near(S, b));
       c.el.classList.toggle('locked', b === 'stable' && !S.lv.stable.built);
@@ -629,6 +686,7 @@ function renderPanel() {
   if (b === 'cottage') {
     const f = SIM.free(S), ne = SIM.ELF_AT.find(a => a > S.likes);
     add(`<p class="pd"><b>${S.elves.length}</b> elves, <b>${f}</b> free.${ne ? ' Next elf at ' + ne + '♥.' : ''}</p>`, 'f' + f + S.elves.length);
+    if (guardsOn()) { const gn = SIM.count(S, 'guard'), dn = SIM.donor(S, 'guard'); add(`<h4>🛡 Guard duty</h4><div class="er"><button class="m" type="button" data-a="elf:guard:-1" ${gn ? '' : 'disabled'}>−</button><span class="ec">🛡 ${gn}/${SIM.GUARD_MAX} guards</span><button class="p" type="button" data-a="elf:guard:1" ${gn < SIM.GUARD_MAX && (f || dn) ? '' : 'disabled'}>+</button></div><p class="pd">${thiefName} the frost goblin sneaks in to steal a station's stock. Guards stop working, but give a ${Math.round(SIM.guardChance(S) * 100)}% chance of chasing him off. Santa can always chase him by walking up to him.</p>`, 'g' + gn + f + dn + Math.round(SIM.guardChance(S) * 100)); }
     if (!SIM.cookiesOn(S)) add(`<h4>🍪 Cookie kitchen</h4><p class="pd">Deliver presents to earn cookies for special treats.</p>`, 'nock');
     else {
       add(`<h4>🍪 Cookie treats · you have ${fmt(S.cookies)}</h4>`, 'ck' + S.cookies);
@@ -797,7 +855,15 @@ function drainEvents() {
         break;
       case 'autoGo': sfx.bells(.5); if (scene) scene.fly(B.stable.x - 75 + e.i * 50, B.stable.y + 100, .55, false); break;
       case 'autoBack': sfx.ding(); toast('🛷 Auto-sleigh: ' + e.n + ' × ' + e.m + ' = ' + e.c + ' 🍪 · +' + e.likes + '♥'); if (scene) { scene.hearts(B.stable.x, B.stable.y - 30, Math.min(6, e.n)); scene.cookies(B.stable.x, B.stable.y, 3 + e.m); } break;
-      case 'elfMoved': toast('🧝 An elf moved from the ' + B[e.from].name + ' to the ' + B[e.b].name); break;
+      case 'elfMoved': toast('🧝 An elf moved from the ' + B[e.from].name + (e.b === 'guard' ? ' to guard duty' : ' to the ' + B[e.b].name)); break;
+      case 'thief': {
+        const what = { mine: 'sparkle ore', shop: 'toys', pad: 'wrapped presents' }[e.b];
+        sfx.goblin(); toast('⚠ ' + thiefName + ' is sneaking in for the ' + what + '!', 'warn');
+        if (e.first) { ui.thiefTip = 16; $('tipT').textContent = '❄ ' + thiefName + ' the frost goblin steals stock! Walk Santa up to him to chase him off. Put elves on 🛡 guard duty with + on the Elf Cottage sign: guards stop working but scare him away.'; }
+        break; }
+      case 'caught': sfx.ding(); toast(e.by === 'santa' ? '🎅 Santa chased ' + thiefName + ' off!' + (e.n ? ' He dropped ' + e.n + ' back.' : '') + (e.c ? ' +' + e.c + ' 🍪' : '') : '🛡 The guards chased ' + thiefName + ' off!' + (e.c ? ' +' + e.c + ' 🍪' : ''), true); if (scene) scene.puff(S.thief.x, S.thief.y - 30, 0xbfe8ff, 16); break;
+      case 'stolen': sfx.nope(); if (e.n) toast('😠 ' + thiefName + ' grabbed ' + e.n + ' ' + { mine: 'ore', shop: 'toys', pad: 'presents' }[e.b] + '! Catch him!', 'warn'); break;
+      case 'escaped': toast('❄ ' + thiefName + ' got away with ' + e.n + '. More guards next time?'); break;
       case 'elf': sfx.elf(); toast('🧝 A new elf joined! (' + S.elves.length + ' elves)', true); break;
       case 'boost': if (scene) scene.feed(e.b); break;
       case 'dist': if (scene) scene.cookies(D[e.b].x, D[e.b].y - 50, Math.min(4, e.n)); break;
@@ -849,6 +915,7 @@ function elf(g, x, y, tool, ph, walking, hat, munch) {
   if (munch) cookie(g, x - 8, y - 16 + Math.sin(ph * 2) * 1.5, 4);
   if (tool === 'mine') { const a = -1.9 + Math.max(0, Math.sin(ph)) * 1.6; const hx = x + 7, hy = y - 12, ex = hx + Math.cos(a) * 14, ey = hy + Math.sin(a) * 14; g.lineStyle(2.5, 0x7a5230, 1); g.lineBetween(hx, hy, ex, ey); g.lineStyle(3, 0x9aa4b8, 1); g.lineBetween(ex - Math.sin(a) * 6, ey + Math.cos(a) * 6, ex + Math.sin(a) * 6, ey - Math.cos(a) * 6); }
   else if (tool === 'shop') { const a = -1.6 + Math.max(0, Math.sin(ph)) * 1.4; const hx = x + 7, hy = y - 12, ex = hx + Math.cos(a) * 11, ey = hy + Math.sin(a) * 11; g.lineStyle(2.5, 0x7a5230, 1); g.lineBetween(hx, hy, ex, ey); g.fillStyle(0x6d7488, 1); g.fillRect(ex - 4, ey - 3, 8, 6); }
+  else if (tool === 'guard') { const sx = x + 9, sy = y - 4; for (let i = 0; i < 6; i++) { g.fillStyle(i % 2 ? 0xffffff : 0xe2453c, 1); g.fillRect(sx - 1.5, sy - 8 - i * 4, 3, 4); } g.lineStyle(3, 0xe2453c, 1); g.beginPath(); g.arc(sx - 4, sy - 32, 4, Math.PI, 0); g.strokePath(); }
   else if (tool === 'wrap') gift(g, x + 9, y - 6 + Math.sin(ph) * 1.5, 9, 0xe2453c, 0xffd66b);
 }
 function santa(g, x, y, ph, walking, face) {
@@ -883,6 +950,35 @@ function sleigh(g, x, y, s = 1, col = 0xc8282e, shadow = true) {
   g.fillStyle(0xd9a82b, 1); g.fillRect(x - 32 * s, y - 12 * s, 50 * s, 3 * s);
 }
 
+// Skrag Icetooth the frost goblin: icy blue, jagged teeth, icicle hair, dragging a huge sack
+function goblin(g, x, y, ph, face, loot, T) {
+  const sackS = 1 + Math.min(1, loot / 40) * .5, sx = x - face * 30, bob = Math.abs(Math.sin(ph * 2)) * 2;
+  g.fillStyle(0x7d93b4, .4); g.fillEllipse(x - face * 12, y + 1, 70, 12);
+  g.lineStyle(2, 0x6b5b45, 1); g.lineBetween(x - face * 8, y - 18 - bob, sx, y - 14);
+  g.fillStyle(0x8b7a5e, 1); g.fillEllipse(sx, y - 14 * sackS, 34 * sackS, 30 * sackS); g.fillStyle(0x6e5f48, 1); g.fillEllipse(sx + face * 6, y - 16 * sackS, 10 * sackS, 22 * sackS);
+  g.fillStyle(0xa8977a, 1); g.fillCircle(sx - face * 8 * sackS, y - 22 * sackS, 4 * sackS); g.fillCircle(sx + face * 2, y - 8 * sackS, 3 * sackS);
+  const l = Math.sin(ph * 2) * 4;
+  g.fillStyle(0x24476e, 1); g.fillRect(x - 7 + l, y - 9, 5, 9); g.fillRect(x + 2 - l, y - 9, 5, 9);
+  y -= bob;
+  g.fillStyle(0x2a2f4a, 1); poly(g, [[x - 13, y - 8], [x + 13, y - 8], [x + 9, y - 30], [x - 9, y - 30]]);
+  for (let i = -12; i < 12; i += 6) poly(g, [[x + i, y - 9], [x + i + 6, y - 9], [x + i + 3, y - 3]]);
+  g.fillStyle(0x6fb6e8, 1); g.fillCircle(x + face * 10, y - 20, 4);
+  g.fillStyle(0x8fd0f5, 1); g.fillEllipse(x, y - 40, 26, 22);
+  poly(g, [[x - 11, y - 44], [x - 24, y - 52], [x - 12, y - 38]]); poly(g, [[x + 11, y - 44], [x + 24, y - 52], [x + 12, y - 38]]);
+  g.fillStyle(0xdff6ff, 1); for (let i = -2; i <= 2; i++) poly(g, [[x + i * 5 - 3, y - 49], [x + i * 5 + 3, y - 49], [x + i * 5, y - 60 - (i % 2 ? 0 : 5)]]);
+  g.fillStyle(0x16283f, 1); poly(g, [[x - 9, y - 45], [x - 2, y - 42], [x - 9, y - 40]]); poly(g, [[x + 9, y - 45], [x + 2, y - 42], [x + 9, y - 40]]);
+  g.fillStyle(0xffe14d, 1); g.fillCircle(x - 6 + face, y - 42, 1.8); g.fillCircle(x + 6 + face, y - 42, 1.8);
+  g.fillStyle(0x16283f, 1); g.fillRect(x - 8, y - 35, 16, 5);
+  g.fillStyle(0xffffff, 1); for (let i = 0; i < 4; i++) { poly(g, [[x - 8 + i * 4, y - 35], [x - 4 + i * 4, y - 35], [x - 6 + i * 4, y - 31]]); poly(g, [[x - 6 + i * 4, y - 30], [x - 2 + i * 4, y - 30], [x - 4 + i * 4, y - 33]]); }
+}
+function guardHut(g, x, y) {
+  g.fillStyle(0x9fb3cc, .45); g.fillEllipse(x, y + 2, 46, 12);
+  for (let i = 0; i < 5; i++) { g.fillStyle(i % 2 ? 0xffffff : 0xe2453c, 1); g.fillRect(x - 15 + i * 6, y - 44, 6, 44); }
+  g.fillStyle(0x3a2a1a, 1); g.fillRect(x - 9, y - 32, 18, 26);
+  g.fillStyle(0x2f6a4a, 1); poly(g, [[x - 20, y - 42], [x + 20, y - 42], [x, y - 60]]); g.fillStyle(0xffffff, 1); poly(g, [[x - 8, y - 52], [x + 8, y - 52], [x, y - 60]]);
+  g.fillStyle(0xffd66b, 1); g.fillCircle(x, y - 66, 5);
+}
+
 /* ---------- scene ---------- */
 let scene = null;
 class Works extends Phaser.Scene {
@@ -891,6 +987,7 @@ class Works extends Phaser.Scene {
     scene = this;
     this.gs = this.add.graphics().setDepth(0);
     this.gd = this.add.graphics().setDepth(5);
+    this.gob = this.add.graphics().setDepth(6);
     this.gf = this.add.graphics().setDepth(8);
     this.parts = []; this.flies = []; this.T = 0; this.acc = 0; this.lastNow = 0; this.markT = 0; this.face = 1;
     this.flakes = Array.from({ length: 70 }, () => ({ x: rnd(-50, SIM.W + 50), y: rnd(-50, SIM.H), r: rnd(1.2, 3), v: rnd(14, 34), w: rnd(0, TAU) }));
@@ -1018,7 +1115,10 @@ class Works extends Phaser.Scene {
   update() {
     const now = performance.now(); const dt0 = this.lastNow ? Math.min(now - this.lastNow, 250) / 1000 : 0; this.lastNow = now;
     const live = mode === 'play' && !paused;
-    if (live && !window.__hold) { this.acc += dt0; let n = 0; while (this.acc >= .025 && n < 12) { SIM.step(S, .025); this.acc -= .025; n++; } if (n >= 12) this.acc = 0; drainEvents(); }
+    // the goblin never starts a visit while a panel, tip tutorial or pop-up is up
+    const calm = !!ui.panel || $('win').classList.contains('show') || document.hidden || (!S.tipsOff && S.tip < 4);
+    if (ui.thiefTip > 0) ui.thiefTip -= dt0;
+    if (live && !window.__hold) { this.acc += dt0; let n = 0; while (this.acc >= .025 && n < 12) { SIM.step(S, .025, calm); this.acc -= .025; n++; } if (n >= 12) this.acc = 0; drainEvents(); }
     const dt = live ? dt0 : dt0 * .3;
     this.T += dt;
     for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.grav) p.vy += 160 * dt; p.life -= dt; }
@@ -1046,16 +1146,25 @@ class Works extends Phaser.Scene {
     if (S.lv.stable.built) S.autos.forEach((a, i) => { if (a.load) return; const x = B.stable.x - 75 + (i % 4) * 50, y = B.stable.y + 104; sleigh(g, x, y, .5, 0x3b7be0); deer(g, x + 30, y - 2, T * 2 + i, 1, .55); });
     const s = S.santa;
     if (!s.away) { deer(g, B.pad.x + 96, B.pad.y + 30, T * 2, 1, .9); deer(g, B.pad.x + 70, B.pad.y + 44, T * 2 + 1, 1, .9); sleigh(g, B.pad.x + 22, B.pad.y + 44, 1); }
-    const order = { mine: 0, shop: 0, wrap: 0, free: 0 }, ents = [];
+    const order = { mine: 0, shop: 0, wrap: 0, free: 0, guard: 0 }, ents = [];
     S.elves.forEach((e, idx) => {
       const hat = idx % 3 === 0 ? 0xe2453c : idx % 3 === 1 ? 0x2f9e5b : 0x3b7be0;
       const slot = order[e.st]++;
       let tx, ty;
       if (e.st === 'free') { const a = slot * 2.4 + T * .15; tx = D.cottage.x + 75 + Math.cos(a) * 22 + (slot % 3) * 18; ty = D.cottage.y - 8 + Math.sin(a) * 8 + Math.floor(slot / 3) * 12; }
+      else if (e.st === 'guard') { tx = D.guard.x - 30 + (slot % 3) * 26 + Math.floor(slot / 3) * 13; ty = D.guard.y + 4 + Math.floor(slot / 3) * 16; }
       else { const d = D[e.st]; tx = d.x - 66 + (slot % 5) * 33; ty = d.y - 8 + Math.floor(slot / 5) * 18 + (slot % 2) * 5; }
       if (e.tr > 0) { const fr = D[e.fr] || D.cottage, to = { x: tx, y: ty }; const p = 1 - e.tr / (e.tt || SIM.TRAVEL); const q = p * p * (3 - 2 * p); const xx = fr.x + (to.x - fr.x) * q; ents.push({ y: fr.y + (to.y - fr.y) * q, f: yy => elf(g, xx, yy, null, T * 9 + idx, true, hat) }); }
       else { const working = e.st !== 'free' && S.st[e.st] === 'ok'; const munch = e.st !== 'free' && S.boost[e.st] > 0; ents.push({ y: ty, f: yy => elf(g, tx, yy, e.st === 'free' ? null : e.st, working ? T * (munch ? 12 : 7) + idx * 1.3 : 0, false, hat, munch) }); }
     });
+    if (guardsOn()) ents.push({ y: D.guard.y - 30, f: () => guardHut(g, D.guard.x + 52, D.guard.y - 24) });
+    const th = S.thief;
+    this.gob.setVisible(!!th.on);
+    if (th.on) {
+      const face = th.ph === 'in' ? (D[th.b].x + 34 >= th.x ? 1 : -1) : (th.sx >= th.x ? 1 : -1);
+      const gg = this.gob; gg.clear(); gg.setVisible(true).setPosition(th.x, th.y).setScale(1.45); goblin(gg, 0, 0, T * (th.ph === 'flee' ? 16 : 7), face, th.loot, T);
+      if (th.ph === 'in') { const bx = B[th.b].x, by = B[th.b].y - 100 + Math.sin(T * 6) * 5; g.fillStyle(0xe2453c, 1); g.fillCircle(bx + 96, by + 40, 16); g.fillStyle(0xffffff, 1); g.fillRoundedRect(bx + 93.5, by + 28, 5, 15, 2); g.fillCircle(bx + 96, by + 49, 3); }
+    }
     // cookie-trolley elf doing the rounds once the distributor is built
     if (S.lv.cottage.dist) { const R = ['cottage', 'mine', 'shop', 'wrap', 'pad', 'stable']; const u = (T * .05) % 1 * R.length, i = Math.floor(u), f = u - i, A = D[R[i]], Bq = D[R[(i + 1) % R.length]]; const q = Math.min(1, f * 1.4); const tx2 = A.x + (Bq.x - A.x) * q, ty2 = A.y + 10 + (Bq.y - A.y) * q; const dir = Bq.x >= A.x ? 1 : -1;
       ents.push({ y: ty2, f: yy => { const cx = tx2 + dir * 22; g.fillStyle(0x7d93b4, .35); g.fillEllipse(cx, yy + 1, 30, 7); g.fillStyle(0x8a5a34, 1); g.fillRoundedRect(cx - 14, yy - 20, 28, 14, 3); g.fillStyle(0x333333, 1); g.fillCircle(cx - 8, yy - 3, 3.5); g.fillCircle(cx + 8, yy - 3, 3.5); for (let j = 0; j < 3; j++) cookie(g, cx - 8 + j * 8, yy - 22, 4.5); elf(g, tx2, yy, null, T * 9, q < 1, 0xb8742a); } }); }
