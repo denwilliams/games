@@ -22,6 +22,7 @@
     "quokka-heist-2d":   { "name": "Quokka Picnic Heist","order": "high", "min": 1, "max": 1000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
     "quokka-heist-3d":   { "name": "Quokka Picnic Heist 3D","order": "high", "min": 1, "max": 1000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
     "kpop-vs-demons":    { "name": "K-Pop vs. Demons",  "order": "high", "min": 1, "max": 2000000,   "minPlayMs": 20000, "board": "1", "unit": "" },
-    "over-and-out":      { "name": "Over and Out",      "order": "high", "min": 1, "max": 1000,      "minPlayMs": 10000, "board": "2", "unit": " runs" }
+    "over-and-out":      { "name": "Over and Out",      "order": "high", "min": 1, "max": 1000,      "minPlayMs": 10000, "board": "2", "unit": " runs" },
+    "over-and-out-3d":   { "name": "Over and Out 3D",   "order": "high", "min": 1, "max": 1000,      "minPlayMs": 10000, "board": "1", "unit": " runs" }
   }
 }
