@@ -88,7 +88,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
 <script>
 {
-const FS=1.3,ES={imp:1.3,brute:1.1,shrieker:1.15,boss:1},EH={imp:62,brute:125,shrieker:125,boss:185},W=960,H=540,TOP=362,BOT=522,WORLD=3840,BPM=124,BEAT=60/BPM;
+const FS=1.3,ES={imp:1.3,brute:1.1,shrieker:1.15,boss:1},EH={imp:62,brute:125,shrieker:125,boss:185},W=960,H=540,TOP=362,BOT=522,WORLD=4300,Z=.84,VW=W/Z,VH=H/Z,BPM=124,BEAT=60/BPM;
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -441,21 +441,21 @@ function drawBoss(g,e,t){const s=e.st,ph=t*5+e.seed;let lean=0,arm=.4,arm2=-.1,l
 /* ---------- city backdrop ---------- */
 function buildCity(sc,withArena){
   const sky=sc.add.graphics().setScrollFactor(0).setDepth(-100);
-  sky.fillGradientStyle(0x0e0430,0x0e0430,0x6b1a72,0x6b1a72,1);sky.fillRect(0,0,W,TOP);
-  for(let i=0;i<90;i++){sky.fillStyle(0xffffff,rnd(.2,.8));sky.fillCircle(rnd(0,W),rnd(0,TOP*.6),rnd(.5,1.5))}
+  sky.fillGradientStyle(0x0e0430,0x0e0430,0x6b1a72,0x6b1a72,1);sky.fillRect(-120,-70,W+240,TOP+110);
+  for(let i=0;i<120;i++){sky.fillStyle(0xffffff,rnd(.2,.8));sky.fillCircle(rnd(-110,W+110),rnd(-60,TOP*.6),rnd(.5,1.5))}
   const moon=sc.add.graphics().setScrollFactor(.05).setDepth(-99).setBlendMode(Phaser.BlendModes.ADD);
   for(let i=6;i>0;i--){moon.fillStyle(0xff7ad9,.05);moon.fillCircle(780,96,40+i*14)}
   moon.fillStyle(0xffe6f6,1);moon.fillCircle(780,96,38);moon.fillStyle(0xf3c6e8,1);moon.fillCircle(768,86,7);moon.fillCircle(792,108,5);
   // far skyline
-  const far=sc.add.graphics().setScrollFactor(.2).setDepth(-90);let x=-20;
-  while(x<1800){const w=rnd(50,110),h=rnd(110,250);far.fillStyle(0x1e1045,1);far.fillRect(x,TOP-30-h,w,h+30);
+  const far=sc.add.graphics().setScrollFactor(.2).setDepth(-90);let x=-160;
+  while(x<1900){const w=rnd(50,110),h=rnd(110,250);far.fillStyle(0x1e1045,1);far.fillRect(x,TOP-30-h,w,h+70);
     for(let wy=TOP-24-h;wy<TOP-40;wy+=12)for(let wx=x+6;wx<x+w-6;wx+=10)if(Math.random()<.22){far.fillStyle(Math.random()<.5?0xffd36b:0xff7ad9,rnd(.3,.7));far.fillRect(wx,wy,3,4)}
     x+=w+rnd(-6,6)}
   // mid buildings with neon
   const mid=sc.add.graphics().setScrollFactor(.5).setDepth(-80),glow=sc.add.graphics().setScrollFactor(.5).setDepth(-79).setBlendMode(Phaser.BlendModes.ADD);
   const words=['KARAOKE','24H','NOODLE','ARCADE','LIVE','PHOTO','CAFÉ','SING','MART','BBQ','HOTEL','VINYL'];
-  const cols=[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xb46bff];x=0;let wi=0;
-  while(x<2600){const w=rnd(130,210),h=rnd(150,240),bc=Math.random()<.5?0x2a1452:0x231044;mid.fillStyle(bc,1);mid.fillRect(x,TOP-40-h,w,h+40);
+  const cols=[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xb46bff];x=-160;let wi=0;
+  while(x<3000){const w=rnd(130,210),h=rnd(150,240),bc=Math.random()<.5?0x2a1452:0x231044;mid.fillStyle(bc,1);mid.fillRect(x,TOP-40-h,w,h+40);
     mid.fillStyle(0x351a63,1);mid.fillRect(x,TOP-40-h,w,6);
     for(let wy=TOP-30-h;wy<TOP-60;wy+=22)for(let wx=x+12;wx<x+w-16;wx+=24){mid.fillStyle(Math.random()<.3?0xffd99a:0x170a30,Math.random()<.3?.55:1);mid.fillRect(wx,wy,12,12)}
     const c=cols[wi%cols.length],word=words[wi%words.length];
@@ -471,9 +471,9 @@ function buildCity(sc,withArena){
   sc.add.text(bbx+150,178,'LIVE TONIGHT',{fontFamily:'Chakra Petch, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#bffaff',resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78).setShadow(0,0,'#3ef0ff',10,false,true);
   // street
   const st=sc.add.graphics().setDepth(-60);
-  st.fillStyle(0x2a1d4a,1);st.fillRect(0,TOP-34,WORLD,34);st.lineStyle(1,0x3d2a66,1);for(let i=0;i<WORLD;i+=48)st.lineBetween(i,TOP-34,i-10,TOP);
-  st.fillGradientStyle(0x1d1236,0x1d1236,0x0f0820,0x0f0820,1);st.fillRect(0,TOP,WORLD,H-TOP);
-  st.fillStyle(0x3ef0ff,.7);st.fillRect(0,TOP-2,WORLD,3);
+  st.fillStyle(0x2a1d4a,1);st.fillRect(-200,TOP-34,WORLD+400,34);st.lineStyle(1,0x3d2a66,1);for(let i=0;i<WORLD;i+=48)st.lineBetween(i,TOP-34,i-10,TOP);
+  st.fillGradientStyle(0x1d1236,0x1d1236,0x0f0820,0x0f0820,1);st.fillRect(-200,TOP,WORLD+400,H-TOP+40);
+  st.fillStyle(0x3ef0ff,.7);st.fillRect(-200,TOP-2,WORLD+400,3);
   for(let i=20;i<WORLD;i+=110){st.fillStyle(0xe9e1ff,.25);st.fillRect(i,445,56,5)}
   const sg=sc.add.graphics().setDepth(-59).setBlendMode(Phaser.BlendModes.ADD);
   for(let i=0;i<40;i++){const c=cols[i%cols.length];sg.fillStyle(c,.06);sg.fillEllipse(rnd(0,WORLD),rnd(TOP+20,H-10),rnd(80,200),rnd(10,22))}
@@ -545,6 +545,7 @@ class Game extends Phaser.Scene{
   constructor(){super('game')}
   create(){const F=this.F=FIGHTERS[S.fi];document.body.classList.add('ingame');
     buildCity(this,true);
+    const cam=this.cameras.main;cam.setZoom(Z);cam.scrollY=(H-VH)/2;this.uiCam=this.cameras.add(0,0,W,H);
     this.shadowG=this.add.graphics().setDepth(TOP-6);
     this.fx=this.add.graphics().setDepth(5000).setBlendMode(Phaser.BlendModes.ADD);
     this.hud=this.add.graphics().setScrollFactor(0).setDepth(9000);
@@ -582,9 +583,9 @@ class Game extends Phaser.Scene{
   startSeg(i){const s=this.segs[i];this.locked=true;this.wave=0;this.spawnWave();
     if(s.boss){AU.intense=true;this.showBanner('WARNING','#ff3b5b',1500);sfx('roar');this.cameras.main.shake(500,.008);this.tBoss.setVisible(true)}}
   spawnWave(){const s=this.segs[this.segI],w=s.waves[this.wave++];
-    w.forEach((type,i)=>{const side=s.boss?1:(i%2?-1:1),x=this.scrollX+(side>0?W+60+i*40:-60-i*40);this.spawn(type,x,rnd(TOP+20,BOT-10),side)})}
+    w.forEach((type,i)=>{const side=s.boss?1:(i%2?-1:1),x=this.scrollX+(side>0?VW+60+i*40:-60-i*40);this.spawn(type,x,rnd(TOP+20,BOT-10),side)})}
   spawn(type,x,y,side){const d=EDEF[type];const e={type,d,x,y,z:type==='shrieker'?0:0,vz:0,kx:0,hp:d.hp,max:d.hp,st:'enter',at:0,cd:rnd(.6,1.4),face:-side,flash:0,seed:rnd(0,9),g:this.add.graphics(),token:false,dead:false,poise:0,boss:!!d.boss,summon:[.66,.33]};
-    if(e.boss){e.x=this.scrollX+W+140;e.y=(TOP+BOT)/2;this.boss=e}this.enemies.push(e);return e}
+    if(e.boss){e.x=this.scrollX+VW+140;e.y=(TOP+BOT)/2;this.boss=e}this.enemies.push(e);return e}
   tokens(){let n=0;for(const e of this.enemies)if(e.token)n++;return n}
   update(time,delta){if(this.paused)return;let dt=Math.min(delta/1000,.05);const t=time/1000;
     const k=this.keys,JD=Phaser.Input.Keyboard.JustDown;
@@ -601,10 +602,10 @@ class Game extends Phaser.Scene{
       if(alive===0&&this.wave<s.waves.length)this.spawnWave();
       else if(alive===0&&this.wave>=s.waves.length&&!this.enemies.length){this.locked=false;
         if(s.boss){this.win();return}
-        this.segI++;this.goT=3;sfx('clear');this.showBanner('CLEAR!','#ffc83d',700);if(this.segI===2)this.pickups.push({x:this.scrollX+W/2,y:(TOP+BOT)/2,t:0})}}
-    else{const nx=this.segs[this.segI].cam,target=Math.min(Math.max(this.scrollX,p.x-W*.42),nx);this.scrollX=lerp(this.scrollX,target,1-Math.pow(.002,dt));
+        this.segI++;this.goT=3;sfx('clear');this.showBanner('CLEAR!','#ffc83d',700);if(this.segI===2)this.pickups.push({x:this.scrollX+VW/2,y:(TOP+BOT)/2,t:0})}}
+    else{const nx=this.segs[this.segI].cam,target=Math.min(Math.max(this.scrollX,p.x-VW*.42),nx);this.scrollX=lerp(this.scrollX,target,1-Math.pow(.002,dt));
       if(this.scrollX>=nx-3){this.scrollX=nx;this.startSeg(this.segI)}}
-    this.goT=Math.max(0,this.goT-dt);this.cameras.main.scrollX=Math.round(this.scrollX)}
+    this.goT=Math.max(0,this.goT-dt);this.cameras.main.scrollX=Math.round(this.scrollX)-(W-VW)/2}
   aimDir(I){const p=this.p,F=this.F,ax=I.aim||I.x;if(Math.abs(ax)>.3)return Math.sign(ax);
     let best=null,bd=1e9;for(const e of this.enemies){if(e.dead||e.st==='dying')continue;const dy=Math.abs(e.y-p.y);if(dy>70)continue;const dx=e.x-p.x,front=Math.sign(dx)===p.face;
       const d=Math.abs(dx)+dy*1.5-(front&&Math.abs(dx)<F.reach+20?120:0);if(Math.abs(dx)<F.reach+260&&d<bd){bd=d;best=e}}
@@ -641,7 +642,7 @@ class Game extends Phaser.Scene{
       case 'ko':break}
     if(p.z>0||p.vz!==0){p.vz-=1600*dt;p.z+=p.vz*dt;if(p.z<=0){p.z=0;p.vz=0}}
     if(p.kx){p.x+=p.kx*dt;p.kx*=Math.pow(.015,dt);if(Math.abs(p.kx)<6)p.kx=0}
-    p.x=clamp(p.x,this.scrollX+28,this.scrollX+W-28);p.y=clamp(p.y,TOP+6,BOT)}
+    p.x=clamp(p.x,this.scrollX+28,this.scrollX+VW-28);p.y=clamp(p.y,TOP+6,BOT)}
   startJump(I){const p=this.p,F=this.F;p.st='jump';p.at=0;p.vz=600;p.jx=I.x*F.speed*1.05;p.jy=I.y*F.speed*.5;p.jAtk=false;p.jHit.clear();p.jbuf=0;sfx('jump');if(Math.abs(I.x)>.15)p.face=Math.sign(I.x)}
   startAtk(i,I){const p=this.p;const nf=this.aimDir({x:I?I.x:0,aim:(I&&I.aim)||p.aimBuf||0});p.aimBuf=0;if(nf!==p.face){p.face=nf;i=0}p.st='attack';p.step=i;p.at=0;p.queued=false;p.hitDone=false;p.buf=0;sfx('swing')}
   slash(h){const p=this.p,F=this.F,r=F.reach*.62;this.slashes.push({x:p.x+p.face*r*.55,y:p.y,z:p.z+78+(h.fin?12:0),r,face:p.face,a0:h.a[0],a1:h.a[1],col:F.color,life:.2,max:.2,w:h.fin?12:8})}
@@ -655,12 +656,12 @@ class Game extends Phaser.Scene{
       if(beatOff()<.075){gain*=2;this.popup(p.x,p.y-p.z-130,'ON BEAT',hex(this.F.color),20);sfx('beat')}
       this.hype=Math.min(100,this.hype+gain);this.tCombo.setScale(1.35);this.tweens.add({targets:this.tCombo,scale:1,duration:160});
       this.freeze=h.fin?.09:.045;sfx(h.fin?'big':'hit');if(h.fin)this.cameras.main.shake(140,.006)}}
-  onScreen(e){return e.x>this.scrollX-10&&e.x<this.scrollX+W+10}
+  onScreen(e){return e.x>this.scrollX-10&&e.x<this.scrollX+VW+10}
   hitEnemy(e,dmg,dir,knock,h){e.hp-=dmg;e.flash=.11;this.score+=dmg*10;this.burst(e.x-dir*14,e.y-e.z-EH[e.type]*(e.type==='shrieker'?1:.75),this.F.color,knock?16:9);this.parts.push({t:'ring',x:e.x-dir*14,y:e.y-e.z-EH[e.type]*.75,r:8,vr:260,life:.18,max:.18,col:0xffffff,w:5});
     if(e.token&&(knock||!e.d.heavy||e.hp<=0)){e.token=false}
     if(e.boss){e.poise+=dmg;if(e.hp<=0){this.killEnemy(e);e.st='down';e.at=0;e.vz=260;e.kx=dir*120;return}
       if(e.poise>(knock?40:70)&&e.st!=='dash'){e.poise=0;e.st='hurt';e.at=0;e.kx=dir*90;e.token=false}
-      for(const th of e.summon)if(e.hp/e.max<th&&!e['s'+th]){e['s'+th]=1;for(let i=0;i<2;i++)this.spawn('imp',this.scrollX+(i?-60:W+60),rnd(TOP+20,BOT-10),i?-1:1);this.popup(e.x,e.y-260,'ENCORE BLOCKERS!','#ff3b5b',20)}
+      for(const th of e.summon)if(e.hp/e.max<th&&!e['s'+th]){e['s'+th]=1;for(let i=0;i<2;i++)this.spawn('imp',this.scrollX+(i?-60:VW+60),rnd(TOP+20,BOT-10),i?-1:1);this.popup(e.x,e.y-260,'ENCORE BLOCKERS!','#ff3b5b',20)}
       return}
     if(e.hp<=0)this.killEnemy(e);
     if(e.hp<=0||knock||(h&&h.jump&&e.type==='imp')){e.st='down';e.at=0;e.vz=e.d.heavy&&!knock?260:380;e.kx=dir*(e.d.heavy?220:300);e.z=Math.max(e.z,1);e.token=false}
@@ -689,10 +690,10 @@ class Game extends Phaser.Scene{
     const dx=p.x-e.x,dy=p.y-e.y,dist=Math.abs(dx);
     if(e.boss)return this.updBoss(e,dt,dx,dy);
     switch(e.st){
-      case 'enter':{const tx=clamp(e.x,this.scrollX+60,this.scrollX+W-60);e.x+=Math.sign(tx-e.x)*d.speed*1.2*dt;e.face=Math.sign(dx)||e.face;if(Math.abs(tx-e.x)<4)e.st='walk';break}
+      case 'enter':{const tx=clamp(e.x,this.scrollX+60,this.scrollX+VW-60);e.x+=Math.sign(tx-e.x)*d.speed*1.2*dt;e.face=Math.sign(dx)||e.face;if(Math.abs(tx-e.x)<4)e.st='walk';break}
       case 'walk':{e.face=Math.sign(dx)||e.face;const side=e.x<p.x?-1:1;
         let want=d.ranged?d.range:(this.tokens()<2||e.token?d.range*.75:d.range+80+e.seed*6);
-        let tx=p.x+side*want;if(tx<this.scrollX+40||tx>this.scrollX+W-40)tx=p.x-side*want;tx=clamp(tx,this.scrollX+40,this.scrollX+W-40);const ty=p.y+(d.ranged?0:Math.sin(e.seed*3)*6);
+        let tx=p.x+side*want;if(tx<this.scrollX+40||tx>this.scrollX+VW-40)tx=p.x-side*want;tx=clamp(tx,this.scrollX+40,this.scrollX+VW-40);const ty=p.y+(d.ranged?0:Math.sin(e.seed*3)*6);
         const mx=tx-e.x,my=ty-e.y;if(Math.abs(mx)>6)e.x+=Math.sign(mx)*Math.min(Math.abs(mx)/dt,d.speed)*dt;if(Math.abs(my)>3)e.y+=Math.sign(my)*Math.min(Math.abs(my)/dt,d.speed*.6)*dt;
         for(const o of this.enemies)if(o!==e&&!o.dead&&Math.abs(o.x-e.x)<34&&Math.abs(o.y-e.y)<18){e.y+=(e.y<o.y?-1:1)*40*dt;e.x+=(e.x<o.x?-1:1)*20*dt}
         const inRange=d.ranged?Math.abs(dist-d.range)<70&&Math.abs(dy)<26:dist<d.range+6&&Math.abs(dy)<20;
@@ -706,10 +707,10 @@ class Game extends Phaser.Scene{
       case 'down':if(e.z<=0&&e.vz===0){if(e.dead&&e.at>.4){e.st='dying';e.at=0}else if(!e.dead&&e.at>1){e.st='getup';e.at=0}}break;
       case 'getup':if(e.at>.4){e.st='walk';e.at=0;e.cd=.7}break;
       case 'dying':if(e.at>.7)e.gone=true;break}
-    if(e.st!=='enter')e.x=clamp(e.x,this.scrollX+24,this.scrollX+W-24);e.y=clamp(e.y,TOP+6,BOT)}
+    if(e.st!=='enter')e.x=clamp(e.x,this.scrollX+24,this.scrollX+VW-24);e.y=clamp(e.y,TOP+6,BOT)}
   updBoss(e,dt,dx,dy){const p=this.p,d=e.d,dist=Math.abs(dx);
     switch(e.st){
-      case 'enter':e.x-=110*dt;e.face=-1;if(e.x<this.scrollX+W-150){e.st='walk';e.at=0;e.cd=1}break;
+      case 'enter':e.x-=110*dt;e.face=-1;if(e.x<this.scrollX+VW-150){e.st='walk';e.at=0;e.cd=1}break;
       case 'walk':{e.face=Math.sign(dx)||e.face;const mx=dist-110;if(mx>0)e.x+=Math.sign(dx)*d.speed*dt;if(Math.abs(dy)>4)e.y+=Math.sign(dy)*d.speed*.5*dt;
         if(e.cd<=0){const r=Math.random();if(dist<170&&Math.abs(dy)<34&&r<.65)e.atk='swipe';else if(r<.55)e.atk='charge';else e.atk='volley';e.st='windup';e.at=0}break}
       case 'windup':{const w=e.atk==='charge'?.85:e.atk==='volley'?.7:d.wind;if(e.atk==='charge'){e.y+=Math.sign(dy)*Math.min(Math.abs(dy),90*dt)}
@@ -717,15 +718,15 @@ class Game extends Phaser.Scene{
           else if(e.atk==='charge'){e.st='dash';e.hitP=false;sfx('roar')}
           else{e.st='strike';sfx('shoot');[-44,0,44].forEach(o=>this.orbs.push({x:e.x+e.face*60,y:clamp(e.y+o,TOP+10,BOT-6),z:84,vx:e.face*300,life:4}))}}break}
       case 'dash':e.x+=e.face*560*dt;if(!e.hitP&&Math.abs(p.x-e.x)<80&&Math.abs(p.y-e.y)<40&&p.z<70){e.hitP=true;this.hurtPlayer(17,e.face,true)}
-        if(e.at>1.3||e.x<this.scrollX+90||e.x>this.scrollX+W-90){e.st='strike';e.at=0;this.cameras.main.shake(150,.006)}break;
+        if(e.at>1.3||e.x<this.scrollX+90||e.x>this.scrollX+VW-90){e.st='strike';e.at=0;this.cameras.main.shake(150,.006)}break;
       case 'strike':if(e.at>=.5){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break;
       case 'hurt':if(e.at>=.45){e.st='walk';e.at=0;e.cd=Math.min(e.cd,.5)}break;
       case 'down':if(e.z<=0&&e.vz===0&&e.at>.6){e.st='dying';e.at=0}break;
       case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,220),0xff2e5e,4);break}
-    e.x=clamp(e.x,this.scrollX+60,this.scrollX+W-60);e.y=clamp(e.y,TOP+10,BOT)}
+    e.x=clamp(e.x,this.scrollX+60,this.scrollX+VW-60);e.y=clamp(e.y,TOP+10,BOT)}
   updOrbs(dt){const p=this.p;for(const o of this.orbs){o.x+=o.vx*dt;o.life-=dt;
       if(!o.dead&&Math.abs(o.x-p.x)<24&&Math.abs(o.y-p.y)<20&&p.z<45){if(this.hurtPlayer(9,Math.sign(o.vx),false))o.dead=true}
-      if(o.x<this.scrollX-60||o.x>this.scrollX+W+60)o.dead=true}
+      if(o.x<this.scrollX-60||o.x>this.scrollX+VW+60)o.dead=true}
     this.orbs=this.orbs.filter(o=>!o.dead&&o.life>0)}
   updPickups(dt){const p=this.p;for(const k of this.pickups){k.t+=dt;if(!k.got&&k.t>.3&&Math.abs(k.x-p.x)<34&&Math.abs(k.y-p.y)<24&&p.z<40){k.got=true;const h=Math.min(35,p.max-p.hp);p.hp+=h;sfx('pick');this.popup(k.x,k.y-60,'+'+Math.max(h,0)+' HP','#9dff3a',22);this.score+=100}}
     this.pickups=this.pickups.filter(k=>!k.got)}
@@ -748,7 +749,8 @@ class Game extends Phaser.Scene{
       this.add.zone(W/2,y,200,48).setScrollFactor(0).setDepth(9502).setInteractive({useHandCursor:true}).on('pointerdown',()=>{location.href='/'})}
     if(!isTouch)T(495,'Enter: '+btns[0][0].toLowerCase()+'    C: '+btns[1][0].toLowerCase(),16,'#c9b8ff')}
 
-  draw(t,dt){const p=this.p,F=this.F;
+  camSort(){const m=this.cameras.main,u=this.uiCam;for(const o of this.children.list){if(o._cs)continue;o._cs=1;if(o.depth>=9000&&o.scrollFactorX===0)m.ignore(o);else u.ignore(o)}}
+  draw(t,dt){const p=this.p,F=this.F;this.camSort();
     // shadows
     const sg=this.shadowG;sg.clear();const shadow=(x,y,z,w)=>{const k=clamp(1-z/260,.4,1);sg.fillStyle(0x000000,.45*k);sg.fillEllipse(x,y,w*k,w*.24*k)};
     shadow(p.x,p.y,p.z,66);for(const e of this.enemies)shadow(e.x,e.y,e.type==='shrieker'?60:e.z,e.boss?210:e.type==='brute'?120:e.type==='shrieker'?60:72);
