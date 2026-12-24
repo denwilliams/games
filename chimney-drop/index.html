@@ -55,6 +55,8 @@ body:not(.desk) #drops button small{display:none}
 @media (max-width:600px),(max-height:500px){#drops button{width:64px;height:64px;border-radius:18px;padding:4px}#score{font-size:24px}}
 #hint{position:fixed;left:0;right:0;top:calc(84px + env(safe-area-inset-top));z-index:4;text-align:center;font-weight:900;font-size:18px;color:rgba(255,250,230,.95);text-shadow:0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .4s;padding:0 24px}
 #hint.on{opacity:1}
+#hint.tip{top:calc(52px + env(safe-area-inset-top))}
+#hint.tip span{display:inline-block;font-size:19px;padding:6px 16px;border-radius:22px;background:rgba(40,24,6,.78);box-shadow:inset 0 0 0 2px #ffd34d;color:#fff3c4}
 .veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(14,18,54,.55),rgba(5,7,22,.88));padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
 .veil.show{display:grid}
 #title{background:radial-gradient(ellipse at center,rgba(14,18,54,.35),rgba(5,7,22,.75))}
@@ -99,7 +101,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </svg>
   <h1>CHIMNEY DROP</h1>
   <p>It's Christmas Eve over the sleepy streets of <b>Tinsel Bay</b> and Santa's running late. Each wishing house floats a bubble showing the <b>colour</b> of present it wants. Drop that colour down its <b>chimney</b>!</p>
-  <p>Presents keep the sleigh's speed as they fall, so <b>let go early</b>. Watch the <b>windsock</b>: gusts push presents about. Owls and fruit bats knock them away. Every home you deliver to <b>lights up</b> for Christmas. Wrong chimneys and missed wishes drain your Christmas spirit.</p>
+  <p>Presents keep the sleigh's speed as they fall, so <b>let go early</b>. Close is good enough: a present that lands on the <b>right roof</b> hops into the chimney. Santa flies <b>faster</b> street by street. Later, gusts of <b>wind</b> push presents about, and owls and fruit bats fly past: when you see a <b>!</b>, wait for the bird to pass, then drop. Every home you deliver to <b>lights up</b> for Christmas.</p>
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Fly!</button></div>
   <p class="ctl" id="bestT"></p>
@@ -132,17 +134,23 @@ const STREETS = ['Wattle Street', 'Banksia Avenue', 'Jacaranda Crescent', 'Kooka
 const WALLS = [0xf1e3c6, 0xa9c7d8, 0xb7c9a3, 0xe9b9b0, 0xe8d8a8, 0xc9b8de, 0xf4f0e8];
 const ROOFS = [[0xc4573a, 'tile'], [0x4f7a5a, 'iron'], [0xa83a32, 'iron'], [0x6f7a86, 'iron'], [0x9a4a3a, 'tile'], [0x3f6f8a, 'iron']];
 const PER_STREET = 8;
-// difficulty from progress d (houses delivered + a little time)
-const DIFF = d => ({
-  speed: Math.min(255, 130 + 4 * d),
-  wind: Math.min(210, 35 + 6 * d),
-  gapMin: Math.max(14, 70 - 1.6 * d), gapMax: Math.max(60, 170 - 3.2 * d),
-  wish: Math.min(.82, .55 + .01 * d),
-  ncol: d < 5 ? 2 : d < 15 ? 3 : 4,
-  birdGap: d < 3 ? 1e9 : Math.max(2.4, 11 - .25 * d),
-  calm: [Math.max(2.2, 6 - .1 * d), Math.max(4, 9 - .12 * d)]
+// difficulty from progress d (houses delivered + a little time).
+// Speed is the main ramp; the drop zone stays generous all game.
+const WIND_FROM = 10, BIRDS_FROM = 12;
+const DIFF = (d, t = 0, del = 0) => ({
+  speed: Math.min(420, 85 + .55 * t + .6 * del), // a steady climb with time, a little more for each home
+
+  wind: d < WIND_FROM ? 0 : Math.min(130, 25 + 3.5 * (d - WIND_FROM)),
+  gapMin: Math.max(30, 80 - 1.2 * d), gapMax: Math.max(90, 180 - 2.4 * d),
+  wish: Math.min(.8, .55 + .008 * d),
+  ncol: d < 6 ? 2 : d < 18 ? 3 : 4,
+  birdGap: d < BIRDS_FROM ? 1e9 : Math.max(6, 15 - .25 * (d - BIRDS_FROM)),
+  calm: [Math.max(3, 7 - .08 * d), Math.max(5, 10 - .1 * d)]
 });
+// spirit costs grow from half to full between progress 4 and 24, so early slips are cheap
+const PEN = { wrong: 10, missed: 12, oops: 3 };
 const G = 640, PR = 9; // gravity, present half-size
+const CATCH = 30; // extra chimney mouth width each side for a wishing house (chimney is 26 wide)
 
 /* ---------- sound ---------- */
 let ac = null, master = null, musicBus = null, noiseBuf = null;
@@ -206,13 +214,14 @@ function showCols(n, flash) { [...$('drops').children].forEach((b, j) => { b.cla
 select(0);
 
 /* ---------- input ---------- */
-let desk = null;
+let desk = null, startHint = '', hintKind = 'start';
 function setDesk(on) {
   if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
   $('ctlText').innerHTML = on
     ? '<b>1 2 3 4</b> drop that colour. Or pick a colour with <b>← →</b> and drop it with <b>Space</b>, <b>↓</b> or a <b>click</b>. P pauses, M mutes.'
     : '<b>Tap a present button</b> to drop that colour. Tapping anywhere else drops the colour you picked last.';
-  $('hint').textContent = on ? 'Press a number (or Space) to drop · let go early!' : 'Tap a present to drop it · let go early!';
+  startHint = on ? 'Press a number (or Space) to drop · let go early!' : 'Tap a present to drop it · let go early!';
+  if (hintKind === 'start') $('hint').textContent = startHint;
 }
 setDesk(!isTouch);
 $('touch').addEventListener('pointerdown', e => {
@@ -283,16 +292,18 @@ class Town extends Phaser.Scene {
     this.nextX = this.camX - 80; this.T = 0; this.cool = 0;
     this.score = 0; this.spirit = 100; this.streak = 0; this.bestStreak = 0; this.delivered = 0; this.lit = 0; this.wrongs = 0; this.misses = 0; this.dropped = 0; this.knocked = 0;
     this.W = 0; this.gust = { ph: 'calm', t: rnd(4, 6), target: 0 };
-    this.birdT = 6; this.speed = title ? 90 : DIFF(0).speed; this.ncol = 2; this.street = 0; this.endT = 0;
+    this.nBirds = 0; this.closeOnes = 0; this.windTold = false; this.birdTold = {}; this.birdTries = 0;
+    this.birdT = 3; this.speed = title ? 90 : DIFF(0).speed; this.ncol = 2; this.street = 0; this.endT = 0;
     this.titleMode = title;
     this.wishFrom = this.camX + this.Ww * .8;
     this.fill();
     for (const p of this.pops) { p.t = 0; p.o.setVisible(false); }
   }
   prog() { return this.delivered + this.T / 30; }
-  diff() { return DIFF(this.prog()); }
+  diff() { return DIFF(this.prog(), this.T, this.delivered); }
   fill() {
-    while (this.nextX < this.camX + this.Ww + 320) {
+    // houses are planned well ahead so owl and bat flights can be checked against them
+    while (this.nextX < this.camX + this.Ww + 1400) {
       const h = this.newHouse(this.nextX);
       this.houses.push(h);
       const D = this.diff(), gap = rnd(D.gapMin, D.gapMax);
@@ -334,6 +345,48 @@ class Town extends Phaser.Scene {
   chim(h) { const cx = h.x + h.chimX, hw = h.chimW / 2, base = Math.min(this.roofAt(h, cx - hw), this.roofAt(h, cx + hw)); return { cx, hw, top: base - h.chimH, base: Math.max(this.roofAt(h, cx - hw), this.roofAt(h, cx + hw)) + 4 }; }
   surfaceAt(wx) { let y = this.GY; for (const h of this.houses) { const r = this.roofAt(h, wx); if (r != null && r < y) y = r; } return y; }
   houseNear(wx) { for (const h of this.houses) if (wx > h.x - 20 && wx < h.x + h.w + 20) return h; return null; }
+  wants(h) { return this.mode === 'play' && h.wishes.length > 0 && !h.missed; }
+  /* what a present moving from (px,py) to (x,y) touches first: a chimney mouth ('in'), a chimney side,
+     a roof, or the ground. A wishing house's chimney mouth is much wider than the chimney itself. */
+  contact(px, py, x, y) {
+    for (const h of this.houses) {
+      if (x < h.x - 60 || x > h.x + h.w + 60) continue;
+      const c = this.chim(h);
+      if (py + PR < c.top && y + PR >= c.top && Math.abs(x - c.cx) <= c.hw + (this.wants(h) ? CATCH : 5)) return { k: 'in', h, c, y: c.top - PR };
+    }
+    let best = null;
+    for (const h of this.houses) {
+      if (x < h.x - 20 || x > h.x + h.w + 20) continue;
+      const c = this.chim(h);
+      if (Math.abs(x - c.cx) < c.hw + PR - 2 && y + PR > c.top && y < c.base) return { k: 'side', h, c, y };
+      const r = this.roofAt(h, x);
+      if (r != null && y + PR >= r && (!best || r - PR < best.y)) best = { k: 'roof', h, c, y: r - PR };
+    }
+    if (best) return best;
+    if (y + PR >= this.GY) return { k: 'ground', h: null, y: this.GY - PR };
+    return null;
+  }
+  /* would this present colour be delivered by that contact? 'in' / 'close' / 'wrong' / 'oops' */
+  outcome(ct, col) {
+    if (!ct.h || !this.wants(ct.h)) return ct.k === 'in' ? 'wrong' : 'oops';
+    if (!ct.h.wishes.includes(col)) return 'wrong';
+    return ct.k === 'in' ? 'in' : ct.k === 'ground' ? 'oops' : 'close';
+  }
+  pen(k) { const e = .5 + .5 * clamp((this.prog() - 4) / 20, 0, 1); return Math.max(1, Math.round(PEN[k] * e)); }
+  birdY(b, t) { const ph = b.ph + t * (b.k === 'owl' ? 7 : 11); return this.SY + b.yo + Math.sin(ph * .25) * (b.k === 'owl' ? 26 : 10); }
+  birdR(b) { return b.k === 'owl' ? 24 : 21; }
+  /* fly a present dropped `tau` seconds from now (sleigh speed held), with birds moving as planned */
+  predict(tau, birds, col) {
+    const s = this.sack(); let x = s.x + this.speed * tau, y = this.SY + Math.sin((this.T + tau) * 2.1) * 6 - 4, vx = this.speed, vy = 40, bonk = null;
+    for (let i = 0; i < 100; i++) {
+      const dt = 1 / 40, t = tau + (i + 1) * dt, px = x, py = y;
+      vy += G * dt; vx += this.W * dt; x += vx * dt; y += vy * dt;
+      if (!bonk) for (const b of birds) { const bx = b.x + b.vx * t; if (Math.abs(bx - x) < 30 && Math.hypot(bx - x, this.birdY(b, t) - y) < this.birdR(b) + 3) { bonk = b; break; } }
+      const ct = this.contact(px, py, x, y);
+      if (ct) return { ct, bonk, x, y: ct.y };
+    }
+    return { ct: null, bonk, x, y };
+  }
   sack() { return { x: this.camX + this.SX - 26, y: this.SY + this.bob() - 14 }; }
   bob() { return Math.sin(this.T * 2.1) * 6; }
   /* ----- actions ----- */
@@ -341,8 +394,8 @@ class Town extends Phaser.Scene {
     if (this.mode !== 'play' || this.paused || this.cool > 0 || c >= this.ncol) return;
     const s = this.sack();
     this.presents.push({ x: s.x, y: s.y + 10, vx: this.speed, vy: 40, c, a: 0, va: rnd(-2, 2), st: 'fall', t: 0 });
-    this.cool = .26; this.dropped++; sfx.drop();
-    if (this.dropped >= 2) $('hint').classList.remove('on');
+    this.cool = .22; this.dropped++; sfx.drop();
+    if (this.dropped >= 2 && hintKind === 'start') $('hint').classList.remove('on');
   }
   pop(text, x, y, col, big) {
     let p = this.pops.find(q => q.t <= 0) || this.pops[0];
@@ -374,7 +427,9 @@ class Town extends Phaser.Scene {
     if (this.cool > 0) this.cool -= dt;
     // wind: calm breeze -> warning flutter -> gust
     const g = this.gust; g.t -= dt;
-    if (g.t <= 0) {
+    if (D.wind <= 0) { if (g.ph !== 'calm') { g.ph = 'calm'; } g.target = 0; if (g.t <= 0) g.t = 1; }
+    else if (g.t <= 0) {
+      if (g.ph === 'calm' && !this.windTold && this.mode === 'play') { this.windTold = true; tell('Windy now! Watch the windsock: gusts push presents', 5000); }
       if (g.ph === 'calm') { g.ph = 'warn'; g.t = 1.1; g.dir = Math.random() < .5 ? -1 : 1; if (this.mode === 'play') sfx.gust(); }
       else if (g.ph === 'warn') { g.ph = 'blow'; g.t = rnd(2, 3.8); g.target = g.dir * rnd(.6, 1) * D.wind; }
       else { g.ph = 'calm'; g.t = rnd(D.calm[0], D.calm[1]); g.target = rnd(-.15, .15) * D.wind; }
@@ -382,8 +437,11 @@ class Town extends Phaser.Scene {
     this.W += (g.target - this.W) * Math.min(1, dt * (g.ph === 'blow' ? 2.2 : 1.2));
     this.fill();
     // birds
-    if (this.mode === 'play') { this.birdT -= dt; if (this.birdT <= 0) { if (D.birdGap > 100) this.birdT = 2; else { this.nBirds = (this.nBirds || 0) + 1; this.birdT = rnd(.8, 1.3) * D.birdGap; this.spawnBird(); } } }
-    for (const b of this.birds) { b.x += b.vx * dt; b.ph += dt * (b.k === 'owl' ? 7 : 11); b.y = this.SY + b.yo + Math.sin(b.ph * .25) * (b.k === 'owl' ? 26 : 10); }
+    if (this.mode === 'play') { this.birdT -= dt; if (this.birdT <= 0) { if (D.birdGap > 100) this.birdT = 2; else this.trySpawnBird(D); } }
+    for (const b of this.birds) {
+      b.x += b.vx * dt; b.ph += dt * (b.k === 'owl' ? 7 : 11); b.y = this.birdY(b, 0);
+      if (!b.told && this.mode === 'play') { b.told = true; if (!this.birdTold[b.k]) { this.birdTold[b.k] = true; tell((b.k === 'owl' ? 'Owl!' : 'Fruit bat!') + ' Wait for it to fly past, then drop', 5000); } }
+    }
     this.birds = this.birds.filter(b => b.x > this.camX - 100);
     // presents
     for (const p of this.presents) this.stepPresent(p, dt);
@@ -392,9 +450,9 @@ class Town extends Phaser.Scene {
     if (this.mode === 'play') for (const h of this.houses) {
       if (!h.wishes.length || h.missed) continue;
       const cx = h.x + h.chimX;
-      if (cx < this.camX + this.SX - 210 && !this.presents.some(p => p.st === 'fall' && Math.abs(p.x - cx) < 140)) {
+      if (cx < this.camX + this.SX - 210 && !this.presents.some(p => (p.st === 'fall' && Math.abs(p.x - cx) < 140) || (p.st === 'slide' && p.h === h))) {
         h.missed = true; this.misses++; this.streak = 0; sfx.missed();
-        const c = this.chim(h); this.pop('Missed!', cx, c.top - 50, '#ff9a9a'); this.hurt(15);
+        const c = this.chim(h); this.pop('Missed!', cx, c.top - 50, '#ff9a9a'); this.hurt(this.pen('missed'));
       }
     }
     // particles
@@ -414,75 +472,102 @@ class Town extends Phaser.Scene {
     const h = this.houses.find(h => !h.lit && !h.demo && Math.abs(h.x + h.chimX - (s.x + lead)) < 8);
     if (h) { h.demo = true; this.presents.push({ x: s.x, y: s.y + 10, vx: this.speed, vy: 40, c: rint(4), a: 0, va: rnd(-2, 2), st: 'fall', t: 0, demo: true }); this.demoT = 1.2; }
   }
-  spawnBird() {
-    const owl = Math.random() < .4;
-    const lo = 70, hi = Math.max(lo + 20, this.GY - 200 - this.SY - 30);
-    this.birds.push({ k: owl ? 'owl' : 'bat', x: this.camX + this.Ww + 60, yo: rnd(lo, hi), y: 0, vx: owl ? -rnd(0, 30) : -rnd(50, 100), ph: rnd(0, TAU) });
+  /* Birds start off-screen with a "!" warning and a dotted flight line about 1.6 s before they fly in.
+     A bird is only sent if every wishing house it crosses still has a clear chance to drop after it has passed. */
+  trySpawnBird(D) {
+    const owl = Math.random() < .4, WARN = 1.6;
+    const lo = 70, hi = Math.max(lo + 20, this.GY - 200 - this.SY - 30), vx = owl ? -rnd(0, 30) : -rnd(50, 100);
+    const b = { k: owl ? 'owl' : 'bat', x: this.camX + this.Ww + 40 + (this.speed - vx) * WARN, yo: rnd(lo, hi), y: 0, vx, ph: rnd(0, TAU) };
+    b.y = this.birdY(b, 0);
+    if (!this.birdFair(b)) { this.birdTries++; this.birdT = .35; if (this.birdTries > 12) { this.birdTries = 0; this.birdT = rnd(.5, .8) * D.birdGap; } return; }
+    this.birdTries = 0; this.birds.push(b); this.nBirds++; this.birdT = rnd(.8, 1.3) * D.birdGap;
+  }
+  birdFair(b) {
+    const birds = this.birds.concat(b), step = .06, N = 134, S = [];
+    for (let i = 0; i <= N; i++) S.push(this.predict(i * step, birds));
+    const hs = new Set(); for (const r of S) if (r.ct && r.ct.h && r.ct.k !== 'ground' && this.wants(r.ct.h)) hs.add(r.ct.h);
+    for (const h of hs) {
+      let lastBlock = -1;
+      for (let i = 0; i <= N; i++) if (S[i].ct && S[i].ct.h === h && S[i].bonk) lastBlock = i;
+      if (lastBlock < 0) continue;
+      let run = 0; for (let i = lastBlock + 1; i <= N; i++) { if (S[i].ct && S[i].ct.h === h && !S[i].bonk) run++; else if (run) break; }
+      if (run * step < .5 + .25 * (h.wishes.length - 1)) return false;
+    }
+    return true;
   }
   stepPresent(p, dt) {
     p.t += dt;
     if (p.st === 'in') { p.y += 40 * dt; if (p.t > .35) p.dead = true; return; }
     if (p.st === 'land') { p.x += p.vx * dt; p.vx *= Math.pow(.05, dt); if (p.t > 1.1) p.dead = true; return; }
     if (p.st === 'knock') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += G * dt; p.a += p.va * dt; if (p.y > this.Hw + 40) p.dead = true; return; }
-    const py = p.y;
+    if (p.st === 'slide') {
+      // hop from the roof into the chimney
+      const k = Math.min(1, p.t / .32), c = this.chim(p.h);
+      p.x = p.sx + (c.cx - p.sx) * k; p.y = p.sy + (c.top - PR - p.sy) * k - Math.sin(k * Math.PI) * 26; p.a += p.va * dt;
+      if (k >= 1) this.enter(p, p.h, c, true);
+      return;
+    }
+    const px = p.x, py = p.y;
     p.vy += G * dt; p.vx += this.W * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
-    // owls and bats knock presents away
-    for (const b of this.birds) if (Math.hypot(b.x - p.x, b.y - p.y) < (b.k === 'owl' ? 24 : 21)) {
+    // owls and bats knock presents away: it only costs that present, and you can drop again at once
+    for (const b of this.birds) if (Math.hypot(b.x - p.x, b.y - p.y) < this.birdR(b)) {
       p.st = 'knock'; p.t = 0; p.vx = this.speed + (p.x < b.x ? -160 : 160); p.vy = -220; p.va = rnd(8, 14) * (Math.random() < .5 ? -1 : 1);
-      this.knocked++; b.hit = this.T; if (!p.demo) { sfx.bonk(); this.pop('Bonk!', b.x, b.y - 28, '#ffe08a'); }
+      this.knocked++; b.hit = this.T; if (!p.demo) { sfx.bonk(); this.pop('Bonk! Drop again', b.x, b.y - 30, '#ffe08a'); this.cool = 0; }
       this.burst(b.x, b.y, [0x6a5a4a, 0x9a8a7a, 0x3a3040], 8, 120, .7, false);
       return;
     }
-    const h = this.houseNear(p.x);
-    if (h) {
-      const c = this.chim(h);
-      if (py + PR < c.top && p.y + PR >= c.top && Math.abs(p.x - c.cx) <= c.hw + 5) { this.enter(p, h, c); return; }
-      if (Math.abs(p.x - c.cx) < c.hw + PR - 2 && p.y + PR > c.top && p.y < c.base) { this.landed(p, p.y, true); return; }
-      const r = this.roofAt(h, p.x);
-      if (r != null && p.y + PR >= r) { this.landed(p, r - PR); return; }
-    }
-    if (p.y + PR >= this.GY) this.landed(p, this.GY - PR);
+    const ct = this.contact(px, py, p.x, p.y);
+    if (!ct) return;
+    if (p.demo || this.mode !== 'play') { if (ct.k === 'in') this.enter(p, ct.h, ct.c, false); else this.landed(p, ct.y, ct.k === 'side'); return; }
+    const o = this.outcome(ct, p.c);
+    if (ct.k === 'in') { this.enter(p, ct.h, ct.c, false); return; }
+    if (o === 'close') { p.st = 'slide'; p.t = 0; p.h = ct.h; p.sx = p.x; p.sy = ct.y; p.va = rnd(5, 8) * (p.x < ct.c.cx ? 1 : -1); return; }
+    if (o === 'wrong') { this.landed(p, ct.y, ct.k === 'side', true); this.wrong(ct.h, p.x, ct.y); return; }
+    this.landed(p, ct.y, ct.k === 'side');
   }
-  enter(p, h, c) {
-    const dx = Math.abs(p.x - c.cx); p.st = 'in'; p.t = 0; p.x = c.cx; p.y = c.top - PR;
+  wrong(h, x, y) {
+    this.wrongs++; this.streak = 0; sfx.wrong();
+    this.pop(this.wants(h) ? 'Wrong colour!' : 'Not this house!', x, y - 40, '#ff9a9a');
+    this.burst(x, y, [0x8a8a9a, 0x5a5a6a], 12, 90, .9, false);
+    this.hurt(this.pen('wrong'));
+  }
+  enter(p, h, c, close) {
+    const dx = close ? 99 : Math.abs(p.x - c.cx); p.st = 'in'; p.t = 0; p.x = c.cx; p.y = c.top - PR;
     const col = COLS[p.c];
     if (p.demo) { h.lit = 1; h.litT = 0; this.burst(c.cx, c.top, [0xffe9a0, 0xffffff, col.c], 14, 160, .8, true); return; }
     const i = h.wishes.indexOf(p.c);
-    if (i >= 0 && this.mode === 'play') {
+    if (i >= 0 && this.mode === 'play' && !h.missed) {
       h.wishes.splice(i, 1); h.got++; this.streak++; this.bestStreak = Math.max(this.bestStreak, this.streak);
-      const mult = this.mult(); let pts = 10 * mult;
-      if (dx < 4) pts += 5 * mult;
+      const mult = this.mult(), bull = dx < 6; let pts = (close ? 5 : 10) * mult;
+      if (bull) pts += 5 * mult;
+      if (close) this.closeOnes++;
       this.score += pts; this.spirit = Math.min(100, this.spirit + 6);
       this.burst(c.cx, c.top, [0xffe9a0, 0xffffff, col.c, 0xff8a5a], 26, 220, 1, true);
+      const tag = close ? 'Close one! ' : bull ? 'Bullseye! ' : '';
       if (!h.wishes.length) {
         h.lit = 1; h.litT = 0; this.delivered++; this.lit++; sfx.deliver(mult); if (h.want0 > 1) sfx.full();
-        this.pop((dx < 4 ? 'Bullseye! ' : '') + '+' + pts, c.cx, c.top - 40, '#fff4b0', dx < 4);
-      } else { h.lit = .5; h.litT = 0; sfx.deliver(mult); this.pop('+' + pts + ' one more!', c.cx, c.top - 40, '#fff4b0'); }
+        this.pop(tag + '+' + pts, c.cx, c.top - 40, '#fff4b0', bull);
+      } else { h.lit = .5; h.litT = 0; sfx.deliver(mult); this.pop(tag + '+' + pts + ' one more!', c.cx, c.top - 40, '#fff4b0'); }
       if (this.streak % 5 === 0) { this.spirit = Math.min(100, this.spirit + 10); sfx.streak(); this.pop('Ho ho ho! ×' + this.mult(), this.camX + this.SX + 40, this.SY - 50, '#7cf29a', true); }
       hud(this);
-    } else if (this.mode === 'play') {
-      this.wrongs++; this.streak = 0; sfx.wrong();
-      this.pop(h.want0 && h.wishes.length ? 'Wrong colour!' : 'Not this house!', c.cx, c.top - 40, '#ff9a9a');
-      this.burst(c.cx, c.top, [0x8a8a9a, 0x5a5a6a], 12, 90, .9, false);
-      this.hurt(12);
-    }
+    } else if (this.mode === 'play' && !close) this.wrong(h, c.cx, c.top);
   }
-  landed(p, y, side) {
+  landed(p, y, side, quiet) {
     p.st = 'land'; p.t = 0; p.y = y; p.vx = side ? -40 : (p.vx - this.speed) * .3; p.va = 0;
-    if (p.demo || this.mode !== 'play') return;
-    this.streak = 0; sfx.thud(); this.pop('Oops!', p.x, y - 30, '#ffc0a0'); this.burst(p.x, y + PR, [0xffffff, 0xdfe8ff], 8, 80, .6, false); this.hurt(4);
+    if (p.demo || this.mode !== 'play' || quiet) return;
+    this.streak = 0; sfx.thud(); this.pop('Oops!', p.x, y - 30, '#ffc0a0'); this.burst(p.x, y + PR, [0xffffff, 0xdfe8ff], 8, 80, .6, false); this.hurt(this.pen('oops'));
   }
   mult() { return 1 + Math.min(3, Math.floor(this.streak / 5)); }
   /* predicted path for the aim guide (assumes the wind stays as it is) */
   path() {
-    const s = this.sack(); let x = s.x, y = s.y + 10, vx = this.speed, vy = 40; const pts = [];
-    for (let i = 0; i < 90; i++) {
-      const dt = 1 / 40, py = y; vy += G * dt; vx += this.W * dt; x += vx * dt; y += vy * dt; pts.push(x, y);
-      const h = this.houseNear(x);
-      if (h) { const c = this.chim(h); if (py + PR < c.top && y + PR >= c.top && Math.abs(x - c.cx) <= c.hw + 5) return { pts, x, y: c.top - PR, h, hit: true }; const r = this.roofAt(h, x); if (r != null && y + PR >= r) return { pts, x, y: r - PR }; if (Math.abs(x - c.cx) < c.hw + PR && y + PR > c.top) return { pts, x, y }; }
-      if (y + PR >= this.GY) return { pts, x, y: this.GY - PR };
+    const s = this.sack(); let x = s.x, y = s.y + 10, vx = this.speed, vy = 40; const pts = []; let bonk = null;
+    for (let i = 0; i < 100; i++) {
+      const dt = 1 / 40, t = (i + 1) * dt, px = x, py = y; vy += G * dt; vx += this.W * dt; x += vx * dt; y += vy * dt; pts.push(x, y);
+      if (!bonk) for (const b of this.birds) { const bx = b.x + b.vx * t, by = this.birdY(b, t); if (Math.hypot(bx - x, by - y) < this.birdR(b) + 2) { bonk = { x, y, i: pts.length / 2 }; break; } }
+      const ct = this.contact(px, py, x, y);
+      if (ct) { const o = this.outcome(ct, sel); return { pts, x, y: ct.y, h: ct.h, hit: !!ct.h && this.wants(ct.h), o, bonk }; }
     }
-    return { pts, x, y };
+    return { pts, x, y, bonk };
   }
   /* ----- drawing ----- */
   draw() {
@@ -518,6 +603,7 @@ class Town extends Phaser.Scene {
     g.clear(); gb.clear(); gf.clear();
     // trees and pools behind the houses
     for (const h of this.houses) {
+      if (h.x > x1 + 60) break;
       if (h.pool) this.drawPool(g, gf, h);
       if (h.tree) this.drawTree(g, gf, h.tree, h.lit > 0 || h.wake);
     }
@@ -528,6 +614,7 @@ class Town extends Phaser.Scene {
     g.fillStyle(0x1b1d2c, 1); g.fillRect(x0, GY + 18, x1 - x0, this.Hw - GY);
     g.fillStyle(0xcfcfa0, .5); for (let x = Math.floor(x0 / 90) * 90; x < x1; x += 90) g.fillRect(x, GY + 46, 44, 4);
     for (const h of this.houses) {
+      if (h.x > x1) break;
       // letterbox + street light
       const lx = h.x + h.w * .5 + 16; g.fillStyle(0x5a4a3a, 1); g.fillRect(lx, GY - 14, 3, 14); g.fillStyle(h.lit ? 0xb83a32 : 0x4a3a4a, 1); g.fillRect(lx - 5, GY - 22, 13, 9);
       if (h.ute) this.drawUte(g, gf, h);
@@ -635,11 +722,20 @@ class Town extends Phaser.Scene {
   }
   drawAct() {
     const g = this.ag, T = this.T; g.clear();
-    // aim guide: full early on, only the first stretch later
+    // owl and bat warnings: a "!" at the screen edge and a dotted line where the bird will fly
+    for (const b of this.birds) this.drawWarn(g, b);
+    // aim guide: never goes away, just gets fainter on later streets
     if (this.mode === 'play' && !this.paused) {
-      const P = this.path(), d = this.prog(), frac = d < 16 ? 1 : d < 30 ? .55 : .35, n = P.pts.length / 2, show = Math.ceil(n * frac);
-      for (let i = 2; i < show; i += 2) { g.fillStyle(0xfff0b0, .6 * (1 - i / n * .5)); g.fillCircle(P.pts[i * 2], P.pts[i * 2 + 1], 2.8); }
-      if (frac === 1) { const col = P.hit ? (P.h.wishes.includes(sel) ? 0x7cf29a : 0xff8a8a) : 0xffffff; g.lineStyle(2, col, .55 + .3 * Math.sin(T * 8)); g.strokeCircle(P.x, P.y, 11); }
+      const P = this.path(), d = this.prog(), fade = d < 20 ? 1 : d < 40 ? .8 : .65, n = P.pts.length / 2;
+      const stop = P.bonk ? P.bonk.i : n;
+      for (let i = 2; i < stop; i += 2) { g.fillStyle(0xfff0b0, .6 * fade * (1 - i / n * .4)); g.fillCircle(P.pts[i * 2], P.pts[i * 2 + 1], 2.8 * (.85 + .15 * fade)); }
+      if (P.bonk) {
+        // dropping now would hit the bird: show a red cross where it would happen
+        const x = P.bonk.x, y = P.bonk.y, r = 8 + Math.sin(T * 10) * 1.5; g.lineStyle(4, 0xff5a4a, .9); g.lineBetween(x - r, y - r, x + r, y + r); g.lineBetween(x - r, y + r, x + r, y - r);
+      } else {
+        const col = P.o === 'in' || P.o === 'close' ? 0x7cf29a : P.hit ? 0xff8a8a : 0xffffff;
+        g.lineStyle(2, col, (.55 + .3 * Math.sin(T * 8)) * fade); g.strokeCircle(P.x, P.y, 11);
+      }
     }
     for (const p of this.presents) {
       let s = 1; if (p.st === 'in') s = Math.max(.1, 1 - p.t / .35);
@@ -649,6 +745,24 @@ class Town extends Phaser.Scene {
     for (const b of this.birds) this.drawBird(g, b);
     this.drawSleigh(g);
     for (const p of this.parts) { const a = Math.min(1, p.life / p.max * 1.6); g.fillStyle(p.c, a); g.fillCircle(p.x, p.y, p.r * (p.add ? (.6 + .4 * a) : 1)); }
+  }
+  drawWarn(g, b) {
+    if (this.mode !== 'play') return;
+    const sx = b.x - this.camX, colX = this.SX - 26, rel = this.speed - b.vx, T = this.T;
+    if (sx < colX + 6) return; // already past the drop line
+    const a = clamp((sx - colX) / 100, 0, 1), xr = Math.min(sx, this.Ww + 10);
+    // dotted flight line, fixed on screen, from the bird to just past the sleigh
+    for (let x = colX - 90; x < xr; x += 14) {
+      const t = (sx - x) / rel, k = clamp((x - colX + 90) / 70, 0, 1), on = Math.abs(x - colX) < 22;
+      g.fillStyle(on ? 0xff7a5a : 0xffb347, (on ? .85 : .55) * a * k); g.fillCircle(this.camX + x, this.birdY(b, t), on ? 3.4 : 2.6);
+    }
+    if (sx > this.Ww - 24) {
+      const ex = this.camX + this.Ww - 36 - this.ins.r / this.k, ey = this.birdY(b, Math.max(0, (sx - this.Ww + 36) / rel)), pu = 1 + .12 * Math.sin(T * 12);
+      g.fillStyle(0xffb347, .25); g.fillCircle(ex, ey, 26 * pu);
+      g.fillStyle(0xffd34d, 1); g.fillCircle(ex, ey, 17 * pu); g.lineStyle(3, 0x7a3a10, 1); g.strokeCircle(ex, ey, 17 * pu);
+      g.fillStyle(0x3a1a00, 1); g.fillRoundedRect(ex - 2.5, ey - 11, 5, 13, 2); g.fillCircle(ex, ey + 8, 3);
+      g.fillStyle(0xffd34d, .9); g.fillTriangle(ex - 26 * pu, ey, ex - 20 * pu, ey - 7, ex - 20 * pu, ey + 7);
+    }
   }
   drawBird(g, b) {
     const x = b.x, y = b.y, f = Math.sin(b.ph), hit = this.T - (b.hit || -9) < .3;
@@ -746,12 +860,14 @@ function hud(s) {
   const m = s.mult(); $('mult').textContent = m > 1 ? '×' + m : '';
   $('spFill').style.width = s.spirit + '%'; $('sp').classList.toggle('low', s.spirit <= 30);
 }
+let tellT = 0;
+function tell(text, ms, kind) { const e = $('hint'); hintKind = kind || 'tip'; e.classList.toggle('tip', hintKind !== 'start'); if (hintKind === 'start') e.textContent = text; else { e.textContent = ''; const sp = document.createElement('span'); sp.textContent = text; e.appendChild(sp); } e.classList.add('on'); clearTimeout(tellT); tellT = setTimeout(() => e.classList.remove('on'), ms); }
 function startGame() {
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   scene.paused = false; scene.mode = 'play'; scene.reset(false); showCols(2, false); select(0); hud(scene); sfx.start();
-  $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 7000);
+  tell(startHint, 7000, 'start');
 }
 function gameOver(s) {
   document.body.classList.remove('playing'); $('hint').classList.remove('on'); s.mode = 'over';
