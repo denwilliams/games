@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 body{background:radial-gradient(ellipse at 20% 110%,rgba(62,240,255,.10),transparent 60%),radial-gradient(ellipse at 85% 110%,rgba(255,63,164,.12),transparent 60%),var(--bg)}
 button{font-family:inherit;color:inherit}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#bar{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:52px;background:rgba(20,10,44,.85);border-bottom:2px solid color-mix(in srgb,var(--me) 60%,transparent)}
+#bar{display:flex;align-items:center;gap:12px;padding:8px 66px 8px 14px;min-height:52px;background:rgba(20,10,44,.85);border-bottom:2px solid color-mix(in srgb,var(--me) 60%,transparent)}
 #who{display:flex;align-items:center;gap:8px;font:400 18px Bungee,'Chakra Petch',sans-serif;color:var(--me);white-space:nowrap;text-shadow:0 0 10px color-mix(in srgb,var(--me) 60%,transparent)}
 #dot{width:16px;height:16px;border-radius:50%;background:var(--me);box-shadow:0 0 10px var(--me)}
 #hpw{flex:1;min-width:60px;max-width:420px;height:16px;border-radius:8px;background:#2a1c4a;overflow:hidden;position:relative}
@@ -30,28 +30,31 @@ button{font-family:inherit;color:inherit}
 #tags{display:flex;gap:8px;align-items:center;margin-left:auto}
 .tag{font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:10px;border:1.5px solid #6a5a8a;color:var(--dim);white-space:nowrap}
 #mode.direct{border-color:#9dff3a;color:#c8ffa0}#mode.relay{border-color:#ffc83d;color:#ffe7a8}
-#menuB{width:44px;height:44px;border-radius:50%;border:2px solid rgba(244,234,255,.45);background:rgba(10,5,23,.5);font:700 18px system-ui;padding:0}
+/* menu button: at the end of the top bar; on the live picture, a small corner button (inside the safe area) */
+#menuB{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 4px);right:calc(env(safe-area-inset-right) + 10px);width:44px;height:44px;border-radius:50%;border:2px solid rgba(244,234,255,.45);background:rgba(10,5,23,.5);font:700 18px system-ui;padding:0;touch-action:manipulation}
 #play{position:relative;flex:1;min-height:0}
 #zone{position:absolute;left:0;top:0;bottom:0;width:48%;touch-action:none}
-#zone .lab{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:700 13px 'Chakra Petch',sans-serif;color:rgba(201,184,255,.55);pointer-events:none}
 #stick{position:absolute;width:var(--sz);height:var(--sz);left:calc(50% - var(--sz)/2);top:calc(50% - var(--sz)/2);border-radius:50%;--sz:min(42vmin,200px);border:2px solid color-mix(in srgb,var(--me) 60%,transparent);background:radial-gradient(circle,color-mix(in srgb,var(--me) 12%,transparent),transparent 70%);opacity:.55;pointer-events:none}
 #stick.live{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--me) 50%,color-mix(in srgb,var(--me) 40%,#000));box-shadow:0 0 16px var(--me)}
 #btns{position:absolute;right:0;top:0;bottom:0;width:52%;touch-action:none}
-.b{position:absolute;border-radius:50%;border:3px solid;display:grid;place-items:center;font:400 clamp(15px,3.6vmin,24px) Bungee,'Chakra Petch',sans-serif;letter-spacing:.03em;touch-action:none;padding:0;transition:transform .05s}
-.b.on{transform:scale(.92);filter:brightness(1.4)}
-#bA{--s:min(46vmin,230px);width:var(--s);height:var(--s);right:max(16px,4vw);bottom:max(14px,5vh);border-color:var(--pk);background:rgba(255,63,164,.22);color:#fff;font-size:clamp(20px,5vmin,32px);text-shadow:0 0 12px var(--pk)}
-#bJ{--s:min(30vmin,150px);width:var(--s);height:var(--s);right:calc(max(16px,4vw) + min(46vmin,230px) + 14px);bottom:max(14px,5vh);border-color:#3ef0ff;background:rgba(62,240,255,.16);color:#dffcff}
-#bS{--s:min(28vmin,140px);width:var(--s);height:var(--s);right:calc(max(16px,4vw) + min(46vmin,230px) - min(14vmin,70px));bottom:calc(max(14px,5vh) + min(46vmin,230px) + 8px);border-color:#ffc83d;background:rgba(255,200,61,.10);color:#ffe7a8;opacity:.6;font-size:clamp(13px,3vmin,20px)}
-#bS.ready{opacity:1;background:rgba(255,200,61,.8);color:#2a1100;animation:pulse .5s infinite alternate}
-@keyframes pulse{to{box-shadow:0 0 34px rgba(255,200,61,.95)}}
+/* No words on the buttons: told apart by size (HIT biggest), colour (pink / cyan / gold) and place. */
+.b{position:absolute;border-radius:50%;border:3px solid;touch-action:none;padding:0;transition:transform .05s;background-clip:padding-box}
+.b.on{transform:scale(.92);filter:brightness(1.5)}
+#bA{--s:min(46vmin,230px);width:var(--s);height:var(--s);right:max(16px,4vw);bottom:max(14px,5vh);border-color:var(--pk);background:radial-gradient(circle,rgba(255,63,164,.30),rgba(255,63,164,.14) 70%);box-shadow:0 0 18px rgba(255,63,164,.35),inset 0 0 22px rgba(255,63,164,.35)}
+#bJ{--s:min(30vmin,150px);width:var(--s);height:var(--s);right:calc(max(16px,4vw) + min(46vmin,230px) + 14px);bottom:max(14px,5vh);border-color:#3ef0ff;background:radial-gradient(circle,rgba(62,240,255,.24),rgba(62,240,255,.10) 70%);box-shadow:0 0 14px rgba(62,240,255,.3),inset 0 0 18px rgba(62,240,255,.3)}
+#bS{--s:min(28vmin,140px);width:var(--s);height:var(--s);right:calc(max(16px,4vw) + min(46vmin,230px) - min(14vmin,70px));bottom:calc(max(14px,5vh) + min(46vmin,230px) + 8px);border-color:rgba(255,200,61,.6);border-style:dashed;background:rgba(255,200,61,.06);opacity:.5}
+#bS.ready{opacity:1;border-style:solid;border-color:#ffd760;background:radial-gradient(circle,rgba(255,236,150,.85),rgba(255,200,61,.55) 60%,rgba(255,170,30,.35));animation:pulse .55s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 10px rgba(255,200,61,.6)}to{box-shadow:0 0 38px 6px rgba(255,200,61,.95);transform:scale(1.06)}}
+#bS.ready.on{animation:none;transform:scale(.92)}
 @media (orientation:portrait){
   #zone{width:100%;top:auto;height:45%;bottom:0}#btns{width:100%;height:55%;top:0;bottom:auto}
   #bA{right:6vw;bottom:4vh}#bJ{right:calc(6vw + min(46vmin,230px) + 14px);bottom:4vh}
-  #rot{display:block!important}
 }
-@media (max-width:520px){#bar{gap:8px;padding:6px 8px}#room{display:none}#who{font-size:15px}#hpw{min-width:40px}}
-#rot{display:none;position:absolute;left:0;right:0;top:6px;text-align:center;font:700 13px 'Chakra Petch',sans-serif;color:var(--dim);pointer-events:none}
+@media (max-width:520px){#bar{gap:8px;padding:6px 60px 6px 8px}#room{display:none}#who{font-size:15px}#hpw{min-width:40px}}
+/* "turn sideways" hint: shown for a few seconds once, then gone */
+#rot{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:5;display:none;width:max-content;max-width:90%;padding:5px 12px;border-radius:12px;background:rgba(10,5,23,.82);border:1.5px solid rgba(201,184,255,.5);font:700 13px 'Chakra Petch',sans-serif;color:var(--ink);pointer-events:none;text-align:center}
+#rot.show{display:block}
 .ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,5,23,.86);z-index:10;overflow:auto;padding:16px}
 .ov.show{display:grid}
 .ov .card{text-align:center;max-width:760px;width:100%}
@@ -59,6 +62,7 @@ h1{font:400 clamp(26px,6vmin,44px) Bungee,'Chakra Petch',sans-serif;margin:0 0 6
 h2{font:400 clamp(18px,4.5vmin,30px) Bungee,'Chakra Petch',sans-serif;margin:0 0 10px;color:var(--me);text-shadow:0 0 12px var(--me)}
 p{margin:8px 0;font-size:clamp(14px,3.4vmin,18px);line-height:1.4;color:#e9dcff}
 .big{min-width:200px;min-height:56px;border-radius:28px;border:2px solid var(--pk);background:rgba(255,63,164,.25);font:400 20px Bungee,'Chakra Petch',sans-serif;margin:8px;padding:0 24px}
+.sec.back{display:inline-flex;align-items:center;text-decoration:none}
 .sec{min-height:48px;border-radius:24px;border:2px solid #6a5a8a;background:rgba(42,28,74,.7);font:700 16px 'Chakra Petch',sans-serif;margin:6px;padding:0 20px;color:var(--dim)}
 #code{font:400 clamp(32px,9vmin,54px) Bungee,'Chakra Petch',sans-serif;letter-spacing:.3em;text-align:center;width:min(330px,80vw);padding:8px 0 8px .3em;border-radius:16px;border:3px solid var(--me);background:#140a2c;color:#fff;text-transform:uppercase;outline:none}
 #fis{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0}
@@ -69,39 +73,64 @@ p{margin:8px 0;font-size:clamp(14px,3.4vmin,18px);line-height:1.4;color:#e9dcff}
 .fi.me{background:color-mix(in srgb,var(--c) 22%,#140a2c);box-shadow:0 0 24px color-mix(in srgb,var(--c) 60%,transparent)}
 .fi.me i{visibility:visible}
 .fi.taken{opacity:.35}.fi.taken i{visibility:visible;background:#6a5a8a}
-#note{position:absolute;left:3%;top:10px;width:44%;z-index:5;display:none;pointer-events:none;text-align:center;padding:10px 14px;border-radius:16px;background:rgba(10,5,23,.8);border:2px solid #ff3b5b;font:700 clamp(14px,3.4vmin,19px) 'Chakra Petch',sans-serif}
-@media (orientation:portrait){#note{left:5%;width:90%;top:auto;bottom:47%}}
+/* notes (down / waiting / round over): one small line in the top-left corner, clear of the buttons;
+   the long wording shrinks to a word or two after a few seconds */
+#note{position:absolute;left:8px;top:6px;z-index:5;display:none;pointer-events:none;width:max-content;max-width:min(44%,340px);padding:4px 10px 5px;border-radius:10px;background:rgba(10,5,23,.8);border:1.5px solid #ff3b5b;font:700 13px/1.3 'Chakra Petch',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#note.info{border-color:#6a5a8a;color:var(--dim)}
 #note.show{display:block}
-#note .rv{height:10px;border-radius:5px;background:#2a1c4a;margin-top:8px;overflow:hidden}#note .rv div{height:100%;width:0;background:#9dff3a}
+#note .rv{height:5px;border-radius:3px;background:#2a1c4a;margin-top:4px;overflow:hidden;min-width:90px}#note .rv div{height:100%;width:0;background:#9dff3a}
+@media (orientation:portrait){#note{max-width:calc(100% - 16px)}}
 #wake{font-size:13px;color:#a898c8}
-/* Live view: the big screen's picture, on a direct link only. It sits above the controls' thumb areas. */
-#tv{position:absolute;display:none;pointer-events:none;z-index:0}
+/* Live view (direct link only). Sideways: the picture fills the whole screen (letterboxed, never cropped)
+   with the stick and buttons see-through on top; the top bar goes. Upright: full width along the top. */
+#tv{position:fixed;inset:0;display:none;pointer-events:none;z-index:0;background:#000}
 body.tv #tv{display:block}
-#vid{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 0;background:transparent}
+body.tv{background:#000}
+#vid{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:transparent}
 #tvMsg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:none;padding:6px 14px;border-radius:12px;background:rgba(10,5,23,.82);font:700 14px 'Chakra Petch',sans-serif;color:var(--ink);white-space:nowrap}
 #tvMsg.show{display:block}
 #tvnote{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:none;width:max-content;max-width:min(92%,330px);text-align:center;padding:4px 12px;border-radius:12px;border:1.5px solid #6a5a8a;background:rgba(20,10,44,.82);font:700 12px/1.3 'Chakra Petch',sans-serif;color:var(--dim);pointer-events:none;z-index:4}
 #tvnote.show{display:block}
-@media (orientation:portrait){#tvnote{top:28px}}
+@media (orientation:portrait){#tvnote{top:auto;bottom:8px}body:not(.tv) #rot{top:auto;bottom:52px}}
 @media (orientation:landscape){#tvnote{left:24%;max-width:min(44%,300px)}}
+body.tv #bar{display:none}
+body.tv #play{z-index:1}
+body.tv #menuB{width:40px;height:40px;font-size:16px;top:calc(env(safe-area-inset-top) + 6px);right:auto;left:calc(env(safe-area-inset-left) + 8px);background:rgba(10,5,23,.45);border-color:rgba(244,234,255,.35)}
+/* see-through controls over the picture */
+body.tv #stick{opacity:.4;background:radial-gradient(circle,color-mix(in srgb,var(--me) 8%,transparent),transparent 70%);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+body.tv #stick.live{opacity:.85}
+body.tv #knob{opacity:.75}
+body.tv #bA{background:radial-gradient(circle,rgba(255,63,164,.16),rgba(255,63,164,.06) 70%);border-color:rgba(255,63,164,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.4),0 0 14px rgba(255,63,164,.3),inset 0 0 16px rgba(255,63,164,.3)}
+body.tv #bJ{background:radial-gradient(circle,rgba(62,240,255,.14),rgba(62,240,255,.05) 70%);border-color:rgba(62,240,255,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.4),0 0 12px rgba(62,240,255,.25),inset 0 0 14px rgba(62,240,255,.25)}
+body.tv #bS{opacity:.45;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
+body.tv #bS.ready{opacity:1;background:radial-gradient(circle,rgba(255,236,150,.65),rgba(255,200,61,.38) 60%,rgba(255,170,30,.2))}
+body.tv #note{left:56px;top:8px}
 @media (orientation:landscape){
-  body.tv #tv{top:4px;left:25vw;right:25vw;bottom:calc(min(30vmin,150px) + max(14px,5vh) + 8px)}
   body.tv #bS{right:max(16px,4vw)}
   body.tv #stick{left:max(14px,3vw);top:auto;bottom:max(14px,5vh)}
-  body.tv #note{left:max(10px,2vw);width:min(23vw,250px);top:6px}
 }
 @media (orientation:portrait){
-  body.tv #tv{top:4px;left:0;right:0;height:min(56.25vw,27%)}
-  body.tv #rot{display:none!important}
-  body.tv #btns{top:calc(min(56.25vw,27%) + 6px);bottom:36%;height:auto}
+  /* the picture (aspect --ar, height/width) sits across the top; the controls get the rest */
+  body.tv #tv{bottom:auto;top:env(safe-area-inset-top);height:calc(100vw * var(--ar,.5625))}
+  body.tv #play{margin-top:calc(100vw * var(--ar,.5625))}
+  body.tv #note{left:8px;top:6px}
+  body.tv #menuB{left:auto;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 100vw * var(--ar,.5625) + 6px)}
+  body.tv #rot{top:calc(-34px)}
+  body.tv #btns{top:0;bottom:36%;height:auto}
   body.tv #zone{height:36%}
   body.tv #bA{--s:min(40vmin,200px);right:6vw;bottom:12px}
   body.tv #bJ{--s:min(28vmin,140px);right:calc(6vw + min(40vmin,200px) + 12px);bottom:12px}
   body.tv #bS{--s:min(24vmin,120px);right:calc(6vw + min(40vmin,200px) + 12px + min(2vmin,10px));bottom:calc(20px + min(28vmin,140px))}
-  body.tv #note{left:auto;right:4vw;width:min(50vw,260px);top:calc(min(56.25vw,27%) + 8px);bottom:auto}
 }
-body.tv #note{padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.3}
-body.tv #note .rv{height:8px;margin-top:6px}
+/* upright tablets: there's room under the picture to sit the stick and buttons side by side, as when sideways */
+@media (orientation:portrait) and (min-aspect-ratio:3/5){
+  body.tv #zone{width:45%;height:auto;top:0;bottom:0}
+  body.tv #btns{width:55%;left:auto;right:0;top:0;bottom:0}
+  body.tv #bA{--s:min(46vmin,230px);right:max(16px,4vw);bottom:max(14px,3vh)}
+  body.tv #bJ{--s:min(30vmin,150px);right:calc(max(16px,4vw) + min(46vmin,230px) + 14px);bottom:max(14px,3vh)}
+  body.tv #bS{--s:min(28vmin,140px);right:max(16px,4vw);bottom:calc(max(14px,3vh) + min(46vmin,230px) + 12px)}
+  body.tv #stick{left:max(14px,3vw);top:auto;bottom:max(14px,3vh)}
+}
 .err{color:#ff8a9a}
 </style>
 </head>
@@ -110,17 +139,18 @@ body.tv #note .rv{height:8px;margin-top:6px}
   <div id="bar">
     <div id="who"><div id="dot"></div><span id="name">CONTROLLER</span></div>
     <div id="hpw" aria-label="Health"><div id="hp"></div></div>
-    <div id="tags"><span id="mode" class="tag">CONNECTING</span><span id="room" class="tag">----</span><button id="menuB" aria-label="Menu">☰</button></div>
+    <div id="tags"><span id="mode" class="tag">CONNECTING</span><span id="room" class="tag">----</span></div>
   </div>
+  <button id="menuB" aria-label="Menu">☰</button>
   <div id="play">
     <div id="tv"><video id="vid" muted playsinline autoplay disablepictureinpicture aria-label="Live picture from the big screen"></video><div id="tvMsg"></div></div>
-    <div id="rot">Turn your phone sideways for bigger buttons</div>
+    <div id="rot" role="status"></div>
     <div id="tvnote" role="status"></div>
-    <div id="zone" aria-label="Move: touch and drag"><div id="stick"><div id="knob"></div></div><div class="lab">DRAG TO MOVE</div></div>
+    <div id="zone" aria-label="Move: touch and drag"><div id="stick"><div id="knob"></div></div></div>
     <div id="btns">
-      <button class="b" id="bS" aria-label="Encore special">ENCORE</button>
-      <button class="b" id="bJ" aria-label="Jump">JUMP</button>
-      <button class="b" id="bA" aria-label="Hit (hold for combo)">HIT</button>
+      <button class="b" id="bS" aria-label="Encore special"></button>
+      <button class="b" id="bJ" aria-label="Jump"></button>
+      <button class="b" id="bA" aria-label="Hit (hold for combo)"></button>
     </div>
     <div id="note"><span id="noteT"></span><div class="rv" id="rvw"><div id="rv"></div></div></div>
   </div>
@@ -128,7 +158,8 @@ body.tv #note .rv{height:8px;margin-top:6px}
     <h1>K-POP VS. DEMONS</h1><h2>JOIN AS A CONTROLLER</h2>
     <p>Type the room code shown on the big screen.</p>
     <input id="code" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Room code">
-    <div><button class="big" id="joinB">JOIN</button></div><p id="joinE" class="err"></p>
+    <div><button class="big" id="joinB">JOIN</button></div><p id="joinE" class="err" role="alert"></p>
+    <p><a class="sec back" href="/kpop-vs-demons/">← Back to the full game</a></p>
   </div></div>
   <div class="ov" id="pick"><div class="card">
     <h2 id="pickT">PICK YOUR IDOL</h2>
@@ -141,7 +172,8 @@ body.tv #note .rv{height:8px;margin-top:6px}
     <h2>MENU</h2>
     <p id="menuInfo"></p>
     <button class="big" id="mBack">BACK TO GAME</button><br>
-    <button class="sec" id="mRe">Reconnect</button><button class="sec" id="mLeave">Leave room</button>
+    <button class="sec" id="mRe">Reconnect</button><button class="sec" id="mLeave">Leave room</button><br>
+    <button class="sec" id="mGame">Leave and play the full game</button>
   </div></div>
 </div>
 <script>
@@ -157,7 +189,11 @@ const N={code:null,ws:null,wsOpen:false,want:false,retry:0,host:false,pc:null,dc
 window.__pad=N;
 
 /* ---------- screens ---------- */
-function show(id){for(const o of ['join','pick','msg','menu'])$(o).classList.toggle('show',o===id)}
+function show(id){for(const o of ['join','pick','msg','menu'])$(o).classList.toggle('show',o===id);
+  if(id==='join')setTimeout(()=>{try{$('code').focus({preventScroll:true})}catch(e){}},50)}
+// same-tab trip back to the full game (stays inside a home-screen app)
+const toGame=()=>{location.href='/kpop-vs-demons/'};
+const GAME=['BACK TO THE FULL GAME',toGame,'sec'];
 function msg(t,p,btns){$('msgT').textContent=t;$('msgP').textContent=p||'';const b=$('msgB');b.textContent='';
   for(const [lab,fn,cls] of btns||[]){const e=document.createElement('button');e.className=cls||'big';e.textContent=lab;e.onclick=fn;b.appendChild(e)}show('msg')}
 function setMode(m){N.mode=m;const e=$('mode');e.className='tag '+m;e.textContent=m==='direct'?'DIRECT':m==='relay'?'RELAY':'LINKING…';
@@ -186,7 +222,8 @@ function connect(){if(!N.code)return;clearTimeout(N.rt);N.want=true;
     if(!(N.dc&&N.dc.readyState==='open'))msg('RECONNECTING…','Lost the connection. Trying again.');
     N.rt=setTimeout(connect,Math.min(8000,400*Math.pow(2,N.retry++)))}}
 function stop(t,p,rejoin){N.want=false;stopRTC();try{N.ws&&N.ws.close()}catch(e){}
-  msg(t,p,[[rejoin?'ENTER A CODE':'TRY AGAIN',()=>{if(rejoin){N.code=null;history.replaceState(null,'',location.pathname);show('join')}else connect()}]])}
+  if(rejoin&&!N.st){const c=N.code;N.code=null;history.replaceState(null,'',location.pathname);$('code').value=c||'';$('joinE').textContent=t==='ROOM NOT FOUND'?'No game with the code '+c+'. Check the code on the big screen (rooms close after a while) and try again.':p;show('join');return}
+  msg(t,p,[[rejoin?'ENTER A CODE':'TRY AGAIN',()=>{if(rejoin){N.code=null;history.replaceState(null,'',location.pathname);show('join')}else connect()}],GAME])}
 function hello(){send({k:'hi',fi:N.fi>=0?N.fi:undefined})}
 function stopRTC(){clearTimeout(N.timer);try{N.pc&&N.pc.close()}catch(e){}N.pc=N.dc=N.di=null;tvStop()}
 function startRTC(){stopRTC();
@@ -210,7 +247,7 @@ function onData(d){if(!d||typeof d.k!=='string')return;
   else if(d.k==='vanswer'&&N.pc&&typeof d.sdp==='string'){const pc=N.pc;pc.setRemoteDescription({type:'answer',sdp:d.sdp}).catch(()=>{if(N.pc===pc)tvSet('none')})}
   else if(d.k==='vno')tvSet('none')
   else if(d.k==='st')state(d)
-  else if(d.k==='end'){N.want=false;stopRTC();try{N.ws.close()}catch(e){}msg('SESSION ENDED','The big screen ended the game. Thanks for playing!',[['ENTER A CODE',()=>{N.code=null;N.st=null;history.replaceState(null,'',location.pathname);show('join')}]])}}
+  else if(d.k==='end'){N.want=false;stopRTC();try{N.ws.close()}catch(e){}msg('SESSION ENDED','The big screen ended the game. Thanks for playing!',[['ENTER A CODE',()=>{N.code=null;N.st=null;history.replaceState(null,'',location.pathname);$('code').value='';show('join')}],GAME])}}
 
 /* ---------- state from the host ---------- */
 function state(s){const prev=N.st;N.st=s;
@@ -220,17 +257,33 @@ function state(s){const prev=N.st;N.st=s;
   const hp=s.max?s.hp/s.max:0;$('hp').style.width=(hp*100)+'%';$('hpw').classList.toggle('low',hp<.35);
   if(s.ingame&&N.lastHp>=0&&s.hp<N.lastHp&&navigator.vibrate)navigator.vibrate(s.hp<=0?200:40);N.lastHp=s.ingame?s.hp:-1;
   $('bS').classList.toggle('ready',s.hy>=100);
-  const nt=$('note'),menu=$('menu').classList.contains('show');
+  const menu=$('menu').classList.contains('show');
   if(menu){if(s.ph==='lobby'||s.fi<0)renderPick(s)}
   else if(s.ph==='lobby'||s.fi<0){renderPick(s);show('pick')}
   else if(s.ph==='pause')msg('PAUSED','The big screen paused the game.');
   else if(s.ph==='over'&&!tvLive())msg('ROUND OVER','Look at the big screen to see how you did.');
   else show(null);
-  if(s.ph==='wait'){nt.classList.add('show');$('noteT').textContent='Waiting for a dropped controller to come back…';$('rvw').style.display='none'}
-  else if(s.ph==='over'&&tvLive()){nt.classList.add('show');$('noteT').textContent='ROUND OVER · the big screen picks what happens next.';$('rvw').style.display='none'}
-  else if(s.ph==='play'&&s.dn){nt.classList.add('show');$('noteT').textContent='DOWN! A teammate can bring you back by standing next to you.';$('rvw').style.display='';$('rv').style.width=(s.rv*100)+'%'}
-  else nt.classList.remove('show');
+  if(s.ph==='wait')note('wait','Waiting for a dropped player to come back…','Waiting…');
+  else if(s.ph==='over'&&tvLive())note('over','Round over · the big screen picks what\'s next','Round over');
+  else if(s.ph==='play'&&s.dn){note('down','DOWN! Stand by a teammate to get back up','DOWN',s.rv)}
+  else note('');
+  rotHint();
   if(prev&&prev.dn&&!s.dn&&s.ph==='play'&&navigator.vibrate)navigator.vibrate([30,40,30])}
+// Notes: one small line in a corner. The long wording shows first, then shrinks to a word or two.
+const NT={k:'',t:0};
+function note(k,long,short,rv){const nt=$('note');clearTimeout(k===NT.k?0:NT.t);
+  if(!k){NT.k='';clearTimeout(NT.t);nt.classList.remove('show');return}
+  if(k!==NT.k){NT.k=k;$('noteT').textContent=long;NT.t=setTimeout(()=>{if(NT.k===k)$('noteT').textContent=short},4000)}
+  nt.classList.toggle('info',k!=='down');nt.classList.add('show');
+  $('rvw').style.display=rv==null?'none':'';if(rv!=null)$('rv').style.width=(rv*100)+'%'}
+// Upright during a game: say once (per page load and per kind of view) that sideways is bigger, then go away.
+const ROT={shown:{},t:0},portrait=matchMedia('(orientation: portrait)');
+function rotHint(){const r=$('rot'),s=N.st,live=tvLive(),k=live?'tv':N.mode==='relay'?'relay':'';
+  const ok=portrait.matches&&k&&s&&s.fi>=0&&/play|wait|over/.test(s.ph)&&!document.querySelector('.ov.show');
+  if(!ok){if(r.classList.contains('show')){clearTimeout(ROT.t);r.classList.remove('show')}return}
+  if(ROT.shown[k])return;ROT.shown[k]=1;r.textContent=live?'Turn sideways for a bigger view':'Turn sideways for bigger buttons';
+  r.classList.add('show');clearTimeout(ROT.t);ROT.t=setTimeout(()=>r.classList.remove('show'),4500)}
+portrait.addEventListener&&portrait.addEventListener('change',rotHint);
 function renderPick(s){const box=$('fis');if(!box.children.length)FIGHTERS.forEach((F,i)=>{const b=document.createElement('button');b.className='fi';b.style.setProperty('--c',F.col);
     b.innerHTML='<b></b><span></span><i></i>';b.children[0].textContent=F.name;b.children[1].textContent=F.role;b.onclick=()=>{if(!b.classList.contains('taken')){send({k:'pick',fi:i});tapFx()}};box.appendChild(b)});
   [...box.children].forEach((b,i)=>{const me=s.fi===i,tk=!me&&(s.taken||[]).includes(i);b.classList.toggle('me',me);b.classList.toggle('taken',tk);b.children[2].textContent=me?'YOU':tk?'TAKEN':'';b.disabled=tk||s.ph!=='lobby'});
@@ -247,7 +300,7 @@ function tvShow(){const live=tvLive(),was=document.body.classList.contains('tv')
   const t=N.mode==='relay'?'Live view needs a direct link (same wifi). Watch the big screen for now.':N.mode!=='direct'?'':
     V.st==='none'?'No live view from this big screen. Watch it for now.':V.st==='wait'?'Starting live view…':'';
   const n=$('tvnote');n.textContent=t;n.classList.toggle('show',!!t&&!live);
-  if(live!==was&&N.st&&N.st.ph==='over'&&!$('menu').classList.contains('show'))state(N.st)}
+  if(live!==was&&N.st&&!$('menu').classList.contains('show'))state(N.st)}
 function tvSet(st){if(V.st===st)return;V.st=st;clearTimeout(V.t);tvShow()}
 function tvMsg(t){const m=$('tvMsg');m.textContent=t||'';m.classList.toggle('show',!!t)}
 function tvStop(){clearTimeout(V.t);clearTimeout(V.mt);V.track=null;try{vid.srcObject=null}catch(e){}tvMsg('');V.st='';tvShow()}
@@ -267,7 +320,7 @@ function tvTrack(tr){V.track=tr;vid.srcObject=new MediaStream([tr]);tvPlay();
   tr.onmute=()=>{clearTimeout(V.mt);V.mt=setTimeout(()=>{if(V.track===tr&&tr.muted)tvMsg('Picture paused…')},1500)};
   tr.onunmute=()=>{clearTimeout(V.mt);if(V.track===tr&&/paused/.test($('tvMsg').textContent))tvMsg('')};
   tr.onended=()=>{if(V.track===tr)tvSet('none')}}
-const tvGot=()=>{if(vid.videoWidth>0&&V.track&&V.st!=='live')tvSet('live')};
+const tvGot=()=>{if(vid.videoWidth>0)document.documentElement.style.setProperty('--ar',String(vid.videoHeight/vid.videoWidth));if(vid.videoWidth>0&&V.track&&V.st!=='live')tvSet('live')};
 ['loadedmetadata','resize','playing'].forEach(n=>vid.addEventListener(n,tvGot));
 document.addEventListener('pointerdown',()=>{if(vid.srcObject&&vid.paused)tvPlay()},true);
 
@@ -312,14 +365,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();if
 $('menuB').onclick=()=>{$('menuInfo').textContent='Room '+(N.code||'----')+' · '+(N.mode==='direct'?'Direct link over wifi':N.mode==='relay'?'Relayed through the internet':'Linking…');show('menu')};
 $('mBack').onclick=()=>{if(N.st)state(N.st);else show(null)};
 $('mRe').onclick=()=>{stopRTC();N.st=null;connect()};
+$('mGame').onclick=()=>{send({k:'bye'});N.want=false;stopRTC();try{N.ws&&N.ws.close()}catch(e){}N.code=null;setTimeout(toGame,100)};
 $('mLeave').onclick=()=>{send({k:'bye'});N.want=false;stopRTC();try{N.ws&&N.ws.close()}catch(e){}N.code=null;N.st=null;history.replaceState(null,'',location.pathname);$('code').value='';show('join')};
 const code=$('code');code.addEventListener('input',()=>{code.value=code.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
 code.addEventListener('keydown',e=>{if(e.key==='Enter')$('joinB').click()});
-$('joinB').onclick=()=>{const c=code.value.trim().toUpperCase();if(!CODE_RE.test(c)){$('joinE').textContent='Codes are 4 letters, like on the big screen.';return}
+$('joinB').onclick=()=>{const c=code.value.trim().toUpperCase();if(!CODE_RE.test(c)){$('joinE').textContent=c.length<4?'Codes are 4 letters, like on the big screen.':'That isn\'t a room code (codes never use I, L or O). Check the big screen.';code.focus();return}
   $('joinE').textContent='';code.blur();history.replaceState(null,'','?room='+c);start(c)};
 function start(c){N.code=c;$('room').textContent=c;setMode('connecting');connect()}
-const q=new URLSearchParams(location.search).get('room');
-if(q&&CODE_RE.test(q.toUpperCase()))start(q.toUpperCase());else show('join');
+const Q=new URLSearchParams(location.search),q=Q.get('room')||Q.get('code')||'',qc=q.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+if(CODE_RE.test(qc)){if(!Q.get('room'))history.replaceState(null,'','?room='+qc);start(qc)}
+else{if(qc){code.value=qc;$('joinE').textContent=q.length===4&&qc.length===4?'Codes don\'t use the letters I, L or O. Check the code on the big screen.':''}show('join')}
 setInterval(()=>{if(N.ws&&N.wsOpen)try{N.ws.send('ping')}catch(e){}},25000);
 }
 </script>

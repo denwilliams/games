@@ -1357,7 +1357,7 @@ function peerRTC(pe,sdp){try{pe.pc&&pe.pc.close()}catch(e){}pe.dc=pe.di=pe.vtx=n
 // Live view: a phone on the direct link sends a second offer over the data channel asking for video;
 // this screen answers with its game canvas as a video track. One capture is shared by all phones,
 // with a bitrate and frame-rate cap per phone. The relay (room socket) never carries video.
-const TV={fps:30,kbps:1500,scale:1,maxSdp:20000,stream:null,busy:0};window.__tv=TV;
+const TV={fps:30,kbps:4000,scale:1,maxSdp:20000,stream:null,busy:0};window.__tv=TV;
 function tvTrack(){const old=TV.stream&&TV.stream.getVideoTracks()[0];if(old&&old.readyState==='live')return old;
   const cv=game&&game.canvas;if(!cv||typeof cv.captureStream!=='function')return null;
   try{TV.stream=cv.captureStream(TV.fps)}catch(e){TV.stream=null;return null}
