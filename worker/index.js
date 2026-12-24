@@ -7,6 +7,8 @@
 //   GET  /api/admin/requests?status=   admin:  list requests (newest first)
 //   POST /api/admin/requests/<id>      admin:  { status?, note?, link? } -> updated request
 //   DELETE /api/admin/requests/<id>    admin:  remove a request (spam)
+//   GET  /api/admin/loop               admin:  { paused, note, updated } for the request-building loop
+//   POST /api/admin/loop               admin:  { paused, note? } to pause or resume it (starts paused)
 //
 // Admin calls need "Authorization: Bearer <ADMIN_KEY>". ADMIN_KEY is an encrypted Worker secret,
 // stored by the deploy workflow from the ADMIN_KEY GitHub repo secret; it is never in this repo.
@@ -25,6 +27,7 @@ export default {
     try {
       if (url.pathname === '/api/requests' && request.method === 'POST') return await submit(request, env);
       if (url.pathname === '/api/admin/requests' || url.pathname.startsWith('/api/admin/requests/')) return await admin(request, env, url);
+      if (url.pathname === '/api/admin/loop') return await loop(request, env);
       if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'not found' }, 404);
     } catch (e) {
       return json({ ok: false, error: 'server error' }, 500);
@@ -127,6 +130,24 @@ async function admin(request, env, url) {
     rec.updated = new Date().toISOString();
     await env.REQUESTS.put(key, JSON.stringify(rec));
     return json({ ok: true, request: rec });
+  }
+  return json({ ok: false, error: 'method not allowed' }, 405);
+}
+
+// The off switch for the loop that builds requests. It reads this first and stops if paused.
+// With nothing stored yet it counts as paused, so the loop never runs until someone resumes it.
+async function loop(request, env) {
+  if (!env.REQUESTS || !env.ADMIN_KEY) return json({ ok: false, error: 'admin is not set up yet (needs the ADMIN_KEY secret)' }, 503);
+  if (!authed(request, env)) return json({ ok: false, error: 'unauthorised' }, 401);
+  const cur = (await env.REQUESTS.get('cfg:loop', 'json')) || { paused: true, note: 'Paused until the first supervised run', updated: null };
+  if (request.method === 'GET') return json({ ok: true, loop: cur });
+  if (request.method === 'POST') {
+    let b;
+    try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+    if (typeof b.paused !== 'boolean') return json({ ok: false, error: 'paused must be true or false' }, 400);
+    const next = { paused: b.paused, note: b.note != null ? clean(b.note, MAX_NOTE) : cur.note, updated: new Date().toISOString() };
+    await env.REQUESTS.put('cfg:loop', JSON.stringify(next));
+    return json({ ok: true, loop: next });
   }
   return json({ ok: false, error: 'method not allowed' }, 405);
 }

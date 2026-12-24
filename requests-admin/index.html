@@ -34,6 +34,7 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
   <button class="pri" type="submit">Load</button>
   <button type="button" id="forget">Forget key</button>
 </form>
+<div class="req" id="loopBox"><div class="bar" style="margin:0"><b>Request-building loop:</b> <span id="loopSt" class="st">?</span><button type="button" id="loopBtn">…</button></div><p class="warn" id="loopNote" style="margin:6px 0 0"></p></div>
 <div class="bar">
   <label>Show <select id="filter"><option value="">all</option><option value="new" selected>new</option><option value="building">building</option><option value="done">done</option><option value="declined">declined</option></select></label>
   <button type="button" id="refresh">Refresh</button>
@@ -55,7 +56,7 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
     return body;
   }
   function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); for (const k of kids) e.append(k); return e; }
-  async function load() {
+  let load = async function () {
     if (!key) { say('Enter the admin key.'); return; }
     say('Loading…');
     try {
@@ -89,6 +90,19 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
   $('keyForm').addEventListener('submit', e => { e.preventDefault(); key = $('key').value.trim(); $('key').value = ''; try { sessionStorage.setItem('reqKey', key); } catch (x) {} load(); });
   $('forget').onclick = () => { key = ''; try { sessionStorage.removeItem('reqKey'); } catch (e) {} $('list').replaceChildren(); say('Key forgotten.'); };
   $('filter').onchange = load; $('refresh').onclick = load;
+  async function loadLoop() {
+    try {
+      const { loop } = await call('/api/admin/loop');
+      $('loopSt').textContent = loop.paused ? 'paused' : 'running'; $('loopSt').className = 'st ' + (loop.paused ? 'declined' : 'done');
+      $('loopBtn').textContent = loop.paused ? 'Resume loop' : 'Pause loop'; $('loopBtn').dataset.p = loop.paused ? '1' : '';
+      $('loopNote').textContent = (loop.note || '') + (loop.updated ? ' · changed ' + new Date(loop.updated).toLocaleString() : '');
+    } catch (e) { $('loopSt').textContent = '?'; $('loopNote').textContent = 'Could not load: ' + e.message; }
+  }
+  $('loopBtn').onclick = async () => {
+    const paused = !$('loopBtn').dataset.p;
+    try { await call('/api/admin/loop', { method: 'POST', body: JSON.stringify({ paused, note: paused ? 'Paused from the admin page' : 'Resumed from the admin page' }) }); loadLoop(); } catch (e) { say('Could not change the loop: ' + e.message); }
+  };
+  const _load = load; load = async () => { await _load(); if (key) loadLoop(); };
   if (key) load(); else say('Enter the admin key.');
 }
 </script>
