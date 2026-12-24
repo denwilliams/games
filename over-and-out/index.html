@@ -51,7 +51,7 @@ body:not(.desk) #bat small.k{display:none}
 #snag b{position:absolute;right:-4px;top:-4px;background:#ffcf3f;color:#3a2100;border-radius:12px;min-width:24px;height:24px;font-size:15px;line-height:24px;text-align:center}
 #snag.nope{animation:nope .3s}
 @keyframes nope{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-#banner,#hint{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));z-index:4;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(24,48,20,.8);border-radius:14px;padding:5px 14px 6px;max-width:min(640px,calc(100vw - 150px));width:max-content;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#banner,#hint{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));z-index:4;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;background:rgba(24,48,20,.8);border-radius:14px;padding:5px 14px 6px;max-width:min(780px,calc(100vw - 150px));width:max-content;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 #banner.on,#hint.on{opacity:1}
 body.bn #hint{opacity:0}
 #banner b{font:700 clamp(20px,3.6vmin,30px)/1.1 Fredoka,Nunito,sans-serif;color:#fff7e2;letter-spacing:.02em;margin-right:8px}
@@ -148,25 +148,26 @@ const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoi
    x: 0..24 left to right, y: 0 (back fence) .. 30 (house deck), z: up.
    The batter stands near the bottom, facing up the yard at the bowler. */
 const YW = 24, FENCE_H = 1.8, GR = 9.8;
-const CX = 12, CONTACT_Y = 25.6, CREASE_Y = 26.3, STUMP_Y = 27.0, FAR_Y = 13.0, DECK_Y = 28.4;
+const CX = 12, CONTACT_Y = 24.9, CREASE_Y = 25.6, STUMP_Y = 27.0, FAR_Y = 13.0, DECK_Y = 28.4;
 const RUN_T = 1.7, HOLD_MIN = .05, HOLD_FULL = 1.0, RED = .92;
 const OVERS = 4, BPO = 6, WKTS = 3, NBALLS = OVERS * BPO;
 const PEOPLE = {
-  pip: { name: 'Pip', full: 'Little Sis Pip', blurb: 'slow underarm rollers that wobble', sp: [3.7, 4.4], cat: .55 },
-  kev: { name: 'Uncle Kev', full: 'Uncle Kev', blurb: 'a sip of lemonade, an amble, then late spin', sp: [3.6, 4.2], cat: .7 },
-  jett: { name: 'Jett', full: 'Cousin Jett', blurb: 'a huge run-up and far too fast', sp: [5.0, 5.9], cat: .85 }
+  // fielding personalities: Pip is keen and chases the ball itself; Kev ambles, reacts late, safe hands; Jett is quick, then overruns it or shows off
+  pip: { name: 'Pip', full: 'Little Sis Pip', blurb: 'slow underarm rollers that wobble', sp: [3.0, 3.3], cat: .5, react: .25, habit: 'chase' },
+  kev: { name: 'Uncle Kev', full: 'Uncle Kev', blurb: 'a sip of lemonade, an amble, then late spin', sp: [2.6, 2.9], cat: .85, react: .55, habit: 'amble' },
+  jett: { name: 'Jett', full: 'Cousin Jett', blurb: 'a huge run-up and far too fast', sp: [4.0, 4.4], cat: .7, react: .2, habit: 'overrun' }
 };
 const OVER_PLAN = [['pip'], ['kev'], ['jett'], ['pip', 'kev', 'jett']];
 // readable run-ups: where they start, how long they take, what the ball does (d = 0..1 match difficulty)
 const BOWL = {
-  pip: d => ({ start: 10.6, dur: 1.3 - .15 * d, kind: 'roll', y0: 13.2, z0: .07, v1: 6 + 2.6 * d, wob: .16 + .14 * d, straight: .58 + .17 * d }),
-  kev: d => ({ start: 8.6, sip: .55, dur: 1.9, kind: 'pitch', y0: 13.5, z0: 2.0, v1: 9 + 3.8 * d, f: .62, v2k: .8, turn: .3 + .7 * d, za: [.3, .55], straight: .6 + .15 * d }),
-  jett: d => ({ start: 2.6, dur: 1.5 - .15 * d, kind: 'pitch', y0: 13.6, z0: 2.2, v1: 13 + 9.5 * d, f: .55, v2k: .93, turn: 0, za: [.4, .8], straight: .62 + .15 * d })
+  pip: d => ({ W: .62 - .1 * d, start: 10.6, dur: 1.3 - .15 * d, kind: 'roll', y0: 13.2, z0: .07, v1: 6 + 2.6 * d, wob: .16 + .14 * d, straight: .58 + .17 * d }),
+  kev: d => ({ W: .52 - .08 * d, start: 8.6, sip: .55, dur: 1.9, kind: 'pitch', y0: 13.5, z0: 2.0, v1: 9 + 3.8 * d, f: .62, v2k: .8, turn: .3 + .7 * d, za: [.3, .55], straight: .6 + .15 * d }),
+  jett: d => ({ W: .42 - .08 * d, start: 2.6, dur: 1.5 - .15 * d, kind: 'pitch', y0: 13.6, z0: 2.2, v1: 13 + 6 * d, f: .55, v2k: .93, turn: 0, za: [.4, .8], straight: .62 + .15 * d })
 };
 // power from hold time: fills over HOLD_FULL, stays full briefly, then tired arms sag back to a safe swing
 // The fill time follows the delivery (its flight + 0.45 s): pressing as the ball leaves the hand gives a safe ~70% swing;
 // a full swing means winding up during the run-up on purpose.
-const TIRED_HOLD = .3, TIRED_LOW = .65;
+const TIRED_HOLD = .15, TIRED_LOW = .65;
 function powerOf(h, F = HOLD_FULL) { h -= HOLD_MIN; if (h <= F) return clamp(h / F, 0, 1); if (h <= F + TIRED_HOLD) return 1; return Math.max(TIRED_LOW, 1 - (h - F - TIRED_HOLD) / .3 * (1 - TIRED_LOW)); }
 // timing windows (s): on-time half-width and the furthest from arrival that still connects
 const W_ON = d => .105 - .045 * d, W_MAX = d => .30 - .10 * d;
@@ -204,7 +205,7 @@ function genYard(rng) {
     const side = rng() < .5 ? -1 : 1, by = R(15.5, 19);
     const bbq = { x: side < 0 ? .95 : YW - .95, y: by, w: 1.6, d: .8, h: 1.0 }, dad = { x: side < 0 ? 2.3 : YW - 2.3, y: by + .3, side };
     const kinds = OBS_KINDS.slice(); for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-    const n = rng() < .5 ? 4 : 5, obs = [];
+    const n = rng() < .5 ? 5 : 6, obs = [];
     let ok = true;
     for (const k of kinds.slice(0, n)) {
       const r = OBS[k].r; let placed = null;
@@ -267,7 +268,7 @@ class Match {
   diff() { return clamp(this.ballNo / (NBALLS - 1), 0, 1); }
   bowlerId() { const p = OVER_PLAN[Math.min(this.over, OVERS - 1)]; return p[this.inOver % p.length]; }
   person(id) { return this.ppl.find(p => p.id === id); }
-  grR() { return this.gran.strikes >= 1 ? 2.4 : 1.6; }
+  grR() { return this.gran.strikes >= 1 ? 2.8 : 2.0; }
 
   /* ----- over set-up: granny's chair, field placings ----- */
   startOver(first) {
@@ -296,10 +297,15 @@ class Match {
     g.cx = spot.x; g.cy = spot.y; if (first || g.st === 'sit') { g.x = g.cx; g.y = g.cy; }
     // fielders
     const taken = [{ x: g.cx, y: g.cy, r: 3.6 }, { x: this.dog.hx, y: this.dog.hy, r: 1.5 }];
+    // field placement: spread the fielders across the open lanes (the gaps a batter would aim for)
+    const blk = solid.concat([{ x: g.cx, y: g.cy, r: 3.0 }]), open = [];
+    for (let a = -62; a <= 62; a += 2) { const th = a * DEG, L = rayLen(th), ex = CX + Math.sin(th) * L, ey = CONTACT_Y - Math.cos(th) * L; if (!blk.some(b => segDist(b.x, b.y, CX, CONTACT_Y, ex, ey) < b.r + .3)) open.push(a); }
+    const order = this.ppl.slice().sort(() => this.rng() - .5);
+    order.forEach((p, qi) => { p.lane = open.length >= 3 ? open[Math.min(open.length - 1, Math.floor((qi + .3 + this.rng() * .4) / 3 * open.length))] : null; });
     for (const p of this.ppl) {
       let s = null;
       for (let i = 0; i < 150 && !s; i++) {
-        const a = R(-68, 68) * DEG, d = R(7, 17), x = CX + Math.sin(a) * d, y = CONTACT_Y - Math.cos(a) * d;
+        const a = (p.lane != null && i < 60 ? p.lane + R(-6, 6) : R(-68, 68)) * DEG, d = p.lane != null && i < 60 ? R(13, 19) : R(8, 18), x = CX + Math.sin(a) * d, y = CONTACT_Y - Math.cos(a) * d;
         if (x < 1.2 || x > YW - 1.2 || y < 1.5) continue;
         if (x > 10.4 && x < 13.6 && y > 12) continue;
         if (solid.some(b => hyp(b.x - x, b.y - y) < b.r + .7)) continue;
@@ -320,23 +326,31 @@ class Match {
     const straight = this.rng() < B.straight;
     const xst = straight ? CX + R(-.1, .1) : CX + (this.rng() < .5 ? -1 : 1) * R(.55, .95);
     const x0 = CX + R(-.35, .35);
-    const del = { bid, B, kind: B.kind, x0, y0: B.y0, z0: B.z0, straight, xst, Won: W_ON(d), Wmax: W_MAX(d) };
-    if (B.kind === 'roll') { del.v1 = B.v1; del.wob = B.wob * (this.rng() < .5 ? -1 : 1); del.tFl = (CONTACT_Y - B.y0) / B.v1; del.vEnd = B.v1; }
-    else {
-      const yp = B.y0 + (CONTACT_Y - B.y0) * B.f, turn = B.turn ? (this.rng() < .5 ? -1 : 1) * B.turn : R(-.08, .08);
+    const del = { bid, B, kind: B.kind, x0, y0: B.y0, z0: B.z0, straight, xst, Wmax: B.W, Won: .36 * B.W };
+    // speed profile: cruise, then ease down over the last few metres so a late swing still has as much room as an early one
+    const prof = [], D = B.kind === 'roll' ? 2 : 3, ys = CONTACT_Y - D; let ss = 0, yy = B.y0;
+    const add = (v0, a, yEnd) => { prof.push({ s0: ss, y0: yy, v0, a }); ss += Math.abs(a) < 1e-9 ? (yEnd - yy) / v0 : (Math.sqrt(Math.max(.01, v0 * v0 + 2 * a * (yEnd - yy))) - v0) / a; yy = yEnd; };
+    const vEndFor = vin => Math.min(vin, (STUMP_Y - CONTACT_Y) * .95 / B.W);
+    if (B.kind === 'roll') {
+      del.v1 = B.v1; del.wob = B.wob * (this.rng() < .5 ? -1 : 1); const ve = vEndFor(B.v1);
+      add(B.v1, 0, ys); add(B.v1, (ve * ve - B.v1 * B.v1) / (2 * D), CONTACT_Y); del.vEnd = ve;
+    } else {
+      const yp = B.y0 + (ys - B.y0) * Math.min(B.f / .9, .95), turn = B.turn ? (this.rng() < .5 ? -1 : 1) * B.turn : R(-.08, .08);
       const aimX = xst + turn;
       del.yp = yp; del.turn = turn; del.xp = x0 + (aimX - x0) * (yp - B.y0) / (STUMP_Y - B.y0);
       del.v1 = B.v1 * (this.skiddy ? 1.08 : 1); del.v2 = del.v1 * B.v2k * (this.skiddy ? 1.12 : 1);
-      del.sp = (yp - B.y0) / del.v1; del.sa = (CONTACT_Y - yp) / del.v2; del.za = R(B.za[0], B.za[1]);
+      const ve = vEndFor(del.v2);
+      add(del.v1, 0, yp); del.sp = ss; add(del.v2, 0, ys); add(del.v2, (ve * ve - del.v2 * del.v2) / (2 * D), CONTACT_Y); del.vEnd = ve;
+      del.za = R(B.za[0], B.za[1]); del.sa = ss - del.sp;
       del.u1 = (GR / 2 * del.sp * del.sp - B.z0) / del.sp; del.u2 = (del.za + GR / 2 * del.sa * del.sa) / del.sa;
-      del.tFl = del.sp + del.sa; del.vEnd = del.v2;
     }
+    del.tFl = ss; prof.push({ s0: ss, y0: CONTACT_Y, v0: del.vEnd, a: 0 }); del.prof = prof;
     del.lateMax = Math.min(del.Wmax, (STUMP_Y - CONTACT_Y) / del.vEnd * .95);
-    del.Wl = Math.min(del.Won, del.lateMax * .6);
+    del.Wl = del.Won * del.lateMax / del.Wmax;
     this.del = del; del.red = this.redFor();
     this.del = del; this.ball = null; this.res = null;
     const bw = this.person(bid);
-    for (const p of this.ppl) { p.st = p.id === bid ? 'bowl' : 'field'; p.tried = false; p.stun = 0; }
+    for (const p of this.ppl) { p.st = p.id === bid ? 'bowl' : 'field'; p.tried = false; p.stun = 0; p.overran = false; }
     if (hyp(bw.x - CX - .5, bw.y - B.start) > 9) { bw.x = CX + .5; bw.y = B.start; }
     // magpie: from the second over, never two balls running, always warned
     this.mag = null;
@@ -352,14 +366,12 @@ class Match {
     this.bat.hold = false; this.bat.runT = 0; this.bat.recover = 0; this.bat.duck = 0; this.bat.lastQ = null;
     if (this.inOver === 0 || OVER_PLAN[this.over].length > 1) this.emit('bowler', { bid, over: this.over });
   }
+  yAt(s) { const P = this.del.prof; let k = P.length - 1; while (k > 0 && P[k].s0 > s) k--; const q = P[k], t = s - q.s0; return q.y0 + q.v0 * t + q.a * t * t / 2; }
   delPos(s) {
-    const d = this.del;
-    if (d.kind === 'roll') {
-      const y = d.y0 + d.v1 * s, fr = (y - d.y0) / (STUMP_Y - d.y0);
-      return { x: d.x0 + (d.xst - d.x0) * fr + d.wob * Math.sin(clamp(fr, 0, 1) * Math.PI), y, z: .07 };
-    }
-    if (s < d.sp) { const y = d.y0 + d.v1 * s; return { x: d.x0 + (d.xp - d.x0) * (s / d.sp), y, z: Math.max(.07, d.z0 + d.u1 * s - GR / 2 * s * s) }; }
-    const s2 = s - d.sp, y = d.yp + d.v2 * s2;
+    const d = this.del, y = this.yAt(s);
+    if (d.kind === 'roll') { const fr = (y - d.y0) / (STUMP_Y - d.y0); return { x: d.x0 + (d.xst - d.x0) * fr + d.wob * Math.sin(clamp(fr, 0, 1) * Math.PI), y, z: .07 }; }
+    if (s < d.sp) return { x: d.x0 + (d.xp - d.x0) * (y - d.y0) / (d.yp - d.y0), y, z: Math.max(.07, d.z0 + d.u1 * s - GR / 2 * s * s) };
+    const s2 = s - d.sp;
     return { x: d.xp + (d.xst - d.xp) * (y - d.yp) / (STUMP_Y - d.yp), y, z: Math.max(.07, d.u2 * s2 - GR / 2 * s2 * s2) };
   }
 
@@ -387,13 +399,14 @@ class Match {
   // where a shot goes: e = release time minus arrival, p = power, jit = small random wobble (degrees)
   launch(e, p, jit) {
     const del = this.del;
-    let q, th, k = 0;
-    if (e < -del.Won) { q = 'early'; k = clamp((-e - del.Won) / (del.Wmax - del.Won), 0, 1); th = -(14 + 64 * k); }
-    else if (e > del.Wl) { q = 'late'; k = clamp((e - del.Wl) / Math.max(.001, del.lateMax - del.Wl), 0, 1); th = 14 + 64 * k; }
-    else { q = 'on'; th = e < 0 ? 10 * e / del.Won : 10 * e / Math.max(.001, del.Wl); }
-    th += jit;
-    const edge = k > .85, f = q === 'on' ? 1 : (.95 - .3 * k) * (edge ? .6 : 1);
-    const spd = (7 + 19 * p) * f, vz = (.8 + 9.2 * p ** 6) * (q === 'on' ? 1 : 1 - .3 * k);
+    // the angle follows the release smoothly along the timing bar: gentle through the green, then out to square
+    const W = e < 0 ? del.Wmax : del.lateMax, Wo = e < 0 ? del.Won : del.Wl, ae = Math.abs(e);
+    let k = 0, mag;
+    if (ae <= Wo) mag = 12 * ae / Wo; else { k = clamp((ae - Wo) / Math.max(.001, W - Wo), 0, 1); mag = 12 + 66 * k; }
+    const q = ae <= Wo ? 'on' : e < 0 ? 'early' : 'late';
+    let th = (e < 0 ? -1 : 1) * mag + jit;
+    const edge = k > .85, f = 1 - .35 * k - (k > .85 ? (k - .85) / .15 * .25 : 0);
+    const spd = (7 + 19 * p) * f, vz = (.8 + 9.2 * p ** 6) * (1 - .3 * k);
     const pos = this.delPos(del.tFl + clamp(e, -del.Wmax, del.lateMax)), a = th * DEG;
     return { q, k, edge, th, x: pos.x, y: Math.min(pos.y, CREASE_Y - .1), z: clamp(pos.z, .25, .8), vx: Math.sin(a) * spd, vy: -Math.cos(a) * spd, vz };
   }
@@ -424,7 +437,7 @@ class Match {
     this.stats.hits++; this.stats[q]++;
     this.emit('hit', { q, p, edge, th });
     if (this.first) this.first = false;
-    for (const pp of this.ppl) pp.react = pp.st === 'bowl' ? .5 : .3;
+    for (const pp of this.ppl) pp.react = PEOPLE[pp.id].react + (pp.st === 'bowl' ? .2 : 0);
   }
   useSnag() {
     if (this.snags <= 0 || this.phase === 'end' || this.phase === 'sneak' || this.phase === 'sneakAsk') return false;
@@ -662,7 +675,7 @@ class Match {
         if (pr) for (const q of pr.pts) { if (q.t < el) continue; if (q.z > 2.2) continue; if (hyp(q.x - p.x, q.y - p.y) - .7 <= sp * (q.t - el)) { tgt = q; break; } }
         if (!tgt && pr && el < pr.pts[pr.pts.length - 1].t) tgt = pr.pts[pr.pts.length - 1];
         tx = tgt ? tgt.x : bl.x; ty = tgt ? tgt.y : bl.y;
-        if (hyp(bl.x - p.x, bl.y - p.y) < 2.2) { tx = bl.x; ty = bl.y; }
+        if (hyp(bl.x - p.x, bl.y - p.y) < 2.2 || (PEOPLE[p.id].habit === 'chase' && bl.z < 1.2)) { tx = bl.x; ty = bl.y; }
       }
       this.moveTo(p, tx, ty, sp, dt);
       // catches: on the full (or falling out of the lemon tree)
@@ -676,6 +689,7 @@ class Match {
       }
       if (bl.held === 'dog' && dog.grace <= 0 && hyp(dog.x - p.x, dog.y - p.y) < .8) { this.emit('dogCaught', { id: p.id }); this.dropDog(); this.endBall('fielded', { by: p.id, dog: true }); return; }
       if (!bl.held && bl.z < .6 && dh < .75) {
+        if (PEOPLE[p.id].habit === 'overrun' && !p.overran && hyp(bl.vx, bl.vy) > 1.5 && this.rng() < .4) { p.overran = true; p.stun = .5; p.x += (bl.vx > 0 ? -1 : 1) * .2; this.emit('overrun', { id: p.id, x: p.x, y: p.y }); continue; }
         if (hyp(bl.vx, bl.vy) > 15 && this.rng() < .25) { const a = this.R(0, TAU), s = hyp(bl.vx, bl.vy) * .3; bl.vx = Math.cos(a) * s; bl.vy = Math.sin(a) * s; bl.dirty = true; bl.defl = true; p.stun = .45; this.emit('misfield', { id: p.id, x: bl.x, y: bl.y }); continue; }
         this.endBall('fielded', { by: p.id }); return;
       }
@@ -1033,6 +1047,7 @@ class Yard extends Phaser.Scene {
         case 'dogDrop': this.say('Dropped it', m.dog.x, m.dog.y, 1.6, '#ffffff', 20, 1); break;
         case 'dogCaught': sfx.bark(.6); this.say('Got him!', m.dog.x, m.dog.y, 1.8, '#ffffff', 22, 1); break;
         case 'drop': sfx.tok(); this.say('Dropped!', e.x, e.y, 2.4, '#b6ff7a', 26, 1.1); break;
+        case 'overrun': this.say(['Overran it!', 'Too flashy!'][Math.random() < .5 ? 0 : 1], e.x, e.y, 2.2, '#b6ff7a', 22, 1); break;
         case 'misfield': sfx.tok(); this.say('Fumble!', e.x, e.y, 2.2, '#b6ff7a', 22, 1); break;
         case 'caught': break;
         case 'hoist': sfx.squeak(); this.say('Round the hoist!', e.x, e.y, 3, '#ffffff', 22, 1.2); break;
@@ -1170,7 +1185,7 @@ class Yard extends Phaser.Scene {
   drawGauges() {
     const m = this.m, del = m.del, R = this.fxg, S = this.S, b = m.bat;
     if (!this.started || !del || m.phase === 'end' || m.phase === 'sneak' || m.phase === 'sneakAsk') return;
-    const [cx, cy0] = this.P(CX, 29.75), cy = Math.min(cy0, this.VH - 12), hw = clamp(S * 4.2, 110, 210), bh = clamp(S * .34, 8, 14), SPAN = .6;
+    const [cx, cy0] = this.P(CX, 29.75), cy = Math.min(cy0, this.VH - 12), hw = clamp(S * 4.2, 110, 210), bh = clamp(S * .34, 8, 14), SPAN = Math.max(del.Wmax, del.lateMax) * 1.12;
     const ex = e => cx + clamp(e / SPAN, -1, 1) * hw;
     R.fillStyle(0x1e2a16, .75); R.fillRoundedRect(cx - hw - 10, cy - bh - 8, hw * 2 + 20, bh * 2 + 16, bh + 6);
     R.fillStyle(0x6b7560, 1); R.fillRect(cx - hw, cy - bh / 2, hw * 2, bh);
@@ -1543,10 +1558,9 @@ const BOTS = {
   perfect: { sig: 0, pMu: .55, pSig: 0, aim: 'best', magWait: 1, leaveWide: 0, snag: true, react: .05 }
 };
 function thToE(th, d) {
-  if (Math.abs(th) <= 10) return th < 0 ? th / 10 * d.Won : th / 10 * d.Wl;
-  if (Math.abs(th) < 14) th = Math.sign(th) * 14;
-  const k = clamp((Math.abs(th) - 14) / 64, 0, 1);
-  return th < 0 ? -(d.Won + k * (d.Wmax - d.Won)) : d.Wl + k * (d.lateMax - d.Wl);
+  const a = Math.abs(th), late = th > 0, W = late ? d.lateMax : d.Wmax, Wo = late ? d.Wl : d.Won;
+  const ae = a <= 12 ? a / 12 * Wo : Wo + clamp((a - 12) / 66, 0, 1) * (W - Wo);
+  return late ? ae : -ae;
 }
 function bestLane(m, rough, rng, arc = 60) {
   let best = -1e9, bth = 0;

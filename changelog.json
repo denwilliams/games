@@ -1,4 +1,5 @@
 [
+{"date":"2026-12-24","kind":"improve","game":"Over and Out","path":"/over-and-out/","text":"Much easier aiming: the timing bar moves slower with bigger left, straight and right zones. Fielders are slower and each has a style: Pip chases, Uncle Kev ambles with safe hands, Jett overruns it. New scoreboard, since scores are higher now."},
 {"date":"2026-12-24","kind":"improve","game":"Over and Out","path":"/over-and-out/","text":"New timing bar (let go when the marker hits the middle notch) and a power wedge that turns red exactly when a hit could clear the fence; tips sit along the top, and the pitch is now plain backyard grass."},
 {"date":"2026-12-24","kind":"site","game":"Games","path":"/","text":"Leaderboards: post your score with three letters and an animal at the end of a game, and see everyone's top scores from the new Leaderboards button."},
 {"date":"2026-12-24","kind":"improve","game":"Over and Out","path":"/over-and-out/","text":"The wicket is now a wheelie bin: get bowled and it wobbles with a hollow thunk as the lid flies open."},
