@@ -32,8 +32,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #info{font-size:13px;line-height:1.3;opacity:.95}
 #info b{color:var(--gold)}
 #wk{display:inline-flex;gap:3px;vertical-align:-2px;margin-left:4px}
-#wk i{width:5px;height:14px;border-radius:2px;background:#f3e3b8;display:inline-block}
-#wk i.gone{background:rgba(255,255,255,.22)}
+#wk i{width:9px;height:12px;border-radius:2px 2px 1px 1px;background:#2f8a3a;border-top:3px solid #ffcf3f;display:inline-block}
+#wk i.gone{opacity:.28}
 #gran.cross{color:#ffb347}#gran.fuming{color:#ff6a5c}
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(24,48,20,.62);color:#fff;font:900 18px system-ui,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
@@ -813,6 +813,7 @@ const sfx = {
   calm() { if (!ac) return; const t = now(); [0, 4, 7].forEach((s, i) => tone('sine', semi(523, s), 0, t + i * .1, .3, .06)); },
   start() { if (!ac) return; const t = now(); [0, 7, 12].forEach((s, i) => tone('triangle', semi(587, s), 0, t + i * .09, .2, .1)); },
   redzone() { if (!ac) return; const t = now(); tone('square', 880, 0, t, .06, .05); tone('square', 1175, 0, t + .08, .06, .05); },
+  bin() { if (!ac) return; const t = now(); tone('sine', 95, 50, t, .45, .5); tone('triangle', 180, 120, t, .3, .18); noise(t, .25, .3, 'bandpass', 420, 260, 4); noise(t + .12, .12, .12, 'highpass', 2500, 4000, 1); tone('square', 520, 380, t + .14, .08, .04); },
   woof() { if (!ac) return; const t = now(); tone('sawtooth', 260, 140, t, .25, .18); noise(t, .25, .35, 'bandpass', 700, 400, 2); }
 };
 /* sunny loop: D - G - Em - A, ukulele-ish strums, walking bass, two answering tunes (original) */
@@ -1043,8 +1044,8 @@ class Yard extends Phaser.Scene {
       case 'four': sfx.four(); this.banner(e.dbl ? 'EIGHT!' : 'FOUR!', e.splash ? 'Splash! And the next over will skid through.' : e.dbl ? 'Right past Granny\'s feet: double!' : e.over ? 'It bounced first, so it\'s four, not out. Phew!' : '', 'good', 1.4); break;
       case 'overout': sfx.overout(); this.banner('OVER AND OUT!', 'Over the fence on the full.', 'bad', 2); break;
       case 'letoff': sfx.overout(); this.banner('Over the fence!', 'In this yard that\'s OUT. Pip lets you off: the first over is practice. Keep it under the red!', 'bad', 3.2); break;
-      case 'caught': sfx.howzat(); this.banner('CAUGHT!', `${name} took it${bl && bl.tree ? ' as it fell out of the lemon tree' : ''}. ${WKTS - m.wkts > 0 ? (WKTS - m.wkts) + ' wicket' + (WKTS - m.wkts > 1 ? 's' : '') + ' left.' : ''}`, 'bad', 1.8); break;
-      case 'bowled': sfx.stumps(); this.stumpFly = { t: this.rt }; this.banner('BOWLED!', `Straight ones must be hit. ${WKTS - m.wkts > 0 ? (WKTS - m.wkts) + ' wicket' + (WKTS - m.wkts > 1 ? 's' : '') + ' left.' : ''}`, 'bad', 1.8); break;
+      case 'caught': sfx.howzat(); this.banner('CAUGHT!', `${name} took it${bl && bl.tree ? ' as it fell out of the lemon tree' : ''}. ${WKTS - m.wkts > 0 ? (WKTS - m.wkts) + (WKTS - m.wkts > 1 ? ' lives' : ' life') + ' left.' : ''}`, 'bad', 1.8); break;
+      case 'bowled': sfx.bin(); this.stumpFly = { t: this.rt }; this.banner('BOWLED!', `Straight ones must be hit. ${WKTS - m.wkts > 0 ? (WKTS - m.wkts) + (WKTS - m.wkts > 1 ? ' lives' : ' life') + ' left.' : ''}`, 'bad', 1.8); break;
       case 'dot': this.say('Dot ball', CX, CREASE_Y - 1, 1.6, '#ffffff', 20, .8); break;
       case 'fielded': if (e.runs) { this.say(e.dbl ? `${e.runs}! Cheeky double` : (e.runs === 1 ? '1 run' : e.runs + ' runs'), x, y, 2, e.dbl ? '#ffe25a' : '#ffffff', 24, 1.1); if (e.dbl) sfx.four(); } else this.say('No run', x, y, 2, '#ffffff', 20, .8); break;
       case 'granny': sfx.harrumph(); this.banner("Right, that's enough!", 'Granny has confiscated the ball.', 'bad', 2.2); break;
@@ -1122,15 +1123,6 @@ class Yard extends Phaser.Scene {
       this.dashRing(g, gr.cx, gr.cy, R, 0xe8453c, pulse, 22, Math.max(2.5, S * .1));
       ellipse(gr.cx, gr.cy, R, 0xe8453c, .08 + .05 * gr.strikes);
     }
-    // timing ring at the bat
-    if (m.del && (m.phase === 'bowl' || (m.phase === 'run' && m.del.tRel - m.T < .5))) {
-      const del = m.del, left = del.tA - m.T, xa = m.delPos(del.tFl).x;
-      const k = clamp(left / 1.1, 0, 1), on = Math.abs(left) <= del.Won;
-      const [sx, sy] = P(xa, CONTACT_Y);
-      g.fillStyle(on ? 0x8aff5a : 0xffffff, on ? .35 : .12); g.fillEllipse(sx, sy, S * .9, S * .9 * TILT);
-      g.lineStyle(Math.max(2, S * .08), on ? 0x8aff5a : 0xffffff, .9); g.strokeEllipse(sx, sy, S * (.9 + 4.2 * k), S * (.9 + 4.2 * k) * TILT);
-      g.lineStyle(Math.max(1.5, S * .05), 0xffffff, .55); g.strokeEllipse(sx, sy, S * .9, S * .9 * TILT);
-    }
     // obstacles, people, dog: painter's order by y
     for (const o of y.obs) items.push({ y: o.k === 'shed' || o.k === 'esky' ? o.y + o.d / 2 : o.y, f: () => this.drawObs(g, o) });
     items.push({ y: y.bbq.y + .4, f: () => this.drawBBQ(g) });
@@ -1138,7 +1130,7 @@ class Yard extends Phaser.Scene {
     items.push({ y: gr.y + .2, f: () => this.drawGran(g) });
     items.push({ y: m.dog.y, f: () => this.drawDog(g) });
     for (const p of m.ppl) items.push({ y: p.y, f: () => this.drawPlayer(g, p) });
-    items.push({ y: STUMP_Y + .01, f: () => this.drawStumps(g, CX, STUMP_Y, this.stumpFly && m.phase === 'dead') });
+    items.push({ y: STUMP_Y + .3, f: () => this.drawBin(g, CX, STUMP_Y, this.stumpFly && m.phase === 'dead') });
     items.push({ y: FAR_Y, f: () => this.drawStumps(g, CX, FAR_Y, false) });
     items.push({ y: this.batPos()[1], f: () => this.drawBatter(g) });
     items.sort((a, b) => a.y - b.y);
@@ -1147,6 +1139,16 @@ class Yard extends Phaser.Scene {
     { const [a, b] = P(-.9, DECK_Y + .2, .8), [c] = P(YW + .9, DECK_Y + .2, .8); g.lineStyle(Math.max(2, S * .1), 0x7a4e2a, 1); g.lineBetween(a, b, c, b);
       const cols = [0xff4a4a, 0xffd83a, 0x4ad0ff, 0x6aff6a, 0xff7ad8];
       for (let i = 0; i < 26; i++) { const x = -.6 + i * (YW + 1.2) / 25, [sx, sy] = P(x, DECK_Y + .2, .8 - .12 * Math.abs(Math.sin(i * 1.7))); const on = (Math.floor(rt * 2) + i) % 3 !== 0; g.fillStyle(cols[i % 5], on ? 1 : .35); g.fillCircle(sx, sy + S * .1, Math.max(2, S * .09)); } }
+    // timing ring at the bat (top layer)
+    const R = this.fxg;
+    if (m.del && (m.phase === 'bowl' || (m.phase === 'run' && m.del.tRel - m.T < .5))) {
+      const del = m.del, left = del.tA - m.T, xa = m.delPos(del.tFl).x;
+      const k = clamp(left / 1.1, 0, 1), on = Math.abs(left) <= del.Won;
+      const [sx, sy] = P(xa, CONTACT_Y);
+      R.fillStyle(on ? 0x8aff5a : 0xffffff, on ? .35 : .12); R.fillEllipse(sx, sy, S * .9, S * .9 * TILT);
+      R.lineStyle(Math.max(2, S * .08), on ? 0x8aff5a : 0xffffff, .9); R.strokeEllipse(sx, sy, S * (.9 + 4.2 * k), S * (.9 + 4.2 * k) * TILT);
+      R.lineStyle(Math.max(1.5, S * .05), 0xffffff, .55); R.strokeEllipse(sx, sy, S * .9, S * .9 * TILT);
+    }
     this.drawBall(g);
     this.drawMagpie(g);
     // particles
@@ -1228,7 +1230,7 @@ class Yard extends Phaser.Scene {
       const t = b.runT, n = Math.floor(t / RUN_T), u = (t % RUN_T) / RUN_T, a = CREASE_Y, z = FAR_Y + 1.2;
       return [CX - .95, n % 2 === 0 ? lerp(a, z, u) : lerp(z, a, u), 1];
     }
-    return [CX - .55, CREASE_Y, 0];
+    return [CX - .72, CREASE_Y, 0];
   }
   drawBatter(g) {
     const m = this.m, b = m.bat, [x, y] = this.batPos(), running = (m.phase === 'live' && b.runT > .15) || (m.phase === 'dead' && m.res && m.res.kind === 'fielded' && b.runT > .15);
@@ -1247,6 +1249,22 @@ class Yard extends Phaser.Scene {
     g.lineStyle(H * .13, 0xe9c98f, 1); g.lineBetween(hx + Math.cos(ang) * L * .25, hy + Math.sin(ang) * L * .25, ex, ey);
     g.lineStyle(Math.max(1, H * .025), 0xa07a3c, 1); g.lineBetween(hx + Math.cos(ang) * L * .25, hy + Math.sin(ang) * L * .25, ex, ey);
     g.fillStyle(LOOKS.bat.skin, 1); g.fillCircle(hx, hy, H * .055);
+  }
+  // the wicket is a wheelie bin; the bowled check is unchanged (a straight ball), the bin just covers it
+  drawBin(g, x, y, hit) {
+    y += .27; const S = this.S, t = hit ? this.rt - this.stumpFly.t : 9, H = .78, wob = hit ? Math.sin(t * 20) * Math.exp(-3 * t) * .14 : 0;
+    const Q = (dx, dy, z) => this.P(x + dx + wob * z, y + dy, z);
+    const poly = (pts, col) => { g.fillStyle(col, 1); g.fillPoints(pts.map(([a, b]) => ({ x: a, y: b })), true); };
+    const [sx, sy] = this.P(x, y + .2); g.fillStyle(0x000000, .2); g.fillEllipse(sx, sy, S * .9, S * .35);
+    g.fillStyle(0x1b1b1b, 1); for (const dx of [-.22, .22]) { const [wx, wy] = Q(dx, .22, .09); g.fillCircle(wx, wy, Math.max(2.5, S * .1)); }
+    const fl = Q(-.24, .26, 0), fr = Q(.24, .26, 0), tl = Q(-.29, .3, H), tr = Q(.29, .3, H);
+    poly([fl, fr, tr, tl], 0x2f8a3a);
+    g.lineStyle(Math.max(1, S * .03), 0x236b2c, 1); for (const k of [.3, .55]) { const a = Q(-.26, .28, H * k), b = Q(.26, .28, H * k); g.lineBetween(a[0], a[1], b[0], b[1]); }
+    const tb = Q(-.29, -.24, H), tbr = Q(.29, -.24, H); poly([tl, tr, tbr, tb], 0x267a30);
+    const k = hit ? Math.min(1, t * 7) : 0, ang = k * 1.9, ly = -.26 + .58 * Math.cos(ang), lz = H + .04 + .58 * Math.sin(ang);
+    const h1 = Q(-.31, -.26, H + .04), h2 = Q(.31, -.26, H + .04), e1 = Q(-.31, ly, lz), e2 = Q(.31, ly, lz);
+    poly([h1, h2, e2, e1], 0xffcf3f); g.lineStyle(Math.max(1, S * .03), 0xc99a1a, 1); g.lineBetween(e1[0], e1[1], e2[0], e2[1]);
+    const hb = Q(0, -.28, H + .02); g.fillStyle(0x1b1b1b, 1); g.fillRect(hb[0] - S * .12, hb[1] - S * .03, S * .24, S * .05);
   }
   drawStumps(g, x, y, fly) {
     const S = this.S, t = this.stumpFly ? this.rt - this.stumpFly.t : 0;
@@ -1406,7 +1424,7 @@ class Yard extends Phaser.Scene {
   }
   drawMagpie(g) {
     const m = this.m, mg = m.mag; if (!mg || mg.st === 'gone') return;
-    const S = this.S, rt = this.rt, bt = [CX - .55, CREASE_Y];
+    const S = this.S, rt = this.rt, bt = [CX - .72, CREASE_Y];
     let x = mg.px, y = mg.py, z = FENCE_H + .1, flap = 0, warn = false;
     if (mg.st === 'warn') { warn = true; const k = (rt * 1.2) % TAU; const [sx, sy] = this.P(bt[0] + Math.cos(k) * 2.2, bt[1] - 1.6 + Math.sin(k) * 1.3); g.fillStyle(0x000000, .3); g.fillEllipse(sx, sy, S * 2.1, S * .8); g.fillTriangle(sx - S * .3, sy, sx + S * .3, sy, sx + Math.cos(k + 1.6) * S * .9, sy + Math.sin(k + 1.6) * S * .35); }
     else if (mg.st === 'swoop') { const k = clamp(1 - (mg.swoopAt - m.T) / .55, 0, 1); x = lerp(mg.px, bt[0], k); y = lerp(mg.py, bt[1] - .2, k); z = lerp(FENCE_H + .1, 1.9, k) + Math.sin(k * Math.PI) * 1.4; flap = rt * 30; }
@@ -1437,7 +1455,7 @@ function startGame() {
 function gameOver() {
   const m = scene.m; document.body.classList.remove('playing'); $('sneak').classList.remove('show'); scene.hint('', false); holdSrc = null;
   const nb = m.runs > best; if (nb) { best = m.runs; store.set('best', best); }
-  const T = { stumps: ['Stumps!', 'You batted out all four overs.'], allout: ['All out!', 'Three wickets down.'], overout: ['Over and out!', m.stats.sneak === 'caught' ? 'Over the fence, and Brutus caught you sneaking.' : 'You hit it over the fence on the full.'], granny: ["Right, that's enough!", 'Granny has confiscated the ball.'] }[m.endReason] || ['Stumps!', ''];
+  const T = { stumps: ['Stumps!', 'You batted out all four overs.'], allout: ['All out!', 'Out three times: bowled or caught.'], overout: ['Over and out!', m.stats.sneak === 'caught' ? 'Over the fence, and Brutus caught you sneaking.' : 'You hit it over the fence on the full.'], granny: ["Right, that's enough!", 'Granny has confiscated the ball.'] }[m.endReason] || ['Stumps!', ''];
   $('oT').textContent = T[0]; $('oWhy').textContent = T[1];
   $('oScore').textContent = m.runs + (m.runs === 1 ? ' run' : ' runs');
   const bits = [nb && m.runs ? '<b>New best!</b>' : 'Best: ' + best, `${m.stats.fours} four${m.stats.fours === 1 ? '' : 's'}`];
