@@ -66,8 +66,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="touch"></div>
 <div id="safe"></div>
 <div id="hud">
-  <div><div id="score">0</div><div id="info"><span id="lvl">Shift 1</span><span id="quota">0 / 7</span><span id="clock2">1:15</span><span id="mult">×1</span></div></div>
-  <div id="clock">1:15</div>
+  <div><div id="score">0</div><div id="info"><span id="lvl">Shift 1</span><span id="quota">0 / 3</span><span id="clock2">0:40</span><span id="mult">×1</span></div></div>
+  <div id="clock">0:40</div>
   <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
 </div>
 <div class="veil show" id="title"><div class="card">
@@ -108,19 +108,20 @@ const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const hex = s => parseInt(s.slice(1), 16);
 
 /* ---------- tuning ----------
-   A run is a string of 75-second shifts. Each shift has a quota; meet it and the next shift starts harder,
+   A run is a string of 75-second shifts (shift 1 is a 40-second intro). Each shift has a quota; meet it and the next shift starts harder,
    miss it and the run ends. A present that runs out of time just goes back (no points, streak lost), it never ends the run.
    pace = seconds the quota allows per player action; the per-present timer is 35% looser than that pace. */
-const SHIFT_LEN = 75, ARRIVE = .35, GAP = .25;
+const SHIFT_LEN = 75, INTRO_LEN = 40, ARRIVE = .35, GAP = .25;
 const STEP_ACTS = { box: 1, paper: 2, ribbon: 2, bow: 2, tag: 2 };
 const PACE = [2.4, 2.0, 1.7, 1.5, 1.3, 1.15, 1.0, .9, .8, .72];
 function LV(L) {
   const steps = L === 1 ? ['paper', 'bow'] : L === 2 ? ['paper', 'ribbon', 'bow'] : L <= 4 ? ['paper', 'ribbon', 'bow', 'tag'] : ['box', 'paper', 'ribbon', 'bow', 'tag'];
   const acts = steps.reduce((a, s) => a + STEP_ACTS[s], 0);
   const pace = L <= 10 ? PACE[L - 1] : Math.max(.22, .72 - .04 * (L - 10));
+  const len = L === 1 ? INTRO_LEN : SHIFT_LEN;
   return {
-    steps, acts, pace,
-    quota: Math.floor(SHIFT_LEN / (acts * pace + 1)),
+    steps, acts, pace, len,
+    quota: Math.floor(len / (acts * pace + 1)),
     ptime: Math.round((acts * pace * 1.35 + 1.2) * 10) / 10,
     choices: [3, 3, 4, 4, 4, 5, 5, 6][Math.min(L, 8) - 1],
     // look-alike level per category: 0 = every choice has its own colour and pattern, 1 = colours from one family (read the pattern), 2 = twins (same pattern in another colour)
@@ -524,7 +525,7 @@ class Shop extends Phaser.Scene {
     this.startShift();
   }
   startShift() {
-    this.cfg = LV(this.L); this.shiftT = SHIFT_LEN; this.done = 0; this.P = null; this.gapT = 0; this.clearPile();
+    this.cfg = LV(this.L); this.shiftT = this.cfg.len; this.done = 0; this.P = null; this.gapT = 0; this.clearPile();
     this.mode = 'intro'; this.introT = 2.2; this.presImg.setVisible(false); this.held.setVisible(false); this.trayDirty = true;
     this.bigTxt.setText('Shift ' + this.L); this.subTxt.setText('Wrap ' + this.cfg.quota + ' presents!\n' + news(this.L));
     hud(this); sfx.start();
@@ -856,7 +857,7 @@ function hud(s) {
   $('score').textContent = s.score; $('lvl').textContent = 'Shift ' + s.L;
   const q = $('quota'); q.innerHTML = s.done + '/' + s.cfg.quota + '<span class="qw"> wrapped</span>'; q.classList.toggle('ok', s.done >= s.cfg.quota);
   $('mult').textContent = '×' + s.mult; $('mult').style.display = s.mult > 1 ? '' : 'none';
-  const t = Math.max(0, Math.ceil(s.shiftT == null ? SHIFT_LEN : s.shiftT)), txt = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); for (const c of [$('clock'), $('clock2')]) { if (c.textContent !== txt) c.textContent = txt; c.classList.toggle('low', s.mode === 'play' && t <= 10); }
+  const t = Math.max(0, Math.ceil(s.shiftT == null ? (s.cfg ? s.cfg.len : SHIFT_LEN) : s.shiftT)), txt = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); for (const c of [$('clock'), $('clock2')]) { if (c.textContent !== txt) c.textContent = txt; c.classList.toggle('low', s.mode === 'play' && t <= 10); }
 }
 function startGame() {
   if (!scene) return; audioOn();
