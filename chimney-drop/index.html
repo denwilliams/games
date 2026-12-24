@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Fly Santa's sleigh over the sleepy streets of Tinsel Bay on Christmas Eve and drop each present down the chimney that wished for that colour. Presents keep the sleigh's speed as they fall and the wind pushes them about, so let go early. Every home you deliver to lights up for Christmas. Tap on tablets and phones, or use the keyboard and mouse.">
 <meta name="theme-color" content="#0a0f2a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,6 +106,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Fly!</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="chimney-drop"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep flying</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Merry Christmas!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><div class="row"><button id="again" type="button">Fly again</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
@@ -873,7 +875,7 @@ function hud(s) {
 }
 let tellT = 0;
 function tell(text, ms, kind) { const e = $('hint'); hintKind = kind || 'tip'; e.classList.toggle('tip', hintKind !== 'start'); if (hintKind === 'start') e.textContent = text; else { e.textContent = ''; const sp = document.createElement('span'); sp.textContent = text; e.appendChild(sp); } e.classList.add('on'); clearTimeout(tellT); tellT = setTimeout(() => e.classList.remove('on'), ms); }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('chimney-drop');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
@@ -881,6 +883,7 @@ function startGame() {
   tell(startHint, 7000, 'start');
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('chimney-drop', s.score);
   document.body.classList.remove('playing'); $('hint').classList.remove('on'); s.mode = 'over';
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   $('oTitle').textContent = s.lit ? 'Merry Christmas!' : 'Out of spirit!';

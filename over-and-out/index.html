@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Backyard cricket on a hot Aussie afternoon. Hold to wind up the bat and let go as the ball arrives: early pulls it left, late slices it right. Dodge the dog, the magpie and Granny's tea, and never hit it over the fence: that's over and out.">
 <meta name="theme-color" content="#2f6b2a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,6 +113,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Play</button></div>
   <p class="ctl" id="bestT" style="background:none;padding:0;margin-bottom:0"></p>
+  <div data-gs-show="over-and-out" data-gs-light></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Drinks break</h2><p>Paused.</p><div class="row"><button id="resume" type="button">Keep batting</button></div><div class="row"><button class="sec" id="restart" type="button">New match</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="sneak"><div class="card">
@@ -1445,6 +1447,7 @@ class Yard extends Phaser.Scene {
 
 /* ================= UI ================= */
 function startGame() {
+  window.GameScores && GameScores.start('over-and-out');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause', 'sneak'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   holdSrc = null;
@@ -1455,6 +1458,7 @@ function startGame() {
 function gameOver() {
   const m = scene.m; document.body.classList.remove('playing'); $('sneak').classList.remove('show'); scene.hint('', false); holdSrc = null;
   const nb = m.runs > best; if (nb) { best = m.runs; store.set('best', best); }
+  window.GameScores && GameScores.submit('over-and-out', m.runs);
   const T = { stumps: ['Stumps!', 'You batted out all four overs.'], allout: ['All out!', 'Out three times: bowled or caught.'], overout: ['Over and out!', m.stats.sneak === 'caught' ? 'Over the fence, and Brutus caught you sneaking.' : 'You hit it over the fence on the full.'], granny: ["Right, that's enough!", 'Granny has confiscated the ball.'] }[m.endReason] || ['Stumps!', ''];
   $('oT').textContent = T[0]; $('oWhy').textContent = T[1];
   $('oScore').textContent = m.runs + (m.runs === 1 ? ' run' : ' runs');

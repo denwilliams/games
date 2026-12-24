@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="A calm, silly space game: a capybara floats through space in a bathtub, blowing bubbles at drifting space junk that breaks into smaller pieces. Collect rubber ducks for bath-time power-ups. Twin-stick touch controls on phones and tablets, or a keyboard.">
 <meta name="theme-color" content="#3b3360">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,6 +72,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <button id="play" type="button">Hop in</button>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="capybara-cosmos"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Bath break</h2><button id="resume" type="button">Back to the bath</button><button class="alt games" type="button">All games</button></div></div>
 <div class="veil" id="over"><div class="card"><h2>Bath time's over</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Another bath</button><button class="alt games" type="button">All games</button></div></div>
@@ -376,8 +378,9 @@ class Bath extends Phaser.Scene {
 function hud(s) { $('score').textContent = s.score; $('wave').textContent = 'Wave ' + s.wave; $('lives').textContent = '🛁'.repeat(Math.max(0, s.lives)); hudPower(s); }
 let lastPow = '';
 function hudPower(s) { const p = [s.shield ? '🦆 Duck Guard' : '', s.spreadT > 0 ? '🫧 Triple Bubbles ' + Math.ceil(s.spreadT) : ''].filter(Boolean).join('  '); if (p !== lastPow) { lastPow = p; $('power').textContent = p; } }
-function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
+function startGame() { window.GameScores && GameScores.start('capybara-cosmos'); audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('capybara-cosmos', s.score);
   document.body.classList.remove('playing');
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   $('oScore').textContent = s.score; $('oInfo').textContent = (nb ? 'New best score!' : 'Best: ' + best) + ' · reached wave ' + s.wave;

@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="claude:search" content="A small arcade stealth game where you play a cheeky quokka sneaking across a sunny park lawn to pinch snacks from picnickers' bags. Tap, drag or use the arrow keys to move, hide in bushes when a picnicker glances around, and carry each snack back to a hollow log before the timer runs out. Bright cartoon art drawn in code, built with Phaser.">
 <meta name="theme-color" content="#1f5130">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -489,7 +490,7 @@ class Park extends Phaser.Scene {
   startRound() {
     if (this.state === 'play') return;
     if (this.panel) { const p = this.panel; this.panel = null; this.tweens.add({ targets: p, alpha: 0, duration: 160, onComplete: () => p.destroy() }); }
-    this.state = 'play';
+    this.state = 'play'; window.GameScores && GameScores.start('quokka-heist-2d');
     this.score = 0; this.count = 0; this.lives = LIVES; this.left = ROUND; this.lastSec = ROUND;
     this.carry = null; this.qCarry.setVisible(false); this.inv = 0; this.rum = 0; this.rumGroup = null; this.haul = [];
     this.target = null; this.ignoreUntil = this.time.now + 250; this.sendingHome = false; this.everGrabbed = false; this.everBanked = false;
@@ -508,6 +509,7 @@ class Park extends Phaser.Scene {
     this.cones.clear();
     if (this.score > best) { best = this.score; try { localStorage.setItem('quokkaHeistBest', String(best)); } catch (e) {} }
     sfx.over();
+    window.GameScores && GameScores.submit('quokka-heist-2d', this.score);
     this.time.delayedCall(350, () => this.showOver(reason));
   }
 

@@ -4,7 +4,8 @@
  *   Falls back to the cached copy when offline or when the network stalls.
  *   Redirects (e.g. /starlit-dead-air -> /kpop-vs-demons/, /game -> /game/) are passed
  *   straight through to the browser and never cached.
- * - Same-origin scripts/styles: network-first. Images, icons, manifest: stale-while-revalidate.
+ * - /api/* (requests, leaderboards, K-pop rooms) is never cached: the browser handles it directly.
+ * - Same-origin scripts/styles (home.js, scores.js, ...): network-first. Images, icons, manifest: stale-while-revalidate.
  * - Versioned CDN libraries (cdn.jsdelivr.net) and Google Fonts files: cache-first, so games
  *   keep working offline after their first visit. Google Fonts CSS: stale-while-revalidate.
  *
@@ -17,7 +18,7 @@ const CORE = PREFIX + 'core-' + VERSION;      // pages and same-origin assets
 const EXT = PREFIX + 'ext-' + VERSION;        // CDN libraries and fonts
 const NAV_TIMEOUT = 4000;                     // ms before a slow page load falls back to cache
 
-const PRECACHE = ['/', '/changelog.json', '/home.js', '/manifest.webmanifest', '/favicon.png',
+const PRECACHE = ['/', '/changelog.json', '/home.js', '/scores.js', '/manifest.webmanifest', '/favicon.png',
   '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -60,7 +61,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;                 // let the browser handle it
   const url = new URL(req.url);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
-  // The request box API and its admin page are never cached.
+  // The API (request box, leaderboards, rooms) and the admin page are never cached.
   if (url.origin === self.location.origin && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/requests-admin'))) return;
 
   if (req.mode === 'navigate') { event.respondWith(page(event)); return; }

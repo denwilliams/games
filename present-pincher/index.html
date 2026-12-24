@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Pip the possum has rigged a claw machine on the curtain rail. Line up the claw over the presents under the Christmas tree, drop it, and pinch them into your sack before you run out of tries. Shiny paper slips, heavy boxes sag, big bows grip well, and too much thumping wakes Biscuit the dog.">
 <meta name="theme-color" content="#1d2b33">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,6 +120,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Play</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="present-pincher"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep pinching</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Out of tries!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><div class="row"><button id="again" type="button">Play again</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
@@ -845,7 +847,7 @@ class Room extends Phaser.Scene {
 }
 
 /* ---------- UI ---------- */
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('present-pincher');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   scene.paused = false; scene.mode = 'play'; scene.score = 0; scene.pendingEnd = null; scene.stats = { stolen: 0, grabs: 0, slips: 0, perfect: 0 };
@@ -853,6 +855,7 @@ function startGame() {
   banner('House 1', `Pinch ${scene.goal} presents · ${scene.tries} tries · ${fmtT(scene.timeLeft)}`, 1800);
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('present-pincher', s.score);
   document.body.classList.remove('playing'); $('hint').classList.remove('on'); s.mode = 'over';
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   $('oTitle').textContent = s.timeUp ? 'Out of time!' : 'Out of tries!';

@@ -28,7 +28,34 @@ h1{font-size:32px;margin:0 0 6px;letter-spacing:-.01em}
 #share{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
 #share:hover,#share:focus-visible{color:var(--ink);border-color:var(--accent)}
 #share svg{width:18px;height:18px}
-@media(max-width:600px){.tbtns .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#news,#ask,#share,#reload{width:44px;height:44px;padding:0;justify-content:center}.tbtns{flex-wrap:nowrap}}
+@media(max-width:600px){.tbtns .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#news,#ask,#lb,#share,#reload{width:44px;height:44px;padding:0;justify-content:center}.tbtns{flex-wrap:nowrap}}
+@media(max-width:420px){h1{font-size:26px}.tbtns{gap:6px}}
+@media(max-width:370px){.top{flex-wrap:wrap}}
+#lb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#lb:hover,#lb:focus-visible{color:var(--ink);border-color:var(--accent)}
+#lb svg{width:18px;height:18px}
+#lbdlg{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:20px;width:min(640px,calc(100vw - 24px));max-height:min(86vh,820px)}
+#lbdlg::backdrop{background:rgba(8,6,14,.75)}
+#lbdlg h2{margin:0 0 4px;font-size:22px}
+#lbdlg p.sm{margin:0 0 10px;color:var(--dim);font-size:15px}
+#lbL{list-style:none;margin:0;padding:0;display:block}
+#lbL>li{display:block;padding:12px 0;border-top:1px solid var(--line)}
+#lbdlg .gh{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#lbdlg .gh a{color:var(--ink);font-weight:700;font-size:17px;text-decoration:none}
+#lbdlg .gh a:hover{color:var(--accent)}
+#lbdlg .gh button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);font:600 14px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;flex:none}
+#lbdlg .gh button:hover{color:var(--ink);border-color:var(--accent)}
+#lbdlg ol.t{list-style:none;margin:6px 0 0;padding:0;display:block}
+#lbdlg ol.t li{display:grid;grid-template-columns:2em 1.8em 3.2em 1fr;gap:6px;align-items:center;padding:3px 6px;border-radius:8px;font-variant-numeric:tabular-nums}
+#lbdlg ol.t li:nth-child(odd){background:rgba(255,255,255,.04)}
+#lbdlg ol.t .r{color:var(--dim);text-align:right}
+#lbdlg ol.t .i{font-size:20px;text-align:center}
+#lbdlg ol.t .n{font:700 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
+#lbdlg ol.t .s{text-align:right;font-weight:700}
+#lbdlg .none{color:var(--dim);font-size:15px;margin:6px 0 0}
+#lbdlg .off{color:#7d7894;font-weight:600}
+#lbdlg .acts{display:flex;justify-content:flex-end;margin-top:12px}
+#lbdlg .acts button{min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 16px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
 #news{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
 #news:hover,#news:focus-visible{color:var(--ink);border-color:var(--accent)}
 #news svg{width:18px;height:18px}
@@ -103,8 +130,9 @@ a.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </head>
 <body>
 <main>
-  <div class="top"><h1>Games</h1><div class="tbtns"><button id="news" type="button" aria-label="What's new" title="What's new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><span class="lbl">What's new</span><span class="dot" aria-hidden="true"></span></button><button id="ask" type="button" aria-label="Request a game or improvement" title="Request a new game or an improvement"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span class="lbl">Ideas</span></button><button id="share" type="button" aria-label="Share: show a QR code" title="Show a QR code so others can open this site"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg><span class="lbl">Share</span></button><button id="reload" type="button" aria-label="Check for updates" title="Get the latest version of the site"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="lbl">Check for updates</span></button></div></div>
+  <div class="top"><h1>Games</h1><div class="tbtns"><button id="news" type="button" aria-label="What's new" title="What's new"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg><span class="lbl">What's new</span><span class="dot" aria-hidden="true"></span></button><button id="ask" type="button" aria-label="Request a game or improvement" title="Request a new game or an improvement"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span class="lbl">Ideas</span></button><button id="lb" type="button" aria-label="Leaderboards" title="Top scores for each game"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg><span class="lbl">Leaderboards</span></button><button id="share" type="button" aria-label="Share: show a QR code" title="Show a QR code so others can open this site"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg><span class="lbl">Share</span></button><button id="reload" type="button" aria-label="Check for updates" title="Get the latest version of the site"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="lbl">Check for updates</span></button></div></div>
   <dialog id="newsdlg" aria-labelledby="newsT"><h2 id="newsT">What's new</h2><ol id="newsL"></ol><p id="newsE" hidden>Couldn't load the list. Try again when you're online.</p><div class="acts"><button type="button" id="newsX">Close</button></div></dialog>
+  <dialog id="lbdlg" aria-labelledby="lbT"><h2 id="lbT">Leaderboards</h2><p class="sm">The top 3 in each game. Post your score from the game-over screen.</p><ol id="lbL"></ol><div class="acts"><button type="button" id="lbX">Close</button></div></dialog>
   <dialog id="askdlg" aria-labelledby="askT"><form id="askF" method="dialog" novalidate>
     <h2 id="askT">Got an idea?</h2>
     <p class="sm">Ask for a new game or a change to one. Please don't include your email, phone or address.</p>
@@ -359,6 +387,41 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
     } catch (err) { show("Couldn't send. Check your connection and try again."); }
     $('askGo').disabled = false;
   }); }
+// Leaderboards: top 3 of each listed game from /api/scores, top 10 on request. Shown as text only.
+{ const $ = id => document.getElementById(id), d = $('lbdlg'), L = $('lbL');
+  const ICONS = ['🦊', '🐼', '🐨', '🦘', '🐧', '🦉', '🐸', '🐢', '🦄', '🐶', '🐱', '🐰']; // same order as /scores.js
+  const get = path => { const c = new AbortController(), t = setTimeout(() => c.abort(), 3000);
+    return fetch(path, { cache: 'no-store', signal: c.signal }).then(r => r.json()).then(b => { clearTimeout(t); if (!b || !b.ok) throw new Error(); return b; }, e => { clearTimeout(t); throw e; }); };
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const table = (top, g) => {
+    if (!top.length) return mk('p', 'none', 'No scores yet. Be the first!');
+    const ol = mk('ol', 't');
+    for (const e of top) { const li = mk('li'); li.append(mk('span', 'r', e.rank + '.'), mk('span', 'i', ICONS[e.icon] || '?'), mk('span', 'n', e.tag), mk('span', 's', Number(e.score).toLocaleString('en') + (g.unit || ''))); ol.append(li); }
+    return ol;
+  };
+  async function open() {
+    L.replaceChildren(mk('li', 'none', 'Loading…'));
+    d.showModal ? d.showModal() : d.setAttribute('open', '');
+    const order = [...document.querySelectorAll('a.game')].map(a => a.getAttribute('href').replace(/\//g, ''));
+    let games;
+    try { games = (await get('/api/scores')).games; } catch (e) { L.replaceChildren(mk('li', 'off', 'Leaderboards are offline right now.')); return; }
+    const by = new Map(games.map(g => [g.slug, g]));
+    L.replaceChildren();
+    for (const slug of order) {
+      const g = by.get(slug); if (!g) continue;
+      const li = mk('li'), gh = mk('div', 'gh'), a = mk('a', '', g.name), more = mk('button', '', 'Top 10'), box = mk('div');
+      a.href = '/' + slug + '/'; more.type = 'button'; more.setAttribute('aria-label', 'Top 10 for ' + g.name);
+      gh.append(a, more); box.append(table(g.top, g)); li.append(gh, box); L.append(li);
+      more.addEventListener('click', async () => {
+        more.disabled = true; more.textContent = 'Loading…';
+        try { const b = await get('/api/scores/' + slug); box.replaceChildren(table(b.top, b.game)); more.remove(); }
+        catch (e) { more.disabled = false; more.textContent = 'Top 10'; box.append(mk('p', 'off', 'Offline: try again later.')); }
+      });
+    }
+  }
+  $('lb').addEventListener('click', open);
+  $('lbX').addEventListener('click', () => d.close ? d.close() : d.removeAttribute('open'));
+  d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
 { const d = document.getElementById('qrdlg');
   document.getElementById('share').addEventListener('click', () => { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
   document.getElementById('qrclose').addEventListener('click', () => d.close ? d.close() : d.removeAttribute('open'));

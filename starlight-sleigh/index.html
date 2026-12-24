@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Fly Santa's sleigh over a sleeping town on Christmas Eve. Tap to give the reindeer a lift, slip between chimney stacks, icy ledges and fairy-lit gum trees, and scoop up floating presents on the way.">
 <meta name="theme-color" content="#0b1030">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -95,6 +96,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Fly!</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="starlight-sleigh"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep flying</button></div><div class="row"><button class="sec" id="restart" type="button">Start over</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Snowy tumble!</h2><p class="big" id="oScore">0</p>
@@ -549,12 +551,13 @@ class Sky extends Phaser.Scene {
 
 /* ---------- UI ---------- */
 function hudUpd(pop) { const s = scene; $('score').textContent = s.score; $('giftN').textContent = s.presents; if (pop) { const e = $('score'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('starlight-sleigh');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   scene.paused = false; scene.reset(); scene.mode = 'ready'; hudUpd(false); tipText(); $('tip').classList.add('on'); sfx.go();
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('starlight-sleigh', s.score);
   document.body.classList.remove('playing'); $('tip').classList.remove('on'); s.mode = 'over'; overAt = performance.now();
   const nb = s.score > best && s.score > 0; if (nb) { best = s.score; store.set('best', best); }
   $('oTitle').textContent = pick(['Snowy tumble!', 'Bump-a-dee!', 'Whoopsie, Santa!', 'Soft landing!']);

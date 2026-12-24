@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="A firefly gathers pollen in a mosaic garden whose rows and columns slide like a puzzle. Every few seconds a line of tiles shifts, opening shortcuts or sealing paths, and you can shove one yourself to cut off the moths on your tail. Swipe on phones and tablets, or use the keyboard and mouse.">
 <meta name="theme-color" content="#0d1026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,6 +101,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Play</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="mosaic-moths"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep flying</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2>Lights out</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><div class="row"><button id="again" type="button">Play again</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
@@ -854,13 +856,14 @@ class Garden extends Phaser.Scene {
 /* ---------- UI ---------- */
 function nopeBtn() { const b = $('bShift'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
 function hud(s) { $('score').textContent = s.score; $('lvl').textContent = 'Garden ' + s.level; $('lives').innerHTML = '<i></i>'.repeat(Math.max(0, s.lives - 1)); }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('mosaic-moths');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   scene.paused = false; scene.mode = 'play'; scene.score = 0; scene.lives = 3; scene.lastPc = -1; scene.stats = { shifts: 0, auto: 0, player: 0, fizzles: 0, eaten: 0, deaths: 0 };
   scene.newLevel(1, false); hud(scene); sfx.ready();
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('mosaic-moths', s.score);
   document.body.classList.remove('playing'); $('hint').classList.remove('on'); s.mode = 'over'; s.setAim(false);
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   $('oScore').textContent = s.score;

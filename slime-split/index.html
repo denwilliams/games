@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Classic space-rock blasting with gooey slime blobs. Fly a little hover-drone, zap wobbly slimes that squelch and split into smaller slimes, and keep the arena clean. Twin-stick touch controls on phones and tablets, or a keyboard.">
 <meta name="theme-color" content="#151a3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,6 +70,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <button id="play" type="button">Play</button>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="slime-split"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep zapping</button><button class="alt games" type="button">All games</button></div></div>
 <div class="veil" id="over"><div class="card"><h2>Splatted!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Play again</button><button class="alt games" type="button">All games</button></div></div>
@@ -297,8 +299,9 @@ class Arena extends Phaser.Scene {
 
 /* ---------- UI ---------- */
 function hud(s) { $('score').textContent = s.score; $('wave').textContent = 'Wave ' + s.wave; const l = $('lives'); if (l.children.length !== Math.max(0, s.lives)) l.innerHTML = '<span></span>'.repeat(Math.max(0, s.lives)); }
-function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
+function startGame() { window.GameScores && GameScores.start('slime-split'); audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('slime-split', s.score);
   document.body.classList.remove('playing');
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   $('oScore').textContent = s.score; $('oInfo').textContent = (nb ? 'New best score!' : 'Best: ' + best) + ' · reached wave ' + s.wave;

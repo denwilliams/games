@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills. Four levels (neon street, old subway, rooftop concert, backstage), each with its own boss, plus demons that burrow up from the ground and dive from the sky. Works with on-screen touch controls on phones and tablets or with a keyboard, and up to three can play together on one big screen with phones as controllers. Similar to classic arcade brawlers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -823,7 +824,7 @@ class Select extends Phaser.Scene{
 /* ---------- the stage ---------- */
 class Game extends Phaser.Scene{
   constructor(){super('game')}
-  create(data){data=data||{};this.mp=!!(data.mp&&NET.code);document.body.classList.add('ingame');
+  create(data){data=data||{};this.mp=!!(data.mp&&NET.code);if(!this.mp&&!data.score&&window.GameScores)GameScores.start('kpop-vs-demons');document.body.classList.add('ingame');
     const L=this.L=clamp(Number.isInteger(data.level)?data.level:S.level,0,LEVELS.length-1);S.level=L;const LV=this.LV=LEVELS[L];
     BUILD[LV.theme](this);
     const cam=this.cameras.main;cam.setZoom(Z);cam.scrollY=(H-VH)/2;this.uiCam=this.cameras.add(0,0,W,H);
@@ -1171,7 +1172,7 @@ class Game extends Phaser.Scene{
   updPickups(dt){for(const k of this.pickups){k.t+=dt;for(const p of this.hitList())if(!k.got&&k.t>.3&&p.st!=='ko'&&Math.abs(k.x-p.x)<34&&Math.abs(k.y-p.y)<24&&p.z<40){k.got=true;const h=Math.min(35,p.max-p.hp);p.hp+=h;sfx('pick');this.popup(k.x,k.y-60,'+'+Math.max(h,0)+' HP','#9dff3a',22);this.score+=100}}
     this.pickups=this.pickups.filter(k=>!k.got)}
   saveBest(){if(!this.mp&&this.score>S.best){S.best=this.score;store.set('best',S.best);return true}return false}
-  gameOver(){this.over=true;sfx('ko');musicStop();this.saveBest();const L=this.L,F=this.F;
+  gameOver(){this.over=true;sfx('ko');musicStop();this.saveBest();if(!this.mp&&window.GameScores)GameScores.submit('kpop-vs-demons',this.score);const L=this.L,F=this.F;
     this.time.delayedCall(1200,()=>{this.overlay('THE CITY WENT QUIET','#ff3b5b',[(this.mp?'Everyone is down on level ':'Knocked out on level ')+(L+1)+'. Score '+this.score,'Retry starts this level again.'],
       [['RETRY',()=>this.scene.restart(this.mp?{level:L,score:this.startScore,mp:true}:{level:L,score:this.startScore,hp:Math.max(this.startHp,Math.round(F.hp*.7))})],[this.mp?'LOBBY':'LEVELS',()=>this.scene.start('title')]])})}
   levelClear(){this.over=true;this.won=true;for(const q of this.ps)if(!q.gone&&q.st!=='ko')q.st='win';sfx('clear');AU.intense=false;const L=this.L,last=L>=LEVELS.length-1,p=this.p,mp=this.mp;
@@ -1180,7 +1181,7 @@ class Game extends Phaser.Scene{
     const dmg=this.dmgTaken/(mp?Math.max(1,this.pn):1),rank=dmg<35&&tm<170?'S':dmg<80&&tm<240?'A':dmg<140?'B':'C';
     const lvScore=this.score-this.startScore,lvBest=!mp&&lvScore>(S.lb[L+1]||0);if(lvBest){S.lb[L+1]=lvScore;store.set('lb',S.lb)}
     if(!last&&S.lvl<L+2){S.lvl=L+2;store.set('lvl',S.lvl)}
-    const best=this.saveBest();if(!last)S.level=L+1;
+    const best=this.saveBest();if(last&&!mp&&window.GameScores)GameScores.submit('kpop-vs-demons',this.score);if(!last)S.level=L+1;
     const heal=Math.round(p.max*.4),nextHp=Math.min(p.max,p.hp+heal);
     this.showBanner(last?'ENCORE!':'LEVEL CLEAR!','#ffc83d',1400);
     this.time.delayedCall(1500,()=>this.overlay((last?'ALL LEVELS CLEAR':'LEVEL '+(L+1)+' CLEAR')+'  ·  RANK '+rank,hex(this.F.color),

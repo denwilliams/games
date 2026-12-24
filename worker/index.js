@@ -10,6 +10,9 @@
 //   GET  /api/admin/loop               admin:  { paused, note, updated } for the request-building loop
 //   POST /api/admin/loop               admin:  { paused, note? } to pause or resume it (starts paused)
 //
+// and the per-game leaderboards under /api/scores/ and /api/admin/scores/ (see worker/scores.js),
+// stored in the Leaderboard Durable Object (binding SCORES), kept apart from the REQUESTS KV store.
+//
 // Admin calls need "Authorization: Bearer <ADMIN_KEY>". ADMIN_KEY is an encrypted Worker secret,
 // stored by the deploy workflow from the ADMIN_KEY GitHub repo secret; it is never in this repo.
 // Without it the admin API answers 503.
@@ -20,6 +23,9 @@
 
 import { rooms, Room } from './rooms.js';
 export { Room };
+
+import { scoresApi, scoresAdmin } from './scores.js';
+export { Leaderboard } from './scores.js';
 
 const KINDS = ['game', 'improve'];
 const STATUSES = ['new', 'building', 'done', 'declined'];
@@ -34,6 +40,8 @@ export default {
       if (url.pathname === '/api/admin/requests' || url.pathname.startsWith('/api/admin/requests/')) return await admin(request, env, url);
       if (url.pathname === '/api/admin/loop') return await loop(request, env);
       if (url.pathname.startsWith('/api/kpop/')) return await rooms(request, env, url);
+      if (url.pathname === '/api/scores' || url.pathname.startsWith('/api/scores/')) return await scoresApi(request, env, url, { json, sha, today });
+      if (url.pathname === '/api/admin/scores' || url.pathname.startsWith('/api/admin/scores/')) return await scoresAdmin(request, env, url, { json, authed });
       if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'not found' }, 404);
     } catch (e) {
       return json({ ok: false, error: 'server error' }, 500);

@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <style>
 :root{color-scheme:dark;--ink:#fff6ec;--a:#ff8a3d;--b:#3ec8ff;--mid:#e86ad0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -77,6 +78,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl">Any head can eat any fruit, but a head scores double for fruit in its own colour.</p>
   <button id="play" type="button">Play</button>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="two-heads"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><p>Both heads are holding their breath.</p><button id="resume" type="button">Keep going</button><a class="sec" href="/">Games</a></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Tangled!</h2><p id="oWhy"></p><p class="big" id="oScore">0</p><p id="oInfo"></p><button id="again" type="button">Play again</button><a class="sec" href="/">Games</a></div></div>
@@ -461,11 +463,12 @@ class Garden extends Phaser.Scene {
 
 /* ---------- UI ---------- */
 function hud(s) { $('score').textContent = s.score; $('len').textContent = 'length ' + (s.heads[0].cells.length + s.heads[1].cells.length) + (best ? ' · best ' + best : ''); }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('two-heads');
   audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   swipes.clear(); scene.paused = false; scene.crashAt = null; scene.layout(true); scene.newRun(false);
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('two-heads', s.score);
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   const len = s.heads[0].cells.length + s.heads[1].cells.length;
   $('oTitle').textContent = pickTitle(s.why); $('oWhy').textContent = s.why;

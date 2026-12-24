@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <style>
 :root{color-scheme:dark;--ink:#fff7ec;--gold:#ffc94a;--gold-d:#b5781c;--teal:#5ee6d0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -73,6 +74,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <button id="play" type="button">Run!</button>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="dragon-escape"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><p>The boulder is waiting too.</p><button id="resume" type="button">Keep running</button><br><a class="sec" href="/">Games</a></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Caught!</h2><p id="oWhy"></p><p class="big" id="oDist">0 m</p><p id="oInfo"></p><button id="again" type="button">Run again</button><br><a class="sec" href="/">Games</a></div></div>
@@ -768,8 +770,9 @@ function hud(s) {
   const t = Math.floor(s.s) + ' m|' + s.gems; if (t !== lastHud) { lastHud = t; $('dist').textContent = Math.floor(s.s) + ' m'; $('gemN').textContent = s.gems; }
   $('danger').style.opacity = (s.mode === 'play' ? s.danger * (.7 + .3 * Math.sin(s.clock * 10)) : 0).toFixed(2);
 }
-function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); $('hint').classList.remove('on'); scene.start(); }
+function startGame() { window.GameScores && GameScores.start('dragon-escape'); audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); $('hint').classList.remove('on'); scene.start(); }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('dragon-escape', Math.floor(s.s));
   document.body.classList.remove('playing'); $('danger').style.opacity = 0; $('hint').classList.remove('on');
   const dist = Math.floor(s.s), nb = dist > best; if (nb) { best = dist; store.set('best', best); }
   const gb = store.get('bestGems', 0); if (s.gems > gb) store.set('bestGems', s.gems);

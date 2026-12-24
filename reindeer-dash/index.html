@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="A young reindeer in a Santa hat races across Aussie suburban rooftops on a hot Christmas Eve. Jump the gaps, slide under the string lights, dodge sprinklers, possums and swooping magpies, and grab Christmas beetles, presents and pavlova.">
 <meta name="theme-color" content="#3a2c6e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -92,6 +93,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Run!</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="reindeer-dash"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep running</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Puffed out!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><div class="row"><button id="again" type="button">Run again</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
@@ -796,7 +798,7 @@ function hud(s) {
   let h = ''; for (let i = 0; i < HEARTS; i++) h += `<i class="${i < s.hearts ? '' : 'off'}">♥</i>`; $('hearts').innerHTML = h;
 }
 let hintTimer = 0, fadeTimer = 0;
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('reindeer-dash');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); document.body.classList.remove('faded');
   IN.jumpBuf = 0; IN.slideTap = 0; IN.jumpHeld = keys.jump; IN.slideHeld = keys.slide; touches.clear(); zoneLit();
@@ -805,6 +807,7 @@ function startGame() {
   clearTimeout(fadeTimer); fadeTimer = setTimeout(() => document.body.classList.add('faded'), 20000);
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('reindeer-dash', score(s));
   s.mode = 'over'; document.body.classList.remove('playing');
   const sc = score(s), m = Math.floor(s.p.x / M), nb = sc > best; if (nb) { best = sc; store.set('best', best); }
   $('oTitle').textContent = nb && sc ? 'New best!' : pick(['Puffed out!', 'Too hot to trot!', 'Time for a cool drink!']);

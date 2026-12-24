@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <style>
 :root{color-scheme:dark;--ink:#eef8f2;--jade:#4fe39a;--gold:#ffd25e;--stone:#d6c29a;--violet:#c48cff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -80,6 +81,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Play</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="ouroboros"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep slithering</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">Games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2>Petrified!</h2><p class="big" id="oScore">0</p><p id="oInfo"></p><div class="row"><button id="again" type="button">Play again</button></div><div class="row"><a class="btn sec" href="/">Games</a></div></div></div>
@@ -495,12 +497,13 @@ class Pit extends Phaser.Scene {
 
 /* ---------- UI ---------- */
 function hud(s) { $('score').textContent = s.score; $('len').textContent = 'Length ' + s.snake.length; $('mult').textContent = '×' + multOf(s.snake.length); }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('ouroboros');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   scene.start(); sfx.start();
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('ouroboros', s.score);
   document.body.classList.remove('playing'); s.mode = 'over';
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   $('oScore').textContent = s.score;

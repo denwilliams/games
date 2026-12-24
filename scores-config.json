@@ -1,0 +1,27 @@
+{
+  "_about": "Leaderboard settings, one entry per game folder. Read by the Worker (bundled at deploy) and served at /scores-config.json. Keys must be real game folder names. order: high or low (which score is better). min/max: plausible score range. minPlayMs: shortest real run. board: bump to start a fresh board (old ones stay readable). unit: shown after the number. mode: run (one row per posted run) or device (one row per device that only grows; needs rate and firstMax). See REQUESTS.md.",
+  "games": {
+    "north-pole-works":  { "name": "North Pole Works",  "order": "high", "min": 1, "max": 100000000, "minPlayMs": 0,     "board": "1", "unit": " 🎁", "mode": "device", "rate": 2000, "firstMax": 2000000 },
+    "wrap-rush":         { "name": "Wrap Rush",         "order": "high", "min": 1, "max": 2000000,   "minPlayMs": 15000, "board": "1", "unit": "" },
+    "present-pincher":   { "name": "Present Pincher",   "order": "high", "min": 1, "max": 2000000,   "minPlayMs": 15000, "board": "1", "unit": "" },
+    "reindeer-dash":     { "name": "Reindeer Dash",     "order": "high", "min": 1, "max": 1000000,   "minPlayMs": 8000,  "board": "1", "unit": "" },
+    "chimney-drop":      { "name": "Chimney Drop",      "order": "high", "min": 1, "max": 2000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "present-stack":     { "name": "Present Stack",     "order": "high", "min": 1, "max": 100000,    "minPlayMs": 10000, "board": "1", "unit": " cm" },
+    "starlight-sleigh":  { "name": "Starlight Sleigh",  "order": "high", "min": 1, "max": 1000000,   "minPlayMs": 5000,  "board": "1", "unit": "" },
+    "workshop-shuffle":  { "name": "Workshop Shuffle",  "order": "high", "min": 1, "max": 5000000,   "minPlayMs": 15000, "board": "1", "unit": "" },
+    "mosaic-moths":      { "name": "Mosaic Moths",      "order": "high", "min": 1, "max": 5000000,   "minPlayMs": 15000, "board": "1", "unit": "" },
+    "snowball-panic":    { "name": "Snowball Panic",    "order": "high", "min": 1, "max": 500000,    "minPlayMs": 5000,  "board": "1", "unit": " m" },
+    "lily-leap":         { "name": "Lily Leap",         "order": "high", "min": 1, "max": 500000,    "minPlayMs": 5000,  "board": "1", "unit": " m" },
+    "dragon-escape":     { "name": "Dragon Escape",     "order": "high", "min": 1, "max": 1000000,   "minPlayMs": 5000,  "board": "1", "unit": " m" },
+    "two-heads":         { "name": "Two Heads",         "order": "high", "min": 1, "max": 1000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "ouroboros":         { "name": "Ouroboros",         "order": "high", "min": 1, "max": 5000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "capybara-cosmos":   { "name": "Capybara Cosmos",   "order": "high", "min": 1, "max": 5000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "horizon-salvage":   { "name": "Horizon Salvage",   "order": "high", "min": 1, "max": 5000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "slime-split":       { "name": "Slime Split",       "order": "high", "min": 1, "max": 5000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "dragon-gem-flight": { "name": "Dragon Gem Flight", "order": "high", "min": 1, "max": 100000,    "minPlayMs": 8000,  "board": "1", "unit": " gems" },
+    "quokka-heist-2d":   { "name": "Quokka Picnic Heist","order": "high", "min": 1, "max": 1000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "quokka-heist-3d":   { "name": "Quokka Picnic Heist 3D","order": "high", "min": 1, "max": 1000000,   "minPlayMs": 10000, "board": "1", "unit": "" },
+    "kpop-vs-demons":    { "name": "K-Pop vs. Demons",  "order": "high", "min": 1, "max": 2000000,   "minPlayMs": 20000, "board": "1", "unit": "" },
+    "over-and-out":      { "name": "Over and Out",      "order": "high", "min": 1, "max": 1000,      "minPlayMs": 10000, "board": "1", "unit": " runs" }
+  }
+}

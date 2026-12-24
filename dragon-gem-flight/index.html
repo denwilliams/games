@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Make your own dragon, choose its kingdom, colours and name, then tap to flap through the sky collecting gems. A gentle flying game for kids, made for touch screens.">
 <meta name="theme-color" content="#2b2350">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -107,6 +108,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #4cc9f0;outline-offse
     <button id="dice" type="button" aria-label="Pick a random name">🎲</button>
   </div>
   <button class="big" id="fly" type="button">Fly!</button>
+  <div data-gs-show="dragon-gem-flight" data-gs-light></div>
 </section>
 
 <div id="hud" class="hide">
@@ -789,6 +791,7 @@ function showMaker() {
   if (scene) { scene.toMaker(); }
 }
 function startFlight() {
+  window.GameScores && GameScores.start('dragon-gem-flight');
   ['maker', 'pause', 'over', 'tip'].forEach(id => show(id, false));
   show('hud', true); show('tap', true); show('actions', true);
   $('tapWho').textContent = look.name + ' is ready to fly';
@@ -797,6 +800,7 @@ function startFlight() {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 function showOver(gems, metres, level, isBest) {
+  window.GameScores && GameScores.submit('dragon-gem-flight', gems);
   show('tip', false);
   $('overTitle').textContent = level >= 3 ? 'Amazing flight!' : gems >= 10 ? 'Great flight!' : 'What a flight!';
   $('overWho').textContent = look.name + ' of the ' + KINGDOMS[look.kingdom].label + ' Kingdom';

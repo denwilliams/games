@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Stack wrapped Christmas presents under the tree as high as you can. Boxes, tins, a wonky teddy parcel and a bicycle box all wobble with real physics. Drag to move, tap to turn and drop on phones and tablets, or use the keyboard.">
 <meta name="theme-color" content="#2a1418">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,6 +107,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Play</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="present-stack"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep stacking</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oTitle">Timber!</h2><p class="big" id="oScore">0 cm</p><p id="oInfo"></p><div class="row"><button id="again" type="button">Play again</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
@@ -747,7 +749,7 @@ function hud(s) {
   $('stars').textContent = '★ ' + s.stars + '/3';
   $('bestH').textContent = best ? 'Best ' + best + ' cm' : '';
 }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('present-stack');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   const s = scene; s.paused = false; s.clearAll(); s.mode = 'play';
@@ -756,6 +758,7 @@ function startGame() {
   $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 6000);
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('present-stack', Math.round(s.record * CM));
   document.body.classList.remove('playing'); $('hint').classList.remove('on'); s.mode = 'over';
   const cm = Math.round(s.record * CM), nb = cm > best; if (nb) { best = cm; store.set('best', best); }
   $('oTitle').textContent = cm >= TREE_CM ? 'What a tower!' : 'Timber!';

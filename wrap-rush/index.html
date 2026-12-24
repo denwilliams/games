@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="A Christmas present-wrapping race. Read each order tag and wrap the present in the same order: the right paper, ribbon, bow and gift tag. Wrap enough presents before the shift bell rings. Tap and swipe on tablets, or use the keyboard and mouse.">
 <meta name="theme-color" content="#2a1712">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,6 +87,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Start wrapping</button></div>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="wrap-rush"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="row"><button id="resume" type="button">Keep wrapping</button></div><div class="row"><button class="sec" id="restart" type="button">Restart</button><a class="btn sec" href="/">All games</a></div></div></div>
 <div class="veil" id="between"><div class="card"><h2 id="bTitle">Shift done!</h2><p class="big" id="bScore">0</p><p id="bInfo"></p><p><span class="news" id="bNews"></span></p><div class="row"><button id="next" type="button">Next shift</button></div></div></div>
@@ -859,7 +861,7 @@ function hud(s) {
   $('mult').textContent = '×' + s.mult; $('mult').style.display = s.mult > 1 ? '' : 'none';
   const t = Math.max(0, Math.ceil(s.shiftT == null ? (s.cfg ? s.cfg.len : SHIFT_LEN) : s.shiftT)), txt = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); for (const c of [$('clock'), $('clock2')]) { if (c.textContent !== txt) c.textContent = txt; c.classList.toggle('low', s.mode === 'play' && t <= 10); }
 }
-function startGame() {
+function startGame() { window.GameScores && GameScores.start('wrap-rush');
   if (!scene) return; audioOn();
   ['title', 'over', 'pause', 'between'].forEach(id => $(id).classList.remove('show'));
   document.body.classList.add('playing'); scene.startRun();
@@ -869,6 +871,7 @@ function nextShift() {
   $('between').classList.remove('show'); scene.L++; scene.startShift();
 }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('wrap-rush', s.score);
   document.body.classList.remove('playing'); s.mode = 'over'; s.presDirty = true;
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
   if (s.L > bestShift) { bestShift = s.L; store.set('bestShift', bestShift); }

@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="claude:search" content="A 3D arcade stealth game where you play a cheeky quokka sneaking across a sunny park lawn to pinch snacks from picnickers' bags. Tap, drag or use the arrow keys to move, hide in bushes when a picnicker turns to look around, and carry each snack back to a hollow log before the timer runs out. Cartoon low-poly art built from simple shapes with Three.js.">
 <meta name="theme-color" content="#1f5130">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -431,7 +432,8 @@ const soundBtn = () => `<button id="snd" type="button">${soundOn ? 'Sound on' : 
 function showTitle() {
   panel(`<h1>Quokka Picnic Heist</h1><img alt="" src="${ICON}">
   <ul><li>Tap, drag or use arrow keys to move.</li><li>Wait by a bag to pinch a snack, then take it to the hollow log.</li><li>A ? means someone is about to turn and look. Dodge their gaze or hide in a bush.</li></ul>
-  <button id="go" type="button">Start heist</button>${best ? `<p id="best">Best: ${best} points</p>` : ''}${soundBtn()}`);
+  <button id="go" type="button">Start heist</button>${best ? `<p id="best">Best: ${best} points</p>` : ''}<div data-gs-show="quokka-heist-3d" data-gs-light></div>${soundBtn()}`);
+  if (window.GameScores) GameScores.show('quokka-heist-3d', document.querySelector('#card [data-gs-show]'), { light: true });
 }
 function showOver(reason) {
   const nb = state.score > 0 && state.score >= best;
@@ -446,7 +448,7 @@ function showOver(reason) {
 /* ---------- round flow ---------- */
 function startRound() {
   if (state.mode === 'play') return;
-  $('panel').classList.add('hide');
+  $('panel').classList.add('hide'); window.GameScores && GameScores.start('quokka-heist-3d');
   Object.assign(state, { paused: false, mode: 'play', score: 0, count: 0, lives: LIVES, left: ROUND, carry: null, inv: 0, rum: 0, rumGroup: null, haul: [], target: null, sendingHome: null, everGrabbed: false, everBanked: false, lastSec: ROUND });
   clearCarry();
   quokka.position.set(HOME.x, 0, HOME.z); quokka.rotation.y = Math.PI; state.face = Math.PI;
@@ -460,6 +462,7 @@ function endRound(reason) {
   groups.forEach(g => { g.mode = 'relax'; g.t = rand(2, 4); g.bub.hidden = true; setFace(g); });
   if (state.score > best) { best = state.score; try { localStorage.setItem('quokkaHeist3dBest', String(best)); } catch (e) {} }
   sfx.over();
+  window.GameScores && GameScores.submit('quokka-heist-3d', state.score);
   setTimeout(() => showOver(reason), 350);
 }
 function setFace(g) { const u = g.person.userData; u.open.visible = g.mode !== 'relax'; u.shut.visible = g.mode === 'relax'; }

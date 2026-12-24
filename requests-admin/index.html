@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Requests</title>
+<title>Requests and leaderboards</title>
 <style>
 :root{color-scheme:dark;--bg:#14121c;--card:#1f1c2b;--line:#34304a;--ink:#f2effa;--dim:#a8a2bd;--accent:#ffc83d}
 *{box-sizing:border-box;min-width:0}
@@ -23,6 +23,9 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
 #msg{color:var(--dim);min-height:1.5em}
 .warn{color:var(--dim);font-size:14px}
+.lbr{display:grid;grid-template-columns:3em 2em 4em minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.lbr .s{font-weight:700;text-align:right}.lbr .d{color:var(--dim);font-size:13px}
+@media(max-width:600px){.lbr{grid-template-columns:2.5em 2em 3.5em minmax(0,1fr) auto}.lbr .d{display:none}}
 </style>
 </head>
 <body>
@@ -35,6 +38,13 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
   <button type="button" id="forget">Forget key</button>
 </form>
 <div class="req" id="loopBox"><div class="bar" style="margin:0"><b>Request-building loop:</b> <span id="loopSt" class="st">?</span><button type="button" id="loopBtn">…</button></div><p class="warn" id="loopNote" style="margin:6px 0 0"></p></div>
+<div class="req" id="lbBox"><div class="bar" style="margin:0 0 8px"><b>Leaderboards</b>
+  <select id="lbGame" aria-label="Game"></select>
+  <input id="lbBoard" placeholder="board" aria-label="Board version" style="width:90px">
+  <button type="button" id="lbLoad">Show board</button>
+  <button type="button" id="lbClear">Clear board</button></div>
+  <p class="warn" id="lbInfo" style="margin:0 0 6px"></p>
+  <div id="lbList"></div></div>
 <div class="bar">
   <label>Show <select id="filter"><option value="">all</option><option value="new" selected>new</option><option value="building">building</option><option value="done">done</option><option value="declined">declined</option></select></label>
   <button type="button" id="refresh">Refresh</button>
@@ -88,7 +98,7 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
     return box;
   }
   $('keyForm').addEventListener('submit', e => { e.preventDefault(); key = $('key').value.trim(); $('key').value = ''; try { sessionStorage.setItem('reqKey', key); } catch (x) {} load(); });
-  $('forget').onclick = () => { key = ''; try { sessionStorage.removeItem('reqKey'); } catch (e) {} $('list').replaceChildren(); say('Key forgotten.'); };
+  $('forget').onclick = () => { key = ''; try { sessionStorage.removeItem('reqKey'); } catch (e) {} $('list').replaceChildren(); $('lbList').replaceChildren(); lbSay(''); say('Key forgotten.'); };
   $('filter').onchange = load; $('refresh').onclick = load;
   async function loadLoop() {
     try {
@@ -102,7 +112,44 @@ button{cursor:pointer}button.pri{background:var(--accent);color:#1a1626;border-c
     const paused = !$('loopBtn').dataset.p;
     try { await call('/api/admin/loop', { method: 'POST', body: JSON.stringify({ paused, note: paused ? 'Paused from the admin page' : 'Resumed from the admin page' }) }); loadLoop(); } catch (e) { say('Could not change the loop: ' + e.message); }
   };
-  const _load = load; load = async () => { await _load(); if (key) loadLoop(); };
+  // Leaderboards: view a game's board, delete an entry, clear a board.
+  const ICONS = ['🦊', '🐼', '🐨', '🦘', '🐧', '🦉', '🐸', '🐢', '🦄', '🐶', '🐱', '🐰'];
+  const lbSay = t => { $('lbInfo').textContent = t; };
+  let lbGames = [];
+  async function lbInit() {
+    try {
+      ({ games: lbGames } = await call('/api/admin/scores'));
+      const sel = $('lbGame'), cur = sel.value; sel.replaceChildren();
+      for (const g of lbGames) sel.append(el('option', { value: g.slug, textContent: g.name, selected: g.slug === cur }));
+      lbShow();
+    } catch (e) { lbSay('Could not load leaderboards: ' + e.message); }
+  }
+  const lbPath = () => '/api/admin/scores/' + encodeURIComponent($('lbGame').value) + ($('lbBoard').value.trim() ? '?board=' + encodeURIComponent($('lbBoard').value.trim()) : '');
+  async function lbShow() {
+    if (!$('lbGame').value) return;
+    $('lbClear').textContent = 'Clear board';
+    try {
+      const r = await call(lbPath());
+      const list = $('lbList'); list.replaceChildren();
+      for (const e of r.entries) {
+        const del = el('button', { type: 'button', textContent: 'Delete' });
+        del.onclick = async () => { if (del.textContent !== 'Really delete?') { del.textContent = 'Really delete?'; return; } try { await call('/api/admin/scores/' + encodeURIComponent(r.game.slug) + '/' + e.id, { method: 'DELETE' }); lbShow(); } catch (x) { lbSay('Delete failed: ' + x.message); } };
+        list.append(el('div', { className: 'lbr' }, el('span', { textContent: '#' + e.rank }), el('span', { textContent: ICONS[e.icon] || '?' }), el('b', { textContent: e.tag }),
+          el('span', { className: 's', textContent: Number(e.score).toLocaleString('en') + (r.game.unit || '') }), el('span', { className: 'd', textContent: new Date(e.created).toLocaleString() }), del));
+      }
+      const others = (r.boards || []).filter(b => b.board !== r.game.board).map(b => b.board + ' (' + b.n + ')');
+      lbSay(r.entries.length + ' entr' + (r.entries.length === 1 ? 'y' : 'ies') + ' on board ' + r.game.board + (r.game.board === r.game.current ? ' (current)' : ' (current is ' + r.game.current + ')') + ' · ' + (r.game.order === 'low' ? 'lower is better' : 'higher is better') + (r.game.mode === 'device' ? ' · one entry per device' : '') + (others.length ? ' · other boards: ' + others.join(', ') : ''));
+    } catch (e) { lbSay('Could not load the board: ' + e.message); }
+  }
+  $('lbGame').onchange = () => { $('lbBoard').value = ''; lbShow(); };
+  $('lbLoad').onclick = lbShow;
+  $('lbClear').onclick = async () => {
+    const b = $('lbClear');
+    if (b.textContent !== 'Really clear it?') { b.textContent = 'Really clear it?'; return; }
+    try { const r = await call(lbPath(), { method: 'DELETE' }); lbSay('Cleared ' + r.deleted + ' entries.'); lbShow(); } catch (e) { lbSay('Clear failed: ' + e.message); }
+    b.textContent = 'Clear board';
+  };
+  const _load = load; load = async () => { await _load(); if (key) { loadLoop(); lbInit(); } };
   if (key) load(); else say('Enter the admin key.');
 }
 </script>

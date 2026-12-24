@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="A rock-blasting arena game around a black hole. Asteroids orbit the well, your shots bend with gravity, and debris spirals in. Mine ore from the rocks and spend it between waves on upgrades so every run builds differently. Twin-stick touch controls or a keyboard.">
 <meta name="theme-color" content="#05040c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,6 +81,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <p class="ctl" id="ctlText"></p>
   <button class="go" id="play" type="button">Launch</button>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="horizon-salvage"></div>
 </div></div>
 <div class="veil" id="shop"><div class="card">
   <h2 id="shopTitle">Wave clear</h2>
@@ -411,8 +413,9 @@ $('offers').addEventListener('click', e => {
   renderShop(s); hud(s);
 });
 $('launch').onclick = () => { audioOn(); $('shop').classList.remove('show'); document.body.classList.add('playing'); scene.nextWave(); };
-function startGame() { audioOn(); ['title', 'over', 'pause', 'shop'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
+function startGame() { window.GameScores && GameScores.start('horizon-salvage'); audioOn(); ['title', 'over', 'pause', 'shop'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; scene.start(); }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('horizon-salvage', s.score);
   document.body.classList.remove('playing');
   const nb = s.score > best.score; if (nb) { best = { score: s.score, wave: s.wave }; store.set('best', best); }
   $('oScore').textContent = s.score; $('oInfo').textContent = 'Reached wave ' + s.wave + (nb ? ' · new best!' : ' · best ' + best.score);

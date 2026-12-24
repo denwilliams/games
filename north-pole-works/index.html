@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <meta name="description" content="Run Santa's snowy workshop: elves mine sparkle ore, build toys and wrap presents, and Santa walks the yard to upgrade each building and flies the sleigh out to earn likes and cookies. More likes bring more elves. Deliver 1,000 presents.">
 <meta name="theme-color" content="#16233f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -822,7 +823,7 @@ function togglePause(force) {
   if (mode !== 'play') return;
   paused = force === undefined ? !paused : force;
   $('pause').classList.toggle('show', paused); $('confP').classList.remove('show');
-  if (paused) { save(); held.clear(); S.mv = null; if (ac) ac.suspend().catch(() => {}); } else { audioOn(); if (scene) scene.lastNow = 0; }
+  if (paused) { save(); held.clear(); S.mv = null; if (ac) ac.suspend().catch(() => {}); postTotal(!document.hidden && S.delivered + S.marsD >= 100); } else { audioOn(); if (scene) scene.lastNow = 0; }
 }
 function newGame() { store.del('save'); S = SIM.fresh(); closePanel(); for (const b in cards) cards[b].sig = ''; for (const k in hudCache) delete hudCache[k]; if (scene) scene.drawStatic(); $('pause').classList.remove('show'); $('win').classList.remove('show'); $('confT').classList.remove('show'); paused = false; start(); save(); }
 $('bMute').onclick = () => { audioOn(); setMute(!muted); };
@@ -841,6 +842,13 @@ if (S.t > 1) { $('play').textContent = 'Continue'; $('newRow').style.display = '
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); togglePause(true); } });
 addEventListener('pagehide', save);
 setInterval(() => { if (mode === 'play' && !paused) save(); }, 4000);
+// Leaderboard (/scores.js): one entry per device, the total presents delivered (Earth + Mars), which
+// only grows. It asks once (on a win screen, or on pause after 100 presents), then updates quietly
+// now and then; a new game keeps the old best until it's beaten. Offline, it just skips.
+const npwTotal = () => Math.floor(S.delivered + S.marsD);
+function postTotal(ask) { if (window.GameScores) GameScores.progress('north-pole-works', npwTotal(), { ask: !!ask }); }
+setInterval(() => { if (mode === 'play' && !document.hidden) postTotal(false); }, 60000);
+addEventListener('DOMContentLoaded', () => { if (window.GameScores) GameScores.show('north-pole-works', $('title').querySelector('.card'), { score: npwTotal }); });
 // progress autosaves all the time, so leaving never loses anything: no leave-confirm needed
 window.gameHome = { inRun: () => false };
 
@@ -918,8 +926,8 @@ function drainEvents() {
       case 'dist': if (scene) scene.cookies(D[e.b].x, D[e.b].y - 50, Math.min(4, e.n)); break;
       case 'ms': toast(e.txt, e.gold); break;
       case 'built': if (scene) scene.drawStatic(); toast('🦌 Stable built! Add an auto-sleigh.', true); break;
-      case 'marsWin': sfx.win(); $('winH').textContent = 'Mars is smiling too!'; $('winT').innerHTML = `<span style="display:block">${ALIENS}</span>You delivered <b>1,000 presents to Mars</b>! The Mars kids are playing with their toys.<br>Total time ${mmss(S.t)} · 🪐 free play from here.`; closePanel(); $('win').classList.add('show'); paused = true; save(); break;
-      case 'win': sfx.win(); $('winH').textContent = 'Christmas is saved!'; $('winT').innerHTML = `You delivered <b>1,000 presents</b> in <b>${mmss(S.t)}</b>.<br>♥ ${fmt(S.likes)} likes · ${S.elves.length} elves · 🍪 ${fmt(S.cookiesAll)} cookies baked.<br><b>🚀 Next: kids on Mars want presents too!</b> Fit a rocket kit at the Reindeer Stable.`; { const bt = store.get('best', 0); if (!bt || S.t < bt) store.set('best', Math.round(S.t)); } closePanel(); $('win').classList.add('show'); paused = true; save(); break;
+      case 'marsWin': sfx.win(); postTotal(true); $('winH').textContent = 'Mars is smiling too!'; $('winT').innerHTML = `<span style="display:block">${ALIENS}</span>You delivered <b>1,000 presents to Mars</b>! The Mars kids are playing with their toys.<br>Total time ${mmss(S.t)} · 🪐 free play from here.`; closePanel(); $('win').classList.add('show'); paused = true; save(); break;
+      case 'win': sfx.win(); postTotal(true); $('winH').textContent = 'Christmas is saved!'; $('winT').innerHTML = `You delivered <b>1,000 presents</b> in <b>${mmss(S.t)}</b>.<br>♥ ${fmt(S.likes)} likes · ${S.elves.length} elves · 🍪 ${fmt(S.cookiesAll)} cookies baked.<br><b>🚀 Next: kids on Mars want presents too!</b> Fit a rocket kit at the Reindeer Stable.`; { const bt = store.get('best', 0); if (!bt || S.t < bt) store.set('best', Math.round(S.t)); } closePanel(); $('win').classList.add('show'); paused = true; save(); break;
     }
   }
   S.ev.length = 0;

@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
+<script src="/scores.js" defer></script>
 <style>
 :root{color-scheme:light;--ink:#14284a;--ice:#4fc3ff;--red:#ff4d5e;--org:#ff9a2e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -64,6 +65,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #14284a;outline-offset:3p
   <p class="ctl" id="ctlText"></p>
   <button id="play" type="button">Run!</button>
   <p class="ctl" id="bestT"></p>
+  <div data-gs-show="snowball-panic"></div>
 </div></div>
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><button id="resume" type="button">Keep running</button><a class="alt" href="/">Games</a></div></div>
 <div class="veil" id="over"><div class="card"><h2 id="oHead">Snowballed!</h2><p class="big" id="oScore">0 m</p><p id="oInfo"></p><button id="again" type="button">Run again</button><a class="alt" href="/">Games</a></div></div>
@@ -638,8 +640,9 @@ function hud(s) {
   $('dist').textContent = Math.floor(s.dist) + ' m'; $('fish').textContent = s.fish; $('bestH').textContent = best ? 'Best ' + best + ' m' : '';
   $('warn').classList.toggle('on', s.mode === 'play' && s.p.danger > 0);
 }
-function startGame() { audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; lastHud = ''; scene.start(); }
+function startGame() { window.GameScores && GameScores.start('snowball-panic'); audioOn(); ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing'); scene.paused = false; lastHud = ''; scene.start(); }
 function gameOver(s) {
+  window.GameScores && GameScores.submit('snowball-panic', Math.floor(s.dist));
   document.body.classList.remove('playing');
   const m = Math.floor(s.dist), nb = m > best; if (nb) { best = m; store.set('best', best); }
   $('oHead').textContent = s.p.fell ? 'Down the crack!' : s.why === 'igloo' || s.why === 'ice' ? 'Bonk! Snowballed!' : 'Snowballed!';
