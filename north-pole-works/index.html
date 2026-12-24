@@ -290,11 +290,19 @@ const SIM = (() => {
     ev(S, { t: 'go', n });
     return 'ok';
   }
+  // When + is tapped with no free elf, borrow one from the station (other than b) with the most elves;
+  // ties go to the one with the bigger stockpile of what it makes.
+  function donor(S, b) {
+    let best = null, bn = 0, bs = -1;
+    for (const o of ST) { if (o === b) continue; const n = count(S, o); if (!n) continue; const st = o === 'mine' ? S.ore : o === 'shop' ? S.toys : S.made; if (n > bn || (n === bn && st > bs)) { best = o; bn = n; bs = st; } }
+    return best;
+  }
   function assign(S, b, d) {
     if (d > 0) {
       if (count(S, b) >= slots(S, b)) return 'full';
-      const e = S.elves.find(e => e.st === 'free'); if (!e) return 'nofree';
-      e.fr = e.tr > 0 ? e.fr : 'cottage'; e.st = b; e.tt = e.tr = travel(S); ev(S, { t: 'elfGo', b }); return 'ok';
+      let e = S.elves.find(e => e.st === 'free'), from = null;
+      if (!e) { from = donor(S, b); if (!from) return 'nofree'; for (let j = S.elves.length - 1; j >= 0; j--) if (S.elves[j].st === from) { e = S.elves[j]; break; } }
+      e.fr = from || (e.tr > 0 ? e.fr : 'cottage'); e.st = b; if (from) ev(S, { t: 'elfMoved', from, b }); e.tt = e.tr = travel(S); ev(S, { t: 'elfGo', b }); return 'ok';
     }
     let i = -1; for (let j = S.elves.length - 1; j >= 0; j--) if (S.elves[j].st === b) { i = j; break; }
     if (i < 0) return 'none';
@@ -367,7 +375,7 @@ const SIM = (() => {
     if (!S.won && S.delivered >= GOAL) { S.won = true; stat(S, 'goal'); ev(S, { t: 'win' }); }
   }
   return { W, H, BLD, DOOR, ST, UP, TURBO, BASE_T, ELF_AT, LVCAP, STABLE_AT, STABLE_COST, GOAL, TRAVEL, NEAR, BOOST_ADD, BOOST_MAX, BOOST_SEC, DIST_KEEP,
-    fresh, step, buy, build, boost, boostSec, help, deliver, assign, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
+    fresh, step, buy, build, boost, boostSec, help, deliver, assign, donor, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
 })();
 /*SIM-END*/
 if (typeof module !== 'undefined') module.exports = SIM;
@@ -470,7 +478,7 @@ function toast(txt, cls) {
 let desk = null;
 const TIPS = [
   { txt: () => (desk ? 'Click' : 'Tap') + ' the 💎 Sparkle Mine. Santa walks over: buy Sharper picks!', done: () => S.stats.firstUpgrade != null },
-  { txt: () => 'Nobody is wrapping! Visit the 🎀 Wrapping Room and tap Wrap, or move an elf there with − and +.', done: () => S.pile > 0 || S.sent > 0 },
+  { txt: () => 'Nobody is wrapping! Tap + on the 🎀 Wrapping Room sign to move an elf there, or visit it and tap Wrap.', done: () => S.pile > 0 || S.sent > 0 },
   { txt: () => 'Presents pile up by the sleigh. Visit the 🛷 Sleigh Pad and Deliver!', done: () => S.sent > 0 },
   { txt: () => 'Santa is away ~30 s. The elves keep working, and you can still move them with − and +.', done: () => !S.santa.away && S.delivered > 0 },
   { txt: () => '♥ Likes bring new elves! Tap + on a station to give the free elf a job.', done: () => S.elves.length > 2 && SIM.free(S) === 0, wait: () => S.elves.length <= 2 },
@@ -540,13 +548,13 @@ function updCards(view) {
   for (const b of ORDER) {
     const c = cards[b], [sc, stx] = statusOf(b);
     const isSt = SIM.ST.includes(b), n = isSt ? SIM.count(S, b) : 0, sl = isSt ? SIM.slots(S, b) : 0, f = SIM.free(S);
-    const sig = [stockText(b), sc, stx, lvText(b), n, sl, f, SIM.near(S, b)].join('|');
+    const sig = [stockText(b), sc, stx, lvText(b), n, sl, f, SIM.near(S, b), isSt && !f ? SIM.donor(S, b) : ''].join('|');
     if (sig !== c.sig) {
       c.sig = sig;
       c.el.querySelector('.bn small').textContent = lvText(b);
       c.el.querySelector('.bs').textContent = stockText(b);
       const st = c.el.querySelector('.st'); st.className = 'st ' + sc + ((sc === 'blocked' || sc === 'starved') ? ' pulse' : ''); st.textContent = stx;
-      if (isSt) { c.el.querySelector('.ec').textContent = '🧝 ' + n + '/' + sl; c.el.querySelector('.m').disabled = n === 0; c.el.querySelector('.p').disabled = n >= sl || f === 0; }
+      if (isSt) { c.el.querySelector('.ec').textContent = '🧝 ' + n + '/' + sl; c.el.querySelector('.m').disabled = n === 0; c.el.querySelector('.p').disabled = n >= sl || (f === 0 && !SIM.donor(S, b)); }
       c.el.classList.toggle('here', SIM.near(S, b));
       c.el.classList.toggle('locked', b === 'stable' && !S.lv.stable.built);
     }
@@ -601,7 +609,7 @@ function renderPanel() {
   add(`<button class="x" type="button" data-a="close" aria-label="Close">✕</button><h3>${B[b].icon} ${B[b].name}</h3><p class="pd">${DESC[b]}</p>`, '');
   if (SIM.ST.includes(b)) {
     const c = SIM.count(S, b), sl = SIM.slots(S, b), f = SIM.free(S);
-    add(`<div class="er"><button class="m" type="button" data-a="elf:${b}:-1" ${c ? '' : 'disabled'}>−</button><span class="ec">🧝 ${c}/${sl} here · ${f} free</span><button class="p" type="button" data-a="elf:${b}:1" ${c < sl && f ? '' : 'disabled'}>+</button></div>`, c + '/' + sl + '/' + f);
+    add(`<div class="er"><button class="m" type="button" data-a="elf:${b}:-1" ${c ? '' : 'disabled'}>−</button><span class="ec">🧝 ${c}/${sl} here · ${f} free</span><button class="p" type="button" data-a="elf:${b}:1" ${c < sl && (f || SIM.donor(S, b)) ? '' : 'disabled'}>+</button></div>`, c + '/' + sl + '/' + f + '/' + (SIM.donor(S, b) || ''));
     const h = b === 'mine' ? 0 : S.help[b], lab = b === 'mine' ? 'Dig!' : b === 'shop' ? 'Build a toy' : 'Wrap a present', sub = b === 'mine' ? 'Santa swings a pickaxe: +1 ore' : b === 'shop' ? 'Tap 3 times · uses 2 ore' : 'Tap 3 times · uses 1 toy + 1 ore';
     const ok = b === 'mine' || (b === 'shop' ? S.ore >= 2 : S.toys >= 1 && S.ore >= 1 && S.pile < SIM.pileCap(S));
     add(`<button class="ub act ${b === 'mine' ? 'dig' : ''}" type="button" data-a="help:${b}" data-n="${n}" ${ok ? '' : 'disabled'}><b>${lab}<kbd>${n++}</kbd></b><span>${sub}</span><em>${b === 'mine' ? '⛏' : b === 'shop' ? '🔨' : '🎀'}</em>${b === 'mine' ? '' : `<div class="bar"><i style="width:${Math.round(h * 100)}%"></i></div>`}</button>`, 'h' + Math.round(h * 100) + ok);
@@ -779,6 +787,7 @@ function drainEvents() {
       case 'make': if (scene) scene.pop(e.b); if (e.b === 'mine') placeSfx('mine', sfx.clink); else if (e.b === 'shop') placeSfx('shop', sfx.hammer); else placeSfx('wrap', sfx.rustle); break;
       case 'tap': if (e.b === 'shop') sfx.hammer(.8); else sfx.rustle(.8); if (scene) scene.puff(D[e.b].x, D[e.b].y - 40, 0xffffff, 4); break;
       case 'arrive': if (e.b && SIM.near(S, e.b)) openPanel(e.b); break;
+      case 'elfMoved': toast('🧝 An elf moved from the ' + B[e.from].name + ' to the ' + B[e.b].name); break;
       case 'go': sfx.bells(); toast('🛷 Off we go with ' + e.n + ' present' + (e.n > 1 ? 's' : '') + '!'); if (scene) scene.fly(D.pad.x + 30, D.pad.y - 30, 1, true); break;
       case 'back':
         sfx.bells(); setTimeout(sfx.ding, 400); setTimeout(() => sfx.cookie(e.m), 900);
@@ -1029,10 +1038,10 @@ class Works extends Phaser.Scene {
     for (let i = 0; i < 18; i++) { const row = i % 3, yy = 480 - 34 - row * 36 + (i % 2) * 8, w = (34 - row * 8) * (((i * 7) % 10) / 10 - .5); const on = Math.sin(T * 3 + i * 1.7) > -.3; g.fillStyle(LC[i % 5], on ? 1 : .35); g.fillCircle(330 + w * 1.9, yy, 3.5); }
     { const sy0 = 480 - 8 * 2.1 - 2 * 17 * 2.1 - 30 * 2.1; g.fillStyle(0xffd66b, 1); poly(g, [[330, sy0 - 12], [334, sy0 - 3], [343, sy0 - 3], [336, sy0 + 3], [339, sy0 + 12], [330, sy0 + 6], [321, sy0 + 12], [324, sy0 + 3], [317, sy0 - 3], [326, sy0 - 3]]); }
     for (const [cx, cy] of [[B.shop.x - 61, B.shop.y - 78], [B.cottage.x + 45, B.cottage.y - 70]]) for (let i = 0; i < 4; i++) { const p = (T * .35 + i / 4) % 1; g.fillStyle(0xffffff, .55 * (1 - p)); g.fillCircle(cx + Math.sin(p * 6 + i) * 6 + p * 14, cy - p * 60, 6 + p * 10); }
-    { const n = Math.min(S.ore, 28), { x, y } = B.mine; const C = [0xc77dff, 0x6fe3ff, 0xff8ad8]; let i = 0; for (let row = 0; i < n; row++) for (let c = 0; c < 7 - row && i < n; c++, i++) ore(g, x + 62 + c * 11 + row * 5.5, y + 92 - row * 10, 7, C[i % 3]); }
-    { const n = Math.min(S.toys, 21), { x, y } = B.shop; g.fillStyle(0x8a5a34, 1); g.fillRect(x + 82, y + 82, 70, 10); let i = 0; for (let row = 0; i < n; row++) for (let c = 0; c < 5 - row && i < n; c++, i++) toy(g, x + 92 + c * 13 + row * 6.5, y + 82 - row * 14, i); }
+    { const n = Math.min(S.ore, 28), { x, y } = B.mine; const C = [0xc77dff, 0x6fe3ff, 0xff8ad8]; let i = 0; for (let row = 0; i < n && row < 7; row++) for (let c = 0; c < 7 - row && i < n; c++, i++) ore(g, x + 62 + c * 11 + row * 5.5, y + 92 - row * 10, 7, C[i % 3]); }
+    { const n = Math.min(S.toys, 15), { x, y } = B.shop; g.fillStyle(0x8a5a34, 1); g.fillRect(x + 82, y + 82, 70, 10); let i = 0; for (let row = 0; i < n && row < 5; row++) for (let c = 0; c < 5 - row && i < n; c++, i++) toy(g, x + 92 + c * 13 + row * 6.5, y + 82 - row * 14, i); }
     { const n = S.pile, cap = SIM.pileCap(S), { x, y } = B.pad, shown = Math.min(n, 36), per = 8; let i = 0;
-      for (let row = 0; i < shown; row++) for (let c = 0; c < per - row && i < shown; c++, i++) { const [a, b2] = GIFT_C[i % GIFT_C.length]; gift(g, x - 108 + c * 13 + row * 6.5, y + 58 - row * 12, 12, a, b2); }
+      for (let row = 0; i < shown && row < per; row++) for (let c = 0; c < per - row && i < shown; c++, i++) { const [a, b2] = GIFT_C[i % GIFT_C.length]; gift(g, x - 108 + c * 13 + row * 6.5, y + 58 - row * 12, 12, a, b2); }
       if (n >= cap) { const rows = Math.max(1, Math.ceil(shown / per)); g.lineStyle(3, 0xe2453c, .5 + .5 * Math.sin(T * 6)); g.strokeRoundedRect(x - 122, y + 58 - rows * 12 - 20, 124, rows * 12 + 28, 10); } }
     if (S.lv.stable.built) S.autos.forEach((a, i) => { if (a.load) return; const x = B.stable.x - 75 + (i % 4) * 50, y = B.stable.y + 104; sleigh(g, x, y, .5, 0x3b7be0); deer(g, x + 30, y - 2, T * 2 + i, 1, .55); });
     const s = S.santa;
