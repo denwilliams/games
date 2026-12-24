@@ -88,6 +88,7 @@ body:not(.desk) #panel kbd{display:none}
 .toast.gold{background:linear-gradient(#ffe08a,#ffb347);color:#4a2500}
 .toast.cookie{background:linear-gradient(#f3c98b,#c98a3e);color:#3a1d00;font-size:20px}
 .toast.warn{background:linear-gradient(#bfe8ff,#5aa8e0);color:#0b2440}
+.toast.mars{background:linear-gradient(#3a1d5c,#1a0f33);color:#fff;text-align:center;white-space:normal;max-width:340px}
 .toast.out{opacity:0;transition:opacity .5s}
 @keyframes tin{from{transform:translateY(-10px) scale(.9);opacity:0}}
 .veil{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:radial-gradient(ellipse at center,rgba(20,34,70,.6),rgba(8,14,34,.9));padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
@@ -115,7 +116,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="cards"></div>
 <div id="hud">
   <div id="hudL">
-    <div class="chips"><span class="chip" id="hOre" title="Sparkle ore">💎 <b>0</b></span><span class="chip" id="hToy" title="Toys">🧸 <b>0</b></span><span class="chip" id="hPile" title="Presents waiting / pile size">🎁 <b>0/12</b></span><span class="chip" id="hLike" title="Likes">♥ <b>0</b></span><span class="chip" id="hCk" title="Cookies" style="display:none">🍪 <b>0</b></span><span class="chip" id="hElf" title="Elves">🧝 <b>2</b></span><span class="chip" id="hSanta" style="display:none">🛷 <b></b></span></div>
+    <div class="chips"><span class="chip" id="hOre" title="Sparkle ore">💎 <b>0</b></span><span class="chip" id="hToy" title="Toys">🧸 <b>0</b></span><span class="chip" id="hPile" title="Presents waiting / pile size">🎁 <b>0/12</b></span><span class="chip" id="hLike" title="Likes">♥ <b>0</b></span><span class="chip" id="hCk" title="Cookies" style="display:none">🍪 <b>0</b></span><span class="chip" id="hGem" title="Star-gems from Mars" style="display:none">✨ <b>0</b></span><span class="chip" id="hElf" title="Elves">🧝 <b>2</b></span><span class="chip" id="hSanta" style="display:none">🛷 <b></b></span></div>
     <div id="goal"><span><span id="goalT">0 / 1,000 delivered</span> <span id="goalBar"><i></i></span></span><span id="nextT"></span></div>
   </div>
   <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
@@ -136,7 +137,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="veil" id="pause"><div class="card"><h2>Paused</h2><p class="ctl">Your workshop saves by itself.</p><div class="row"><button id="resume" type="button">Back to work</button></div><div class="row"><button class="sec" id="newP" type="button">New game</button><a class="btn sec" href="/">All games</a></div>
   <div class="confirm" id="confP"><p>Start over? Your whole workshop will be reset.</p><div class="row"><button id="confPYes" type="button" style="background:#e2453c;color:#fff;box-shadow:0 6px 0 #8e2520">Start over</button><button class="sec" id="confPNo" type="button">Keep it</button></div></div>
 </div></div>
-<div class="veil" id="win"><div class="card"><div class="emb">🎄✨🎁</div><h2>Christmas is saved!</h2><p id="winT"></p><div class="row"><button id="keep" type="button">Keep playing</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
+<div class="veil" id="win"><div class="card"><div class="emb">🎄✨🎁</div><h2 id="winH">Christmas is saved!</h2><p id="winT"></p><div class="row"><button id="keep" type="button">Keep playing</button></div><div class="row"><a class="btn sec" href="/">All games</a></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script>
 /*SIM-START*/
@@ -160,6 +161,8 @@ const SIM = (() => {
   const ELF_AT = [4, 14, 30, 55, 90, 135, 190, 255, 330, 420, 520, 640, 780, 940, 1120, 1320, 1550, 1800, 2100, 2500, 3000];
   const LVCAP = [[0, 3], [30, 5], [120, 7], [350, 10]];
   const STABLE_AT = 40, STABLE_COST = 40, GOAL = 1000;
+  // Mars (after the first 1,000 presents): rocket kits turn auto-sleighs into interplanetary ones; star-gems buy Mars upgrades
+  const MARS_GOAL = 1000, MARS_TRIP = 120, MARS_CAP = 30, SANTA_MARS_TRIP = 120;
   const BOOST_ADD = 45, BOOST_MAX = 240, BOOST_SEC = 2, DIST_KEEP = 100, DIST_TOP = 30;
   // cost(l) -> { o: ore, c: cookies }; top building levels (from level ckFrom) also cost cookies
   const oc = (a, g, ckFrom = 99, ca = 0, cg = 1.5) => l => ({ o: Math.round(a * Math.pow(g, l) * (l >= ckFrom ? .65 : 1)), c: l >= ckFrom ? Math.round(ca * 1.6 * Math.pow(cg, l - ckFrom)) : 0 });
@@ -196,6 +199,9 @@ const SIM = (() => {
       { k: 'sleigh', name: 'Bigger sleigh', cost: oc(14, 1.55, 3, 12, 1.6), max: 8, gate: 'cap', show: l => (12 + 8 * l) + ' per trip' }],
     stable: [
       { k: 'auto', name: 'New auto-sleigh', cost: l => ({ o: Math.round(50 * Math.pow(1.8, l)), c: Math.round(40 * Math.pow(1.8, l)) }), max: 4, gate: 'stable', show: l => l + (l === 1 ? ' sleigh' : ' sleighs') },
+      { k: 'rocket', name: 'Rocket kit', cost: l => ({ o: Math.round(220 * Math.pow(1.5, l)), c: Math.round(160 * Math.pow(1.5, l)) }), max: 4, gate: 'mars', show: l => l + (l === 1 ? ' rocket sleigh' : ' rocket sleighs') },
+      { k: 'warp', name: 'Warp runners', cost: l => ({ o: 0, c: 0, g: Math.round(30 * Math.pow(1.8, l)) }), max: 4, gate: 'mars', show: l => 'Mars trip ' + Math.round(MARS_TRIP * Math.pow(.8, l)) + ' s' },
+      { k: 'pods', name: 'Cargo pods', cost: l => ({ o: 0, c: 0, g: Math.round(30 * Math.pow(1.7, l)) }), max: 4, gate: 'mars', show: l => (MARS_CAP + 10 * l) + ' per rocket' },
       { k: 'turbo', name: 'Upgrade sleighs', cost: l => ({ o: Math.round(80 * Math.pow(1.8, l)), c: Math.round(60 * Math.pow(1.9, l)) }), max: 4, gate: 'stable', show: l => TURBO[l] + ': ' + (6 + 4 * l) + '/trip, ' + Math.round(50 * Math.pow(.8, l)) + ' s' }],
     cottage: [
       { k: 'cocoa', name: 'Hot cocoa', cost: ck(30, 1.8), max: 5, gate: 'cookie', show: l => '+' + (12 * l) + '% elf speed' },
@@ -208,10 +214,11 @@ const SIM = (() => {
     return {
       v: 1, t: 0, ore: 12, toys: 3, pile: 0, made: 0, delivered: 0, likes: 0, cookies: 0, cookiesAll: 0, sent: 0, boosts: 0, distUsed: 0,
       elves: [{ st: 'mine', fr: 'mine', tr: 0, tt: TRAVEL }, { st: 'shop', fr: 'shop', tr: 0, tt: TRAVEL }],
-      lv: { mine: { speed: 0, room: 0 }, shop: { speed: 0, room: 0 }, wrap: { speed: 0, room: 0 }, pad: { pile: 0, deer: 0, sleigh: 0 }, stable: { built: 0, auto: 0, turbo: 0 }, cottage: { cocoa: 0, lucky: 0, shelves: 0, boots: 0, dist: 0 } }, dist: { on: true, keep: DIST_KEEP },
+      lv: { mine: { speed: 0, room: 0 }, shop: { speed: 0, room: 0 }, wrap: { speed: 0, room: 0 }, pad: { pile: 0, deer: 0, sleigh: 0 }, stable: { built: 0, auto: 0, turbo: 0, rocket: 0, warp: 0, pods: 0 }, cottage: { cocoa: 0, lucky: 0, shelves: 0, boots: 0, dist: 0 } }, dist: { on: true, keep: DIST_KEEP },
       prog: { mine: 0, shop: 0, wrap: 0 }, help: { shop: 0, wrap: 0 }, boost: { mine: 0, shop: 0, wrap: 0 },
-      santa: { x: 500, y: 450, tx: null, ty: null, goal: null, away: 0, trip: 0, load: 0 },
+      santa: { x: 500, y: 450, tx: null, ty: null, goal: null, away: 0, trip: 0, load: 0, mars: 0 },
       autos: [], st: {}, stats: {}, ms: {}, tip: 0, tipsOff: false, won: false, ev: [], mv: null,
+      gems: 0, marsD: 0, marsN: 0, marsWon: false,
       thief: { on: 0, b: '', ph: '', x: 0, y: 0, sx: 0, sy: 0, loot: 0, rolled: 0 }, thiefNext: 0, thiefN: 0, thiefStolen: 0, thiefCaught: 0
     };
   }
@@ -221,6 +228,15 @@ const SIM = (() => {
   const free = S => count(S, 'free');
   const near = (S, b) => !S.santa.away && Math.hypot(S.santa.x - DOOR[b].x, S.santa.y - DOOR[b].y) <= NEAR;
   const cookiesOn = S => S.delivered > 0;
+  const marsOn = S => S.delivered >= GOAL;
+  const marsCap = S => MARS_CAP + 10 * S.lv.stable.pods;
+  const marsTrip = S => Math.round(MARS_TRIP * Math.pow(.8, S.lv.stable.warp));
+  const santaMarsCap = S => Math.round(sleighCap(S) * 1.5);
+  // how many auto-sleighs fly Mars runs (rocket kits fitted); a converted sleigh stops doing Earth runs
+  function setMars(S, d) {
+    const max = Math.min(S.lv.stable.rocket, S.autos.length), n = Math.max(0, Math.min(max, S.marsN + d));
+    if (n === S.marsN) return 'none'; S.marsN = n; return 'ok';
+  }
   // each cookie fed to a station buys BOOST_SEC seconds of ×2 speed, the same everywhere and all game long
   const boostSec = () => BOOST_SEC;
   function roll(S, santa) {
@@ -236,8 +252,10 @@ const SIM = (() => {
     if (tr.gate === 'stable' && !S.lv.stable.built) return { s: 'lock', l, need: null };
     if (tr.gate === 'cookie' && !cookiesOn(S)) return { s: 'lock', l, need: null };
     if (tr.gate === 'auto' && !S.lv.stable.auto) return { s: 'lock', l, need: null, why: 'After your first auto-sleigh' };
-    const c = tr.cost(l), okO = S.ore >= c.o, okC = S.cookies >= c.c;
-    return { s: okO && okC ? 'ok' : 'poor', l, c, okO, okC };
+    if (tr.gate === 'mars' && !marsOn(S)) return { s: 'lock', l, need: null, why: 'After 1,000 presents delivered' };
+    if (tr.gate === 'mars' && tr.k !== 'rocket' && !S.lv.stable.rocket) return { s: 'lock', l, need: null, why: 'After your first rocket kit' };
+    const c = tr.cost(l), okO = S.ore >= c.o, okC = S.cookies >= c.c, okG = S.gems >= (c.g || 0);
+    return { s: okO && okC && okG ? 'ok' : 'poor', l, c, okO, okC, okG };
   }
   // the cheapest cookie-priced upgrade still to buy (shown next to boosts, so a boost's cost is visible)
   function nextCookieGoal(S) {
@@ -249,7 +267,8 @@ const SIM = (() => {
     if (!near(S, b)) return 'far';
     const tr = UP[b].find(t => t.k === k); if (!tr) return 'bad';
     const ts = trackState(S, b, tr); if (ts.s !== 'ok') return ts.s;
-    S.ore -= ts.c.o; S.cookies -= ts.c.c; S.lv[b][k]++;
+    S.ore -= ts.c.o; S.cookies -= ts.c.c; S.gems -= ts.c.g || 0; S.lv[b][k]++;
+    if (k === 'rocket') { S.marsN = Math.min(S.marsN + 1, S.lv.stable.rocket, S.autos.length); if (S.stats.firstRocket == null) ev(S, { t: 'ms', txt: '🚀 Rocket kit fitted! Send sleighs to Mars from the stable.', gold: 1 }); stat(S, 'firstRocket'); }
     if (b === 'stable' && k === 'auto') { S.autos.push({ trip: 0, load: 0, T: 0 }); if (S.stats.firstAuto == null) ev(S, { t: 'ms', txt: '🛷 Your first auto-sleigh is ready!', gold: 1 }); stat(S, 'firstAuto'); }
     stat(S, 'firstUpgrade'); ev(S, { t: 'buy', b, k });
     return 'ok';
@@ -287,12 +306,13 @@ const SIM = (() => {
     else { S.toys--; S.ore--; S.pile++; S.made++; }
     ev(S, { t: 'make', b, santa });
   }
-  function deliver(S) {
+  function deliver(S, mars) {
     if (!near(S, 'pad')) return 'far';
     if (S.pile <= 0) return 'empty';
-    const n = Math.min(S.pile, sleighCap(S));
-    S.pile -= n; const s = S.santa; s.away = 1; s.load = n; s.trip = tripTime(S); s.tx = null; s.goal = null; S.sent++;
-    ev(S, { t: 'go', n });
+    if (mars && !(marsOn(S) && S.lv.stable.rocket)) return 'lock';
+    const n = Math.min(S.pile, mars ? santaMarsCap(S) : sleighCap(S));
+    S.pile -= n; const s = S.santa; s.away = 1; s.load = n; s.mars = mars ? 1 : 0; s.trip = mars ? SANTA_MARS_TRIP : tripTime(S); s.tx = null; s.goal = null; S.sent++;
+    ev(S, { t: 'go', n, mars: !!mars });
     return 'ok';
   }
   // When + is tapped with no free elf, borrow one from the station (other than b) with the most elves;
@@ -318,7 +338,12 @@ const SIM = (() => {
     s.tx = Math.max(20, Math.min(W - 20, x)); s.ty = Math.max(40, Math.min(H - 15, y)); s.goal = goal || null; return 'ok';
   }
   function goTo(S, b) { return walkTo(S, DOOR[b].x, DOOR[b].y, b); }
-  function payout(S, n, santa) {
+  function payout(S, n, santa, mars) {
+    if (mars) { // Mars pays in star-gems, plus cookies at three times the roll
+      const m = roll(S, santa), c = n * m * 3, g = n * (santa ? 2 : 1), likes = n;
+      S.likes += likes; S.marsD += n; S.cookies += c; S.cookiesAll += c; S.gems += g;
+      return { n, m, c, g, likes, mars: true };
+    }
     const m = roll(S, santa), c = n * m, likes = santa ? n * 2 : n;
     S.likes += likes; S.delivered += n; S.cookies += c; S.cookiesAll += c;
     return { n, m, c, likes };
@@ -401,7 +426,7 @@ const SIM = (() => {
       s.trip -= dt;
       if (s.trip <= 0) {
         const first = !cookiesOn(S);
-        s.away = 0; s.trip = 0; const p = payout(S, s.load, true); s.load = 0;
+        s.away = 0; s.trip = 0; const p = payout(S, s.load, true, s.mars); s.load = 0; s.mars = 0;
         s.x = DOOR.pad.x - 40; s.y = DOOR.pad.y; s.tx = null; stat(S, 'firstDelivery');
         ev(S, Object.assign({ t: 'back', first }, p));
       }
@@ -410,10 +435,10 @@ const SIM = (() => {
     S.autos.forEach((a, i) => {
       if (a.load > 0) {
         a.trip -= dt;
-        if (a.trip <= 0) { const p = payout(S, a.load, false); ev(S, Object.assign({ t: 'autoBack', i }, p)); a.load = 0; a.trip = 0; a.T = 0; }
+        if (a.trip <= 0) { const p = payout(S, a.load, false, a.m); ev(S, Object.assign({ t: 'autoBack', i }, p)); a.load = 0; a.trip = 0; a.T = 0; a.m = 0; }
       } else {
-        a.T += dt; const ac = autoCap(S);
-        if (a.T > 1.5 && (S.pile >= ac || (S.pile > 0 && S.pile >= cap))) { a.load = Math.min(S.pile, ac); S.pile -= a.load; a.trip = autoTrip(S); ev(S, { t: 'autoGo', i, n: a.load }); }
+        a.T += dt; const mars = i < S.marsN, ac = mars ? marsCap(S) : autoCap(S);
+        if (a.T > 1.5 && (S.pile >= ac || (S.pile > 0 && S.pile >= cap) || (mars && a.T > 15 && S.pile >= ac / 2))) { a.load = Math.min(S.pile, ac); S.pile -= a.load; a.m = mars ? 1 : 0; a.trip = mars ? marsTrip(S) : autoTrip(S); ev(S, { t: 'autoGo', i, n: a.load, mars }); }
       }
     });
     let target = 2; for (const a of ELF_AT) if (S.likes >= a) target++;
@@ -422,9 +447,10 @@ const SIM = (() => {
     for (const [l] of LVCAP) if (l && !S.ms['cap' + l] && S.likes >= l) { S.ms['cap' + l] = 1; ev(S, { t: 'ms', txt: '⭐ New upgrade levels unlocked!' }); }
     for (const m of [50, 100, 250, 500, 750]) if (!S.ms['d' + m] && S.delivered >= m) { S.ms['d' + m] = 1; ev(S, { t: 'ms', txt: '🎁 ' + m + ' presents delivered!', gold: 1 }); }
     if (!S.won && S.delivered >= GOAL) { S.won = true; stat(S, 'goal'); ev(S, { t: 'win' }); }
+    if (!S.marsWon && S.marsD >= MARS_GOAL) { S.marsWon = true; stat(S, 'marsGoal'); ev(S, { t: 'marsWin' }); }
   }
   return { W, H, BLD, DOOR, ST, UP, TURBO, BASE_T, ELF_AT, LVCAP, STABLE_AT, STABLE_COST, GOAL, TRAVEL, NEAR, BOOST_ADD, BOOST_MAX, BOOST_SEC, DIST_KEEP,
-    THIEF_AT, GUARD_MAX, guardChance, fresh, step, buy, build, boost, boostSec, help, deliver, assign, donor, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
+    THIEF_AT, GUARD_MAX, guardChance, MARS_GOAL, SANTA_MARS_TRIP, marsOn, marsCap, marsTrip, santaMarsCap, setMars, fresh, step, buy, build, boost, boostSec, help, deliver, assign, donor, walkTo, goTo, near, count, free, slots, rate, baseRate, pileCap, sleighCap, tripTime, autoCap, autoTrip, lvCap, nextCapAt, trackState, cookiesOn, nextCookieGoal, roll };
 })();
 /*SIM-END*/
 if (typeof module !== 'undefined') module.exports = SIM;
@@ -457,7 +483,7 @@ function load() {
     for (const b in f.lv) for (const j in f.lv[b]) { const v = d.lv && d.lv[b] && d.lv[b][j]; if (typeof v === 'number' && isFinite(v)) f.lv[b][j] = Math.max(0, Math.floor(v)); }
     for (const k of ['stats', 'ms']) if (d[k] && typeof d[k] === 'object') f[k] = Object.assign({}, d[k]);
     if (Array.isArray(d.elves) && d.elves.length) f.elves = d.elves.filter(e => e && typeof e.st === 'string').map(e => ({ st: ['mine', 'shop', 'wrap', 'free', 'guard'].includes(e.st) ? e.st : 'free', fr: typeof e.fr === 'string' ? e.fr : 'cottage', tr: +e.tr || 0, tt: +e.tt || SIM.TRAVEL }));
-    if (Array.isArray(d.autos)) f.autos = d.autos.map(a => ({ trip: +a.trip || 0, load: +a.load || 0, T: +a.T || 0 }));
+    if (Array.isArray(d.autos)) f.autos = d.autos.map(a => ({ trip: +a.trip || 0, load: +a.load || 0, T: +a.T || 0, m: a.m ? 1 : 0 }));
     f.v = SAVE_V; f.ev = []; f.mv = null;
     return f;
   } catch (e) { return null; }
@@ -490,6 +516,7 @@ const sfx = {
   up() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12].forEach((s, i) => bell(semi(784, s), t + i * .07, .07, .5)); },
   elf() { if (!ac) return; const t = ac.currentTime; tone('square', 880, 1320, t, .08, .03); tone('square', 1100, 1650, t + .09, .1, .03); bell(1568, t + .2, .06, .4); },
   munch() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) noise(t + i * .09, .06, .15, 'bandpass', 1200, 700, 3); },
+  rocket() { if (!ac) return; const t = ac.currentTime; noise(t, 1.4, .2, 'lowpass', 400, 2500, 1); tone('sawtooth', 60, 220, t, 1.2, .04); },
   goblin() { if (!ac) return; const t = ac.currentTime; tone('sawtooth', 120, 70, t, .5, .06); tone('square', 180, 90, t + .05, .35, .03); noise(t, .4, .08, 'bandpass', 3000, 6000, 2); },
   click() { if (!ac) return; const t = ac.currentTime; tone('sine', 1200, 900, t, .04, .06); },
   nope() { if (!ac) return; const t = ac.currentTime; tone('square', 150, 120, t, .14, .05); },
@@ -593,9 +620,9 @@ function statusOf(b) {
     if (S.boost[b] > 0) return ['boost', '🍪 ×2 speed · ' + Math.ceil(S.boost[b]) + ' s'];
     return ['ok', 'Working'];
   }
-  if (b === 'pad') { if (S.santa.away) return ['away', 'Santa back in ' + Math.ceil(S.santa.trip) + ' s']; return S.st.pad === 'full' ? ['blocked', 'Full! Deliver!'] : S.pile > 0 ? ['ok', 'Ready to deliver'] : ['idle', 'Waiting']; }
+  if (b === 'pad') { if (S.santa.away) return ['away', (S.santa.mars ? '🚀 Santa on Mars · ' : '') + 'Santa back in ' + Math.ceil(S.santa.trip) + ' s']; return S.st.pad === 'full' ? ['blocked', 'Full! Deliver!'] : S.pile > 0 ? ['ok', 'Ready to deliver'] : ['idle', 'Waiting']; }
   if (b === 'cottage') { const f = SIM.free(S); return f ? ['starved', f + (f > 1 ? ' free elves' : ' free elf') + ': tap +'] : ['ok', 'All at work']; }
-  if (b === 'stable') { if (!S.lv.stable.built) return S.likes >= SIM.STABLE_AT ? ['starved', 'Visit to build'] : ['idle', 'Locked']; const out = S.autos.filter(a => a.load > 0).length; return S.autos.length ? [out ? 'away' : 'ok', out + ' out flying'] : ['idle', 'Add a sleigh']; }
+  if (b === 'stable') { if (!S.lv.stable.built) return S.likes >= SIM.STABLE_AT ? ['starved', 'Visit to build'] : ['idle', 'Locked']; const out = S.autos.filter(a => a.load > 0).length, mo = S.autos.filter(a => a.load > 0 && a.m).length; return S.autos.length ? [out ? 'away' : 'ok', out + ' out flying' + (mo ? ' (' + mo + ' to Mars)' : '')] : ['idle', 'Add a sleigh']; }
 }
 function lvText(b) { if (b === 'stable') return ''; const l = S.lv[b]; let n = 0; for (const k in l) n += l[k]; return n ? 'Lv ' + (n + 1) : ''; }
 function updCards(view) {
@@ -629,7 +656,7 @@ function placePanel() {
   const W = innerWidth, H = innerHeight, port = H > W * 1.1;
   p.style.left = p.style.right = p.style.top = p.style.bottom = p.style.width = '';
   if (port) { const mapBot = view.oy + SIM.H * view.k; const free = H - mapBot; p.style.left = '10px'; p.style.right = '10px'; p.style.bottom = 'calc(10px + env(safe-area-inset-bottom))'; p.style.maxHeight = Math.max(free > 300 ? free - 10 : H * .5, 280) + 'px'; }
-  else { const w = Math.min(390, W * .44); p.style.width = w + 'px'; p.style.top = (view.top + 8) + 'px'; p.style.maxHeight = (H - view.top - 18) + 'px'; if (B[b].x < 500) p.style.right = 'calc(10px + env(safe-area-inset-right))'; else p.style.left = 'calc(10px + env(safe-area-inset-left))'; }
+  else { const w = Math.min(390, W * .44); p.style.width = w + 'px'; const left = B[b].x >= 500, top = left ? Math.max(view.top + 8, 128) : view.top + 8; p.style.top = top + 'px'; p.style.maxHeight = (H - top - 10) + 'px'; if (!left) p.style.right = 'calc(10px + env(safe-area-inset-right))'; else p.style.left = 'calc(10px + env(safe-area-inset-left))'; }
 }
 const DESC = {
   mine: 'Elves dig sparkle ore. Ore builds toys, makes wrapping paper and pays for upgrades.',
@@ -643,6 +670,7 @@ function costHtml(ts) {
   const c = ts.c, out = [];
   if (c.o) out.push(`<i class="${ts.okO ? '' : 'short'}">💎 ${fmt(c.o)}</i>`);
   if (c.c) out.push(`<i class="${ts.okC ? '' : 'short'}">🍪 ${fmt(c.c)}</i>`);
+  if (c.g) out.push(`<i class="${ts.okG ? '' : 'short'}">✨ ${fmt(c.g)}</i>`);
   return out.join('');
 }
 function upBtn(b, tr, n) {
@@ -653,9 +681,9 @@ function upBtn(b, tr, n) {
   else if (ts.s === 'lock') { cost = '🔒'; info = ts.need ? 'Unlocks at ' + ts.need + '♥' : ts.why || (tr.gate === 'cookie' ? 'After your first delivery' : 'Build the stable first'); }
   else {
     info = tr.show(l) + ' → ' + tr.show(l + 1); cost = costHtml(ts);
-    if (ts.s === 'poor') { const a = []; if (!ts.okO) a.push(fmt(ts.c.o - S.ore) + ' 💎'); if (!ts.okC) a.push(fmt(ts.c.c - S.cookies) + ' 🍪'); need = 'Need ' + a.join(' + ') + ' more'; }
+    if (ts.s === 'poor') { const a = []; if (!ts.okO) a.push(fmt(ts.c.o - S.ore) + ' 💎'); if (!ts.okC) a.push(fmt(ts.c.c - S.cookies) + ' 🍪'); if (ts.okG === false) a.push(fmt(ts.c.g - S.gems) + ' ✨'); need = 'Need ' + a.join(' + ') + ' more'; }
   }
-  const ckOnly = ts.c && !ts.c.o;
+  const ckOnly = ts.c && !ts.c.o && !ts.c.g;
   const cls = (ts.s === 'ok' ? '' : ts.s) + (ckOnly ? ' ck' : '');
   return { sig: b + tr.k + ts.s + l + need + info, html: `<button class="ub ${cls}" type="button" data-a="up:${b}:${tr.k}" data-n="${n}"><b>${name}<kbd>${n}</kbd></b><span>${info}</span>${need ? `<span class="need">${need}</span>` : ''}<em>${cost}</em></button>` };
 }
@@ -679,6 +707,7 @@ function renderPanel() {
   } else if (b === 'pad') {
     const c = Math.min(S.pile, SIM.sleighCap(S));
     add(`<button class="ub act" type="button" data-a="deliver" data-n="${n}" ${c ? '' : 'disabled'}><b>Deliver ${c} present${c === 1 ? '' : 's'}!<kbd>${n++}</kbd></b><span>${c ? 'Away ' + SIM.tripTime(S) + ' s · +' + c * 2 + '♥ · 🍪 ×1–×' + (S.lv.cottage.lucky ? 5 : 3) : 'Nothing wrapped yet'}</span><em>🛷</em></button>`, 'd' + c);
+    if (SIM.marsOn(S)) { const mc = Math.min(S.pile, SIM.santaMarsCap(S)), ok = S.lv.stable.rocket > 0; add(`<button class="ub act" style="background:#6a3fc4;box-shadow:0 4px 0 #3d2380" type="button" data-a="deliver:mars" data-n="${n}" ${mc && ok ? '' : 'disabled'}><b>🚀 Fly to Mars with ${mc}<kbd>${n++}</kbd></b><span>${ok ? 'Away ' + SIM.SANTA_MARS_TRIP + ' s · ✨ ×2 star-gems · 🍪 ×3' : 'Needs a rocket kit from the Reindeer Stable'}</span><em>🪐</em></button>`, 'dm' + mc + ok); }
   } else if (b === 'stable' && !S.lv.stable.built) {
     const lk = S.likes < SIM.STABLE_AT, ok = !lk && S.ore >= SIM.STABLE_COST;
     add(`<button class="ub ${lk ? 'lock' : ok ? '' : 'poor'}" type="button" data-a="build" data-n="${n}"><b>Build the stable<kbd>${n++}</kbd></b><span>${lk ? 'Unlocks at ' + SIM.STABLE_AT + '♥' : 'Then add auto-sleighs'}</span>${!lk && !ok ? `<span class="need">Need ${SIM.STABLE_COST - S.ore} 💎 more</span>` : ''}<em>${lk ? '🔒' : `<i class="${ok ? '' : 'short'}">💎 ${SIM.STABLE_COST}</i>`}</em></button>`, 'b' + lk + ok + (ok ? 0 : S.ore));
@@ -694,7 +723,11 @@ function renderPanel() {
       if (S.lv.cottage.dist) add(`<h4>🛒 Cookie distributor</h4><div class="er"><button class="dt ${S.dist.on ? 'p' : 'm'}" type="button" data-a="dist:on" style="width:auto;padding:0 14px;font-size:17px">${S.dist.on ? 'ON' : 'OFF'}</button><span class="ec">Keep at least ${S.dist.keep} 🍪</span><button class="m" type="button" data-a="dist:keep:-25">−</button><button class="p" type="button" data-a="dist:keep:25">+</button></div><p class="pd">It tops every busy station up with cookies, but never spends your last ${S.dist.keep}.</p>`, 'dist' + S.dist.on + S.dist.keep);
     }
   } else if (!(b === 'stable' && !S.lv.stable.built)) {
-    for (const tr of SIM.UP[b]) { const o = upBtn(b, tr, n++); add(o.html, o.sig); }
+    if (b === 'stable' && SIM.marsOn(S)) {
+      const mx = Math.min(S.lv.stable.rocket, S.autos.length);
+      add(`<h4>🚀 Mars runs</h4><div class="er"><button class="m" type="button" data-a="mars:-1" ${S.marsN ? '' : 'disabled'}>−</button><span class="ec">🚀 ${S.marsN}/${mx} sleighs fly to Mars</span><button class="p" type="button" data-a="mars:1" ${S.marsN < mx ? '' : 'disabled'}>+</button></div><p class="pd">Rocket sleighs carry ${SIM.marsCap(S)} on a ${SIM.marsTrip(S)} s trip and bring back ✨ star-gems and 3× cookies, but stop doing Earth runs. Santa can always fly Earth.</p>`, 'mr' + S.marsN + mx + SIM.marsCap(S) + SIM.marsTrip(S));
+    }
+    for (const tr of SIM.UP[b]) { if (tr.gate === 'mars' && !SIM.marsOn(S)) continue; const o = upBtn(b, tr, n++); add(o.html, o.sig); }
   }
   if (sig === ui.psig) return; ui.psig = sig;
   $('panel').innerHTML = parts.join('');
@@ -725,7 +758,8 @@ function act(a, btn) {
   else if (k === 'up') { r = SIM.buy(S, b, x); if (r === 'ok') { sfx.up(); save(); if (scene) scene.puff(D[b].x, D[b].y - 60, 0xffd66b, 14); } else { sfx.nope(); if (r === 'lock') toast('Not unlocked yet'); else if (r === 'far') toast('Santa has to be here'); } }
   else if (k === 'help') { r = SIM.help(S, b); if (r !== 'ok') { sfx.nope(); toast(r === 'full' ? 'The pile is full: deliver first!' : r === 'starved' ? (b === 'shop' ? 'Needs 2 ore' : 'Needs a toy and 1 ore') : 'Santa has to be here'); } }
   else if (k === 'boost') { r = SIM.boost(S, b, +x || 1); if (r === 'ok') sfx.munch(); else { sfx.nope(); if (!pour) toast(r === 'max' ? 'Already full of cookies!' : r === 'poor' ? 'No cookies left' : 'Santa has to be here'); } }
-  else if (k === 'deliver') { r = SIM.deliver(S); if (r === 'ok') { closePanel(); save(); } else sfx.nope(); }
+  else if (k === 'mars') { r = SIM.setMars(S, +b); if (r === 'ok') sfx.click(); else sfx.nope(); save(); }
+  else if (k === 'deliver') { r = SIM.deliver(S, b === 'mars'); if (r === 'ok') { closePanel(); save(); } else sfx.nope(); }
   else if (k === 'build') { r = SIM.build(S); if (r === 'ok') { sfx.up(); save(); } else { sfx.nope(); toast(r === 'lock' ? 'Unlocks at ' + SIM.STABLE_AT + '♥' : 'Needs 💎 ' + SIM.STABLE_COST); } }
   if (r !== 'ok') shake(btn);
   ui.psig = ''; renderPanel();
@@ -819,12 +853,26 @@ function updHud() {
   const f = SIM.free(S); setTxt('hElf', S.elves.length + (f ? ' (' + f + ' free)' : ''));
   $('hPile').classList.toggle('bad', S.pile >= SIM.pileCap(S)); $('hElf').classList.toggle('hl', f > 0);
   const away = S.santa.away; $('hSanta').style.display = away ? '' : 'none'; if (away) setTxt('hSanta', 'back in ' + Math.ceil(S.santa.trip) + ' s');
-  setTxt('goalT', S.won ? '🎄 ' + fmt(S.delivered) + ' delivered · free play' : '🎯 ' + fmt(S.delivered) + ' / 1,000 presents delivered');
-  $('goalBar').firstChild.style.width = Math.min(100, S.delivered / 10) + '%';
+  const mars = SIM.marsOn(S);
+  $('hGem').style.display = mars ? '' : 'none'; setTxt('hGem', fmt(S.gems));
+  setTxt('goalT', S.marsWon ? '🪐 ' + fmt(S.delivered) + ' on Earth · ' + fmt(S.marsD) + ' on Mars · free play' : mars ? '🚀 ' + fmt(S.marsD) + ' / 1,000 presents to Mars' : '🎯 ' + fmt(S.delivered) + ' / 1,000 presents delivered');
+  $('goalBar').firstChild.style.width = Math.min(100, (mars && !S.marsWon ? S.marsD : S.delivered) / 10) + '%';
   const ne = SIM.ELF_AT.find(a => a > S.likes);
   let nx = ne ? 'Next elf at ' + ne + '♥' : '';
   if (!S.lv.stable.built && S.likes < SIM.STABLE_AT) nx += ' · Stable at ' + SIM.STABLE_AT + '♥';
   setTxt('nextT', nx);
+}
+
+// the Mars kids: original round critters with antennae (teal one-eye, lilac three-eye, orange two-eye)
+const ALIENS = `<svg viewBox="0 0 150 56" width="150" height="56" aria-label="Three happy Mars kids hugging presents">
+<g><line x1="25" y1="14" x2="20" y2="3" stroke="#2bb5a3" stroke-width="2"/><circle cx="20" cy="3" r="3" fill="#ffd66b"/><ellipse cx="25" cy="32" rx="17" ry="19" fill="#3fd6c1"/><circle cx="25" cy="27" r="7" fill="#fff"/><circle cx="26" cy="27" r="3.5" fill="#173040"/><path d="M18 37q7 6 14 0" stroke="#173040" stroke-width="2" fill="none"/><rect x="14" y="40" width="14" height="12" fill="#e2453c"/><rect x="19.5" y="40" width="3" height="12" fill="#ffd66b"/></g>
+<g><line x1="68" y1="12" x2="62" y2="2" stroke="#9a6ee0" stroke-width="2"/><line x1="82" y1="12" x2="88" y2="2" stroke="#9a6ee0" stroke-width="2"/><circle cx="62" cy="2" r="2.5" fill="#ff8ad8"/><circle cx="88" cy="2" r="2.5" fill="#ff8ad8"/><ellipse cx="75" cy="31" rx="20" ry="21" fill="#b98cf0"/><circle cx="66" cy="26" r="4" fill="#fff"/><circle cx="75" cy="23" r="4" fill="#fff"/><circle cx="84" cy="26" r="4" fill="#fff"/><circle cx="66" cy="26" r="2" fill="#2a1840"/><circle cx="75" cy="23" r="2" fill="#2a1840"/><circle cx="84" cy="26" r="2" fill="#2a1840"/><ellipse cx="75" cy="36" rx="6" ry="4" fill="#2a1840"/><rect x="80" y="38" width="15" height="13" fill="#2f9e5b"/><rect x="86" y="38" width="3" height="13" fill="#fff"/></g>
+<g><line x1="125" y1="14" x2="131" y2="4" stroke="#e08a2b" stroke-width="2"/><circle cx="131" cy="4" r="3" fill="#6fe3ff"/><ellipse cx="125" cy="33" rx="16" ry="17" fill="#ffad5c"/><circle cx="119" cy="29" r="4" fill="#fff"/><circle cx="131" cy="29" r="4" fill="#fff"/><circle cx="119" cy="29" r="2" fill="#3a1d00"/><circle cx="131" cy="29" r="2" fill="#3a1d00"/><path d="M119 38q6 5 12 0" stroke="#3a1d00" stroke-width="2" fill="none"/><rect x="110" y="40" width="12" height="11" fill="#3b7be0"/><rect x="115" y="40" width="2.5" height="11" fill="#ffd66b"/></g></svg>`;
+function marsToast(e) {
+  const el = document.createElement('div'); el.className = 'toast mars';
+  el.innerHTML = `${ALIENS}<div>${e.n} presents landed on Mars! ✨ +${e.g} · 🍪 ${e.n}×${e.m}×3 = ${e.c}</div>`;
+  const box = $('toasts'); box.appendChild(el); while (box.children.length > 2) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), 3600); setTimeout(() => el.remove(), 4200);
 }
 
 /* ---------- gentle hints when the workshop is stuck in a rut ---------- */
@@ -845,16 +893,17 @@ function drainEvents() {
       case 'make': if (scene) scene.pop(e.b); if (e.b === 'mine') placeSfx('mine', sfx.clink); else if (e.b === 'shop') placeSfx('shop', sfx.hammer); else placeSfx('wrap', sfx.rustle); break;
       case 'tap': if (e.b === 'shop') sfx.hammer(.8); else sfx.rustle(.8); if (scene) scene.puff(D[e.b].x, D[e.b].y - 40, 0xffffff, 4); break;
       case 'arrive': if (e.b && SIM.near(S, e.b)) openPanel(e.b); break;
-      case 'go': sfx.bells(); toast('🛷 Off we go with ' + e.n + ' present' + (e.n > 1 ? 's' : '') + '!'); if (scene) scene.fly(D.pad.x + 30, D.pad.y - 30, 1, true); break;
+      case 'go': sfx.bells(); if (e.mars) { sfx.rocket(); toast('🚀 Santa blasts off to Mars with ' + e.n + ' presents!'); if (scene) scene.fly(D.pad.x + 30, D.pad.y - 30, 1, true, true); } else { toast('🛷 Off we go with ' + e.n + ' present' + (e.n > 1 ? 's' : '') + '!'); if (scene) scene.fly(D.pad.x + 30, D.pad.y - 30, 1, true); } break;
       case 'back':
+        if (e.mars) { sfx.bells(); setTimeout(() => sfx.cookie(e.m), 600); marsToast(e); if (scene) { scene.land(D.pad.x + 30, D.pad.y - 30); scene.cookies(D.pad.x - 40, D.pad.y - 50, 14); } break; }
         sfx.bells(); setTimeout(sfx.ding, 400); setTimeout(() => sfx.cookie(e.m), 900);
         toast('♥ +' + e.likes + ' likes for ' + e.n + ' presents!', true);
         setTimeout(() => toast(e.n + ' presents × ' + e.m + ' = ' + e.c + ' 🍪' + (e.m >= 3 ? '  Lucky!' : ''), 'cookie'), 700);
         if (e.first) setTimeout(() => toast('🍪 Cookies! Spend them at the Elf Cottage', true), 1500);
         if (scene) { scene.land(D.pad.x + 30, D.pad.y - 30); scene.hearts(D.pad.x, D.pad.y - 60, Math.min(12, e.n)); scene.cookies(D.pad.x - 40, D.pad.y - 50, Math.min(14, 3 + e.m * 2)); }
         break;
-      case 'autoGo': sfx.bells(.5); if (scene) scene.fly(B.stable.x - 75 + e.i * 50, B.stable.y + 100, .55, false); break;
-      case 'autoBack': sfx.ding(); toast('🛷 Auto-sleigh: ' + e.n + ' × ' + e.m + ' = ' + e.c + ' 🍪 · +' + e.likes + '♥'); if (scene) { scene.hearts(B.stable.x, B.stable.y - 30, Math.min(6, e.n)); scene.cookies(B.stable.x, B.stable.y, 3 + e.m); } break;
+      case 'autoGo': sfx.bells(.5); if (e.mars) sfx.rocket(); if (scene) scene.fly(B.stable.x - 75 + e.i * 50, B.stable.y + 100, .55, false, e.mars); break;
+      case 'autoBack': if (e.mars) { sfx.ding(); marsToast(e); if (scene) scene.cookies(B.stable.x, B.stable.y, 8); break; } sfx.ding(); toast('🛷 Auto-sleigh: ' + e.n + ' × ' + e.m + ' = ' + e.c + ' 🍪 · +' + e.likes + '♥'); if (scene) { scene.hearts(B.stable.x, B.stable.y - 30, Math.min(6, e.n)); scene.cookies(B.stable.x, B.stable.y, 3 + e.m); } break;
       case 'elfMoved': toast('🧝 An elf moved from the ' + B[e.from].name + (e.b === 'guard' ? ' to guard duty' : ' to the ' + B[e.b].name)); break;
       case 'thief': {
         const what = { mine: 'sparkle ore', shop: 'toys', pad: 'wrapped presents' }[e.b];
@@ -869,7 +918,8 @@ function drainEvents() {
       case 'dist': if (scene) scene.cookies(D[e.b].x, D[e.b].y - 50, Math.min(4, e.n)); break;
       case 'ms': toast(e.txt, e.gold); break;
       case 'built': if (scene) scene.drawStatic(); toast('🦌 Stable built! Add an auto-sleigh.', true); break;
-      case 'win': sfx.win(); $('winT').innerHTML = `You delivered <b>1,000 presents</b> in <b>${mmss(S.t)}</b>.<br>♥ ${fmt(S.likes)} likes · ${S.elves.length} elves · 🍪 ${fmt(S.cookiesAll)} cookies baked. Keep playing for fun!`; { const bt = store.get('best', 0); if (!bt || S.t < bt) store.set('best', Math.round(S.t)); } closePanel(); $('win').classList.add('show'); paused = true; save(); break;
+      case 'marsWin': sfx.win(); $('winH').textContent = 'Mars is smiling too!'; $('winT').innerHTML = `<span style="display:block">${ALIENS}</span>You delivered <b>1,000 presents to Mars</b>! The Mars kids are playing with their toys.<br>Total time ${mmss(S.t)} · 🪐 free play from here.`; closePanel(); $('win').classList.add('show'); paused = true; save(); break;
+      case 'win': sfx.win(); $('winH').textContent = 'Christmas is saved!'; $('winT').innerHTML = `You delivered <b>1,000 presents</b> in <b>${mmss(S.t)}</b>.<br>♥ ${fmt(S.likes)} likes · ${S.elves.length} elves · 🍪 ${fmt(S.cookiesAll)} cookies baked.<br><b>🚀 Next: kids on Mars want presents too!</b> Fit a rocket kit at the Reindeer Stable.`; { const bt = store.get('best', 0); if (!bt || S.t < bt) store.set('best', Math.round(S.t)); } closePanel(); $('win').classList.add('show'); paused = true; save(); break;
     }
   }
   S.ev.length = 0;
@@ -979,6 +1029,7 @@ function guardHut(g, x, y) {
   g.fillStyle(0xffd66b, 1); g.fillCircle(x, y - 66, 5);
 }
 
+const MARS = { x: 655, y: 40 };
 /* ---------- scene ---------- */
 let scene = null;
 class Works extends Phaser.Scene {
@@ -1019,7 +1070,7 @@ class Works extends Phaser.Scene {
     for (const [w, c] of [[54, 0xc3d1e3], [42, 0xd3deeb]]) { g.lineStyle(w, c, 1); for (let i = 0; i < ring.length - 1; i++) g.lineBetween(ring[i][0], ring[i][1], ring[i + 1][0], ring[i + 1][1]); g.fillStyle(c, 1); ring.forEach(([x, y]) => g.fillCircle(x, y, w / 2)); }
     g.fillStyle(0xd3deeb, 1); g.fillEllipse(500, 470, 380, 130);
     g.lineStyle(4, 0x8a5a34, 1); g.lineBetween(-300, 746, 1300, 746); g.lineBetween(-300, 733, 1300, 733); for (let x = -300; x <= 1300; x += 40) { g.fillStyle(0x8a5a34, 1); g.fillRect(x - 3, 722, 6, 32); g.fillStyle(0xffffff, 1); g.fillRect(x - 4, 718, 8, 5); }
-    for (const [x, y, s] of [[40, 100, 1.1], [335, 95, .85], [665, 95, .85], [960, 110, 1.2], [35, 400, 1.2], [970, 410, 1.1], [55, 690, .9], [950, 700, .9], [345, 700, .75], [655, 705, .75], [-60, 240, 1.3], [1060, 250, 1.3], [-60, 560, 1.2], [1060, 560, 1.2], [180, -20, 1.1], [820, -20, 1.1], [500, -40, 1], [-150, 420, 1.4], [1150, 420, 1.4], [-160, 120, 1.3], [1160, 120, 1.3], [-140, 690, 1.2], [1140, 690, 1.2]]) tree(g, x, y, s);
+    for (const [x, y, s] of [[40, 100, 1.1], [335, 95, .85], [724, 122, .8], [960, 110, 1.2], [35, 400, 1.2], [970, 410, 1.1], [55, 690, .9], [950, 700, .9], [345, 700, .75], [655, 705, .75], [-60, 240, 1.3], [1060, 250, 1.3], [-60, 560, 1.2], [1060, 560, 1.2], [180, -20, 1.1], [820, -20, 1.1], [500, -40, 1], [-150, 420, 1.4], [1150, 420, 1.4], [-160, 120, 1.3], [1160, 120, 1.3], [-140, 690, 1.2], [1140, 690, 1.2]]) tree(g, x, y, s);
     this.bMine(g); this.bShop(g); this.bWrap(g); this.bCottage(g); this.bStable(g); this.bPad(g);
     const sx = 690, sy = 490; g.fillStyle(0x9fb3cc, .4); g.fillEllipse(sx, sy, 50, 14); g.fillStyle(0xffffff, 1); g.fillCircle(sx, sy - 16, 20); g.fillCircle(sx, sy - 44, 14);
     g.fillStyle(0x333333, 1); g.fillCircle(sx - 4, sy - 47, 2); g.fillCircle(sx + 4, sy - 47, 2); g.fillCircle(sx, sy - 22, 2); g.fillCircle(sx, sy - 12, 2); g.fillStyle(0xf08a2b, 1); poly(g, [[sx, sy - 44], [sx, sy - 40], [sx + 12, sy - 42]]);
@@ -1110,7 +1161,7 @@ class Works extends Phaser.Scene {
     const s = S.santa, d = D[b]; if (this.parts.length > 160) return;
     this.parts.push({ k: 'cookie', x: s.x, y: s.y - 40, vx: (d.x - s.x + rnd(-40, 40)) / .55, vy: -260, life: .55, max: .55, r: 6, grav: 1 });
   }
-  fly(x, y, s, big) { this.flies.push({ x, y, s, t: 0, big }); }
+  fly(x, y, s, big, rocket) { this.flies.push({ x, y, s, t: 0, big, rocket }); }
   land(x, y) { this.flies.push({ x, y, s: 1, t: 0, big: true, land: true }); }
   update() {
     const now = performance.now(); const dt0 = this.lastNow ? Math.min(now - this.lastNow, 250) / 1000 : 0; this.lastNow = now;
@@ -1143,7 +1194,8 @@ class Works extends Phaser.Scene {
     { const n = S.pile, cap = SIM.pileCap(S), { x, y } = B.pad, shown = Math.min(n, 36), per = 8; let i = 0;
       for (let row = 0; i < shown && row < per; row++) for (let c = 0; c < per - row && i < shown; c++, i++) { const [a, b2] = GIFT_C[i % GIFT_C.length]; gift(g, x - 108 + c * 13 + row * 6.5, y + 58 - row * 12, 12, a, b2); }
       if (n >= cap) { const rows = Math.max(1, Math.ceil(shown / per)); g.lineStyle(3, 0xe2453c, .5 + .5 * Math.sin(T * 6)); g.strokeRoundedRect(x - 122, y + 58 - rows * 12 - 20, 124, rows * 12 + 28, 10); } }
-    if (S.lv.stable.built) S.autos.forEach((a, i) => { if (a.load) return; const x = B.stable.x - 75 + (i % 4) * 50, y = B.stable.y + 104; sleigh(g, x, y, .5, 0x3b7be0); deer(g, x + 30, y - 2, T * 2 + i, 1, .55); });
+    if (SIM.marsOn(S)) { const mx = MARS.x, my = MARS.y; g.fillStyle(0xff7a4a, .15); g.fillCircle(mx, my, 40 + Math.sin(T * 2) * 3); g.fillStyle(0xd9573a, 1); g.fillCircle(mx, my, 26); g.fillStyle(0xef7a52, 1); g.fillCircle(mx - 6, my - 6, 19); g.fillStyle(0xb8432c, 1); g.fillCircle(mx + 8, my + 6, 5); g.fillCircle(mx - 10, my + 2, 3.5); g.fillCircle(mx + 2, my - 12, 3); g.fillStyle(0xffffff, .8); g.fillEllipse(mx - 2, my - 22, 14, 5); }
+    if (S.lv.stable.built) S.autos.forEach((a, i) => { if (a.load) return; const x = B.stable.x - 75 + (i % 4) * 50, y = B.stable.y + 104; if (i < S.marsN) { g.fillStyle(0xd0d6e8, 1); poly(g, [[x - 17, y - 15], [x - 25, y - 23], [x - 20, y - 8]]); } sleigh(g, x, y, .5, i < S.marsN ? 0x7a4ad8 : 0x3b7be0); deer(g, x + 30, y - 2, T * 2 + i, 1, .55); });
     const s = S.santa;
     if (!s.away) { deer(g, B.pad.x + 96, B.pad.y + 30, T * 2, 1, .9); deer(g, B.pad.x + 70, B.pad.y + 44, T * 2 + 1, 1, .9); sleigh(g, B.pad.x + 22, B.pad.y + 44, 1); }
     const order = { mine: 0, shop: 0, wrap: 0, free: 0, guard: 0 }, ents = [];
@@ -1180,6 +1232,13 @@ class Works extends Phaser.Scene {
     }
     for (const f of this.flies) {
       let p = f.t / 2.2; if (f.land) p = 1 - p;
+      if (f.rocket) { // straight up towards Mars with a flame trail
+        const x = f.x + (MARS.x - f.x) * p * p, y = f.y + (MARS.y - f.y) * p * p;
+        for (let i = 0; i < 9; i++) { const q = i / 9; g.fillStyle(i % 2 ? 0xffd66b : 0xff6a2b, (1 - q) * .9); g.fillCircle(x - (MARS.x - f.x) * .04 * i - 30 * f.s, y + (f.y - MARS.y) * .03 * i + 6, (9 - i) * f.s + Math.sin(T * 30 + i) * 1.5); }
+        sleigh(g, x, y, f.s, 0x7a4ad8, false); g.fillStyle(0xd0d6e8, 1); poly(g, [[x - 34 * f.s, y - 30 * f.s], [x - 46 * f.s, y - 42 * f.s], [x - 40 * f.s, y - 20 * f.s]]);
+        if (f.big) santa(g, x - 6, y - 14, 0, false, 1);
+        continue;
+      }
       const x = f.x + p * p * (f.land ? -500 : 500), y = f.y - p * 340 - Math.sin(p * 3) * 20;
       sleigh(g, x, y, f.s, f.big ? 0xc8282e : 0x3b7be0, false); deer(g, x + 62 * f.s, y - 6 * f.s, T * 12, 1, .8 * f.s);
       if (f.big) santa(g, x - 6, y - 14, 0, false, 1);
