@@ -37,6 +37,10 @@ body.desk #touch{cursor:ew-resize}
 #tries{display:flex;gap:4px;align-items:center;font-size:13px}
 #tries i{width:14px;height:14px;border-radius:4px 4px 7px 7px;background:linear-gradient(#ffe39a,#e0a23a);box-shadow:0 1px 0 #7a4a12;display:inline-block}
 #tries i.gone{background:rgba(255,255,255,.15);box-shadow:none}
+#row1{display:flex;align-items:center;gap:10px;white-space:nowrap}
+#timer{font-size:17px;font-variant-numeric:tabular-nums;padding:1px 8px;border-radius:10px;background:rgba(0,0,0,.25)}
+#timer.low{color:#fff;background:#d8322b;animation:tpulse 1s ease-in-out infinite}
+@keyframes tpulse{50%{transform:scale(1.15)}}
 #zzz{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.95}
 #zzz .bar{width:84px;height:9px;border-radius:5px;background:rgba(0,0,0,.4);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 #zzz .bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#7fd3ff,#ffd15a 60%,#ff6a4a);transition:width .2s}
@@ -80,7 +84,7 @@ body:not(.desk) #bGrab small{display:none}
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:14px;color:#f1e3cf;margin:6px 0}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:16px;height:16px;border-radius:4px;display:inline-block}
-@media (max-width:560px){#hud{gap:6px;padding-left:calc(70px + env(safe-area-inset-left))}.btns{gap:6px}#tries .tl{display:none}#tries i{width:10px;height:11px}#tries{gap:2px}#goal{font-size:16px}#score{font-size:24px}#zzz .bar{width:60px}}
+@media (max-width:560px){#row1{flex-direction:column;gap:3px}#hud{gap:6px;padding-left:calc(70px + env(safe-area-inset-left))}.btns{gap:6px}#tries .tl{display:none}#tries i{width:10px;height:11px}#tries{gap:2px}#goal{font-size:16px}#score{font-size:24px}#zzz .bar{width:60px}}
 @media (max-height:520px){#mid{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 12px}#goal{font-size:17px}#score{font-size:24px}}
 button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
@@ -93,7 +97,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="banner"><h3 id="bnT"></h3><p id="bnP"></p></div>
 <div id="hud">
   <div><div id="score">0</div><div id="info"><span id="lvl">House 1</span></div></div>
-  <div id="mid"><div id="goal">Presents <b id="gN">0</b> / <span id="gG">3</span></div><div id="tries"></div><div id="zzz">Biscuit <div class="bar"><span id="zBar"></span></div></div></div>
+  <div id="mid"><div id="row1"><div id="goal">Presents <b id="gN">0</b> / <span id="gG">3</span></div><div id="timer" aria-label="Time left">⏱ <b id="tT">2:00</b></div></div><div id="tries"></div><div id="zzz">Biscuit <div class="bar"><span id="zBar"></span></div></div></div>
   <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
 </div>
 <button id="bGrab" type="button" aria-label="Drop the claw"><span>GRAB<small>Space / ↓</small></span></button>
@@ -111,7 +115,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <h1>PRESENT PINCHER</h1>
   <p><b>Pip the possum</b> has rigged a claw machine on the curtain rail. Line the claw up over a present, drop it, and pinch it into the <b>sack</b>. Fill the sack before your <b>tries</b> run out, then sneak on to the next house.</p>
   <div class="legend"><span><i style="background:#e8433a"></i>Big bows: easy to grab</span><span><i style="background:linear-gradient(135deg,#fff7c0,#d9a441 50%,#fff3b0)"></i>Shiny paper: slippery</span><span><i style="background:#a87b4f"></i>Heavy boxes: sag</span><span><i style="background:#f3d7a6"></i>Cookie plate: +1 try</span></div>
-  <p class="ctl">Stop over the middle of a present and let the claw <b>stop swinging</b> before you drop. In the first houses a <b style="color:#5fd68a">green</b> outline shows a good grab; later you're on your own. Thumping presents down wakes <b>Biscuit</b> the dog!</p>
+  <p class="ctl">Stop over the middle of a present and let the claw <b>stop swinging</b> before you drop. Each house has a <b>countdown</b>: pinch the presents before the clock runs out (spare seconds are bonus points). In the first houses a <b style="color:#5fd68a">green</b> outline shows a good grab; later you're on your own. Thumping presents down wakes <b>Biscuit</b> the dog!</p>
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Play</button></div>
   <p class="ctl" id="bestT"></p>
@@ -137,11 +141,12 @@ const STEP = 1 / 60;
 const ANCHOR_DY = RAIL_Y + 16, ROPE0 = REST_Y - (RAIL_Y + 16), ROPE_MAX = FLOOR - 70 - (RAIL_Y + 16), CLAW_MASS = 5;
 const ACC = 540, VMAX = 380; // trolley acceleration (units/s²) and top speed
 const FL = 72, PIV = 20, OPEN = .62, SHUT = -.32; // finger length, pivot offset, open/closed angles
+const TIME_FOR = r => r <= 4 ? [100, 110, 115, 140][r - 1] : Math.min(180, 160 + 5 * (r - 5)); // seconds per house (about 11 s per careful try)
 const RND = r => ({
   goal: Math.min(8, 2 + r),
+  time: TIME_FOR(r),
   tries: Math.min(2 + r, 8) + Math.max(3, 6 - Math.floor(r / 2)),
-  grip: Math.max(.6, .86 - .045 * (r - 1)),
-  tol: Math.max(14, 27 * Math.pow(.92, r - 1)), // claw-to-present offset (units) where alignment counts ~37%
+  zone: Math.max(12, 18 - 1.5 * (r - 1)), // centring zone (units): inside it grabs hold, outside they fail, luck only at the edge
   help: r, // aiming help fades: outline gone by house 3, dashed line by house 5
   count: Math.min(9 + 2 * r, 21),
   shiny: Math.min(.4, .1 + .06 * (r - 1)),
@@ -199,6 +204,8 @@ const sfx = {
   sack() { if (!ac) return; const t = ac.currentTime; noise(t, .18, .25, 'lowpass', 700, 120, 1); bells(t + .05, 1800, 6, .035); [0, 4, 7, 12].forEach((s, i) => tone('triangle', semi(659, s), 0, t + .08 + i * .06, .18, .07)); },
   perfect() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => { tone('triangle', semi(784, s), 0, t + i * .05, .2, .07); }); bells(t, 2400, 8, .03); },
   woof() { if (!ac) return; const t = ac.currentTime; [0, .26].forEach(d => { tone('square', 260, 140, t + d, .16, .12); noise(t + d, .16, .4, 'bandpass', 900, 500, 2.5); tone('sawtooth', 520, 300, t + d, .1, .04); }); },
+  clock(hi) { if (!ac) return; const t = ac.currentTime; tone('square', hi ? 1760 : 1320, 0, t, .03, .05); noise(t, .02, .1, 'bandpass', 4000, 3500, 6); },
+  timeUp() { if (!ac) return; const t = ac.currentTime; [0, -3, -6].forEach((s, i) => tone('square', semi(880, s), 0, t + i * .14, .16, .06)); },
   nope() { if (!ac) return; const t = ac.currentTime; tone('square', 140, 110, t, .16, .07); tone('square', 147, 116, t, .16, .05); },
   clear() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 7, 12, 16, 19].forEach((s, i) => { tone('triangle', semi(523, s), 0, t + i * .09, .3, .09); tone('sine', semi(1046, s), 0, t + i * .09, .2, .03); }); bells(t + .6, 2000, 10, .03); },
   sad() { if (!ac) return; const t = ac.currentTime; [0, -2, -3, -7].forEach((s, i) => tone('triangle', semi(392, s), 0, t + i * .22, .35, .09)); },
@@ -283,6 +290,7 @@ function clipRect(poly, x0, x1, y0, y1) {
   p = edge(p, q => q.y >= y0, (a, b) => lerpY(a, b, y0)); if (!p.length) return p;
   return edge(p, q => q.y <= y1, (a, b) => lerpY(a, b, y1));
 }
+const fmtT = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 /* ---------- popups ---------- */
 function pop(wx, wy, txt, cls) {
   if (!scene) return; const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = txt;
@@ -316,7 +324,7 @@ class Room extends Phaser.Scene {
     this.claw = { x: 520, v: 0, slipAt: -1, tx: null, sw: 0, vx: 0, hy: REST_Y, L: ROPE0, slack: 0, st: 'aim', t: 0, th: [OPEN, OPEN], stop: [null, null], held: null, slipT: -1 };
     // (the thin prongs are not solid: in this side view they slip past neighbouring presents, in front or behind;
     //  only the head is a body, so it lands on, slides off and gets nudged by the pile)
-    this.cBody = M.Bodies.rectangle(520, REST_Y, 54, 30, { chamfer: { radius: 9 }, frictionAir: .028, friction: .3, frictionStatic: .4, restitution: 0, collisionFilter: { group: -1 }, label: 'claw' });
+    this.cBody = M.Bodies.rectangle(520, REST_Y, 40, 30, { chamfer: { radius: 9 }, frictionAir: .028, friction: .3, frictionStatic: .4, restitution: 0, collisionFilter: { group: -1 }, label: 'claw' });
     this.cHead = this.cBody; this.fixClawMass(); this.matter.world.add(this.cBody);
     W.on('collisionstart', ev => this.onHit(ev));
     this.house = 0; this.newRound(1, true);
@@ -344,6 +352,7 @@ class Room extends Phaser.Scene {
   /* ----- rounds ----- */
   newRound(r, title) {
     this.round = r; this.cfg = RND(r); this.stolen = 0; this.goal = this.cfg.goal; this.tries = this.cfg.tries;
+    this.timeLeft = this.cfg.time; this.timeUp = false; this.holdT = 1.8; this.lastSec = -1;
     this.noise = 0; this.dog = { awake: 0, stir: 0 }; this.house = (r - 1) % HOUSES.length;
     for (const it of this.items) this.matter.world.remove(it.body);
     this.items = []; this.parts = [];
@@ -395,7 +404,7 @@ class Room extends Phaser.Scene {
   drop() {
     if (this.mode !== 'play' || this.paused) return;
     const c = this.claw, b = $('bGrab');
-    if (c.st !== 'aim' || this.tries <= 0) { if (c.st === 'aim' || this.tries <= 0) { sfx.nope(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); } return; }
+    if (c.st !== 'aim' || this.tries <= 0 || this.timeUp) { if (c.st === 'aim' || this.tries <= 0 || this.timeUp) { sfx.nope(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); } return; }
     this.tries--; this.stats.grabs++; c.st = 'down'; c.t = 0; c.slackN = 0; c.tx = null; c.stop = [null, null]; c.th = [OPEN, OPEN];
     $('hint').classList.remove('on'); sfx.drop(); this.updHud();
   }
@@ -425,9 +434,14 @@ class Room extends Phaser.Scene {
   freeBodies() { return this.items.filter(it => it !== this.claw.held).map(it => it.body); }
   // how good a grab on `it` would be with the claw at x (engagement/contacts default to ideal for the aim preview)
   // chance that a grab holds: dx = claw-to-present offset when the claw landed
-  objF(it) { if (it.cookie) return 1.05; const sizeF = it.w <= 64 ? 1 : it.w <= 118 ? 1 - (it.w - 64) / 54 * .4 : .55; return sizeF * (it.heavy ? .72 : 1) * (it.shiny ? (it.gold ? .78 : .75) : 1) * (it.bow ? 1.15 : 1); }
-  alignF(dx) { const u = dx / this.cfg.tol; return Math.exp(-u * u); }
-  gripQ(it, x, e = 1, contact = 1) { return clamp(this.cfg.grip * this.objF(it) * contact * (.5 + .5 * e), 0, .97) * this.alignF(Math.abs(it.body.position.x - x)); }
+  // the centring zone for this present: heavy, shiny and big ones need better centring, bows a little less
+  zoneFor(it, e = 1, contact = 1) {
+    const sizeF = it.cookie ? 1.1 : it.w <= 64 ? 1 : it.w <= 118 ? 1 - (it.w - 64) / 54 * .3 : .7;
+    return Math.max(8, this.cfg.zone * sizeF * (it.heavy ? .75 : 1) * (it.shiny ? (it.gold ? .7 : .75) : 1) * (it.bow ? 1.2 : 1) * contact * (.75 + .25 * e));
+  }
+  // chance a grab holds: ~97% well inside the zone, ~2% well outside, a narrow luck band around its edge
+  holdP(dx, zone) { return .99 / (1 + Math.exp((dx / zone - 1) * 9)); }
+  gripQ(it, x, e = 1, contact = 1) { return this.holdP(Math.abs(it.body.position.x - x), this.zoneFor(it, e, contact)); }
   aimTarget() {
     const c = this.claw, x = this.hx();
     const hits = M.Query.ray(this.freeBodies(), { x, y: c.hy + 20 }, { x, y: FLOOR + 5 }, 6);
@@ -445,6 +459,10 @@ class Room extends Phaser.Scene {
   /* ----- simulation ----- */
   fixedStep() {
     const dt = STEP, c = this.claw; this.T += dt;
+    if (this.mode === 'play' && !this.timeUp) {
+      if (this.holdT > 0) this.holdT -= dt; // the "House N" banner is up: the clock waits
+      else { this.timeLeft = Math.max(0, this.timeLeft - dt); if (this.timeLeft <= 0) { this.timeUp = true; sfx.timeUp(); pop(this.hx(), 300, "Time's up!", 'bad'); this.checkEnd(); } }
+    }
     const prevX = c.x;
     if (c.st === 'aim') {
       const kd = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
@@ -496,22 +514,26 @@ class Room extends Phaser.Scene {
     const cand = M.Query.region(this.freeBodies(), { min: { x: hx - 38, y: pb - 8 }, max: { x: hx + 38, y: pb + 66 } });
     let best = null, bs = 0;
     for (const b of cand) { const it = b.__it; if (!it) continue; const ox = Math.min(b.bounds.max.x, hx + 38) - Math.max(b.bounds.min.x, hx - 38), oy = Math.min(b.bounds.max.y, pb + 66) - Math.max(b.bounds.min.y, pb - 8); let sc = Math.max(0, ox) * Math.max(0, oy) * (1 - .4 * clamp((b.bounds.min.y - pb) / 60, 0, 1)); if (c.stop.includes(it)) sc *= 1.6; const lx0 = c.landX && c.landX.has(it) ? c.landX.get(it) : b.position.x; sc *= .25 + Math.exp(-Math.pow((lx0 - (c.landHx != null ? c.landHx : hx)) / 30, 2)); if (sc > bs) { bs = sc; best = it; } }
+    // what the claw actually came down on (the present right under its centre) wins over bigger neighbours
+    { const lx = c.landHx != null ? c.landHx : hx; let topY = pb + 40; for (const b of cand) { if (!b.__it) continue; const sy = this.surfaceY(b, lx); if (sy < topY) { topY = sy; best = b.__it; } } }
     c.st = 'up'; c.t = 0;
     if (!best) { this.missed(); return; }
     const tipY = (this.tip(0).y + this.tip(1).y) / 2, top = this.surfaceY(best.body, best.body.position.x);
     const e = clamp((tipY - top - 6) / 32, 0, 1);
     const touches = (c.stop[0] === best) + (c.stop[1] === best);
-    const contact = touches === 2 ? 1 : touches === 1 ? .88 : (c.th[0] <= SHUT + .01 && c.th[1] <= SHUT + .01 && e > .5 ? .85 : .6);
+    const contact = touches === 2 ? 1 : touches === 1 ? .95 : (c.th[0] <= SHUT + .01 && c.th[1] <= SHUT + .01 && e > .5 ? .92 : .65);
     const lx = c.landX && c.landX.has(best) ? c.landX.get(best) : best.body.position.x, dx = Math.abs(lx - (c.landHx != null ? c.landHx : hx));
-    const q = clamp(this.cfg.grip * this.objF(best) * contact * (.5 + .5 * e), 0, .97) * this.alignF(dx);
-    this.lastQ = q; this.lastInfo = { w: best.w, dx: Math.round(dx), e: +e.toFixed(2), touches, q: +q.toFixed(2), dy: Math.round(top - pb) };
+    const zone = this.zoneFor(best, e, contact), q = this.holdP(dx, zone);
+    this.lastQ = q; this.lastInfo = { w: best.w, dx: Math.round(dx), zone: +zone.toFixed(1), e: +e.toFixed(2), touches, q: +q.toFixed(2), dy: Math.round(top - pb) };
     // one roll decides it: a hold, a near miss that slips out on the way up, or a clean miss
     const roll = Math.random();
-    if (roll >= q && !(roll < q + .12 && q > .2)) { this.missed(best); return; }
+    // a borderline grip that fails still lifts it and visibly wobbles before it slips; a hopeless one just misses
+    if (roll >= q && q < .12) { this.missed(best); return; }
     // grabbed: carry at its current offset from the claw
     c.held = best; best.body.collisionFilter.group = -1;
     best.off = { x: best.body.position.x - hx, y: Math.max(best.body.position.y - c.hy, 15 + Math.min(best.h / 2, 30)) };
-    best.q = q; best.perfect = roll < q && dx < 4 && touches === 2; c.slipT = -1; c.slipAt = roll < q ? -1 : rnd(.25, 1.6);
+    best.q = q; best.perfect = roll < q && dx < 4 && touches === 2; c.slipT = -1; c.slipAt = roll < q ? -1 : rnd(.35, 1.2);
+    c.shaky = q < .88; if (c.shaky) { sfx.creak(); pop(best.body.position.x, best.body.bounds.min.y - 30, 'Wobbly…', 'bad'); }
     // close the fingers snugly onto the present's sides for the carry
     sfx.got(); this.possumMood = 1.2;
   }
@@ -523,18 +545,19 @@ class Room extends Phaser.Scene {
   slipCheck(dt) {
     const c = this.claw, it = c.held; if (!it) return;
     if (c.slipT >= 0) { c.slipT -= dt; if (c.slipT < 0) this.letGo(true); return; }
+    if (c.shaky) { c.creakT = (c.creakT || 0) - dt; if (c.creakT <= 0) { c.creakT = .7; sfx.creak(); } }
     if (c.slipAt >= 0) { c.slipAt -= dt; if (c.slipAt < 0) { c.slipT = .42; sfx.creak(); } }
   }
   letGo(slip) {
     const c = this.claw, it = c.held; if (!it) return;
-    c.held = null; it.body.collisionFilter.group = 0; it.dropped = 2.5;
+    c.held = null; c.shaky = false; it.body.collisionFilter.group = 0; it.dropped = 2.5;
     if (slip) { this.stats.slips++; sfx.slip(); pop(it.body.position.x, it.body.position.y - 50, 'Whoops!', 'bad'); this.possumMood = -1.2; c.th = [OPEN * .6, OPEN * .6]; }
   }
   release() { const c = this.claw; this.letGo(false); c.st = 'release'; c.t = 0; sfx.clack(); }
   driveHeld() {
     const c = this.claw, it = c.held; if (!it) return;
     const b = it.body, hx = this.hx();
-    const wob = c.slipT >= 0 ? Math.sin(this.T * 40) * 5 : 0;
+    const wob = c.slipT >= 0 ? Math.sin(this.T * 40) * 5 : c.shaky ? Math.sin(this.T * 22) * 2.2 : 0;
     const tx = hx + it.off.x + wob, ty = c.hy + it.off.y + (c.slipT >= 0 ? (.42 - c.slipT) * 20 : 0);
     M.Body.setVelocity(b, { x: clamp((tx - b.position.x) * .45, -30, 30), y: clamp((ty - b.position.y) * .45, -30, 30) });
     // fingers hug the present's sides while it is carried
@@ -575,7 +598,7 @@ class Room extends Phaser.Scene {
   checkEnd() {
     if (this.mode !== 'play' || this.pendingEnd) return;
     if (this.stolen >= this.goal) { this.pendingEnd = () => this.roundClear(); this.endT = .5; return; }
-    if (this.tries <= 0 && this.claw.st === 'aim' && !this.claw.held) {
+    if ((this.tries <= 0 || this.timeUp) && this.claw.st === 'aim' && !this.claw.held) {
       // wait for anything still tumbling towards the sack before calling it
       const flying = this.items.some(it => it.dropped > 0 && it.body.position.x < SACK_R + 40);
       if (flying) { setTimeout(() => this.checkEnd(), 400); return; }
@@ -583,10 +606,10 @@ class Room extends Phaser.Scene {
     }
   }
   roundClear() {
-    const bonus = this.tries * 15; this.score += bonus; this.mode = 'clear'; sfx.clear();
-    banner(pick(['Sack stuffed!', 'Pinched it!', 'Cheeky work!']), `House ${this.round} done · ${this.tries} spare ${this.tries === 1 ? 'try' : 'tries'} +${bonus}`, 2600);
+    const secs = Math.floor(this.timeLeft), bonus = this.tries * 15 + secs * 2; this.score += bonus; this.mode = 'clear'; sfx.clear();
+    banner(pick(['Sack stuffed!', 'Pinched it!', 'Cheeky work!']), `House ${this.round} done · ${this.tries} spare ${this.tries === 1 ? 'try' : 'tries'} + ${secs}s left · +${bonus}`, 2600);
     this.updHud();
-    setTimeout(() => { if (this.mode !== 'clear') return; this.mode = 'play'; this.newRound(this.round + 1, false); sfx.start(); banner('House ' + this.round, `Pinch ${this.goal} presents · ${this.tries} tries`, 1800); }, 2800);
+    setTimeout(() => { if (this.mode !== 'clear') return; this.mode = 'play'; this.newRound(this.round + 1, false); sfx.start(); banner('House ' + this.round, `Pinch ${this.goal} presents · ${this.tries} tries · ${fmtT(this.timeLeft)}`, 1800); }, 2800);
   }
   wakeDog() {
     this.dog.awake = 2.4; this.noise = 100; sfx.woof();
@@ -617,11 +640,13 @@ class Room extends Phaser.Scene {
       this.acc += Math.min(d, 250) / 1000; let n = 0;
       while (this.acc >= STEP && n < 8) { this.fixedStep(); this.acc -= STEP; n++; }
       if (n >= 8) this.acc = 0;
-      if (this.mode === 'play') { const b = $('bGrab'), busy = this.claw.st !== 'aim' || this.tries <= 0; b.classList.toggle('busy', busy); b.classList.toggle('ready', !busy && this.stats.grabs === 0); $('zBar').style.width = Math.round(this.noise) + '%'; }
+      if (this.mode === 'play') { const b = $('bGrab'), busy = this.claw.st !== 'aim' || this.tries <= 0 || this.timeUp; b.classList.toggle('busy', busy); b.classList.toggle('ready', !busy && this.stats.grabs === 0); $('zBar').style.width = Math.round(this.noise) + '%';
+        const sec = Math.ceil(this.timeLeft); if (sec !== this.lastSec) { this.lastSec = sec; $('tT').textContent = fmtT(sec); $('timer').classList.toggle('low', sec <= 10); if (sec <= 10 && sec > 0 && this.holdT <= 0) sfx.clock(sec <= 5); } }
     }
     this.draw();
   }
   updHud() {
+    $('tT').textContent = fmtT(Math.ceil(this.timeLeft)); $('timer').classList.toggle('low', this.timeLeft <= 10);
     $('score').textContent = this.score; $('lvl').textContent = 'House ' + this.round;
     $('gN').textContent = this.stolen; $('gG').textContent = this.goal;
     $('tries').innerHTML = '<span class="tl">Tries</span> ' + '<i></i>'.repeat(Math.max(0, this.tries));
@@ -761,7 +786,7 @@ class Room extends Phaser.Scene {
     }
     // presents
     let hlCol = 0;
-    if (hlA > 0 && tgt && tgt.it) { const q = this.gripQ(tgt.it, this.hx()); hlCol = q >= .55 ? 0x5fd68a : q >= .3 ? 0xffd65a : 0xff8a4a; }
+    if (hlA > 0 && tgt && tgt.it) { const q = this.gripQ(tgt.it, this.hx()); hlCol = q >= .85 ? 0x5fd68a : q >= .3 ? 0xffd65a : 0xff8a4a; }
     for (const it of this.items) this.drawPresent(g, it, tgt && tgt.it === it ? hlCol : 0, hlA);
     // rail with garland
     g.fillStyle(0xd9a441, 1); g.fillRect(14, RAIL_Y - 4, WW - 28, 8); g.fillStyle(0xfff0b0, .6); g.fillRect(14, RAIL_Y - 4, WW - 28, 2);
@@ -825,12 +850,12 @@ function startGame() {
   ['title', 'over', 'pause'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
   scene.paused = false; scene.mode = 'play'; scene.score = 0; scene.pendingEnd = null; scene.stats = { stolen: 0, grabs: 0, slips: 0, perfect: 0 };
   scene.newRound(1, false); sfx.start(); $('hint').classList.add('on');
-  banner('House 1', `Pinch ${scene.goal} presents · ${scene.tries} tries`, 1800);
+  banner('House 1', `Pinch ${scene.goal} presents · ${scene.tries} tries · ${fmtT(scene.timeLeft)}`, 1800);
 }
 function gameOver(s) {
   document.body.classList.remove('playing'); $('hint').classList.remove('on'); s.mode = 'over';
   const nb = s.score > best; if (nb) { best = s.score; store.set('best', best); }
-  $('oTitle').textContent = 'Out of tries!';
+  $('oTitle').textContent = s.timeUp ? 'Out of time!' : 'Out of tries!';
   $('oScore').textContent = s.score;
   $('oInfo').textContent = `${nb && s.score ? 'New best score!' : 'Best: ' + best} · reached house ${s.round} · ${s.stats.stolen} present${s.stats.stolen === 1 ? '' : 's'} pinched${s.stats.perfect ? ' · ' + s.stats.perfect + ' perfect' : ''}`;
   $('bestT').textContent = 'Best: ' + best;
