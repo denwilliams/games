@@ -716,10 +716,15 @@ function buildCity(sc,withArena){
   const mid=sc.add.graphics().setScrollFactor(.5).setDepth(-80),glow=sc.add.graphics().setScrollFactor(.5).setDepth(-79).setBlendMode(Phaser.BlendModes.ADD);
   const words=['KARAOKE','24H','NOODLE','ARCADE','LIVE','PHOTO','CAFÉ','SING','MART','BBQ','HOTEL','VINYL'];
   const cols=[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xb46bff];x=-160;let wi=0;
+  // signs stay inside their own building and off the billboard, so words never run into each other
+  const bbx=1230,BB0=bbx-30,BB1=bbx+330;
   while(x<3000){const w=rnd(130,210),h=rnd(150,240),bc=Math.random()<.5?0x2a1452:0x231044;mid.fillStyle(bc,1);mid.fillRect(x,TOP-40-h,w,h+40);
+    if(x<BB1&&x+w>BB0){for(let wy=TOP-30-h;wy<TOP-60;wy+=22)for(let wx=x+12;wx<x+w-16;wx+=24){mid.fillStyle(Math.random()<.3?0xffd99a:0x170a30,Math.random()<.3?.55:1);mid.fillRect(wx,wy,12,12)}
+      mid.fillStyle(0x351a63,1);mid.fillRect(x,TOP-40-h,w,6);x+=w+rnd(4,20);continue}
     mid.fillStyle(0x351a63,1);mid.fillRect(x,TOP-40-h,w,6);
     for(let wy=TOP-30-h;wy<TOP-60;wy+=22)for(let wx=x+12;wx<x+w-16;wx+=24){mid.fillStyle(Math.random()<.3?0xffd99a:0x170a30,Math.random()<.3?.55:1);mid.fillRect(wx,wy,12,12)}
-    const c=cols[wi%cols.length],word=words[wi%words.length];
+    const c=cols[wi%cols.length];let word=words[wi%words.length];
+    if(wi%3!==1)for(let k=0;k<words.length&&word.length*16+46>w;k++)word=words[(wi+k)%words.length];
     if(wi%3===1){const tx=x+w-30,ty=TOP-30-h+30;for(let k=0;k<Math.min(word.length,5);k++){const t=sc.add.text(tx,ty+k*26,word[k],{fontFamily:'Bungee, sans-serif',fontSize:'22px',color:hex(c),resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78);t.setShadow(0,0,hex(c),12,false,true)}
       glow.lineStyle(3,c,.9);glow.strokeRoundedRect(tx-17,ty-16,34,Math.min(word.length,5)*26+6,6)}
     else{const sw=word.length*16+30,sx=x+w/2-sw/2,sy=TOP-40-h*rnd(.45,.75);glow.fillStyle(c,.08);glow.fillRoundedRect(sx-8,sy-8,sw+16,52,10);glow.lineStyle(3,c,1);glow.strokeRoundedRect(sx,sy,sw,36,8);
@@ -727,7 +732,7 @@ function buildCity(sc,withArena){
       if(Math.random()<.4)sc.tweens.add({targets:t,alpha:.35,duration:90,yoyo:true,repeat:-1,repeatDelay:rnd(1500,5000)})}
     x+=w+rnd(4,20);wi++}
   // billboard
-  const bbx=1230;mid.fillStyle(0x12082a,1);mid.fillRect(bbx,90,300,120);glow.lineStyle(4,0xff3fa4,1);glow.strokeRect(bbx,90,300,120);
+  mid.fillStyle(0x12082a,1);mid.fillRect(bbx,90,300,120);glow.lineStyle(4,0xff3fa4,1);glow.strokeRect(bbx,90,300,120);
   sc.add.text(bbx+150,128,'K-POP',{fontFamily:'Bungee, sans-serif',fontSize:'40px',color:'#ff7ad9',resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78).setShadow(0,0,'#ff3fa4',16,false,true);
   sc.add.text(bbx+150,178,'LIVE TONIGHT',{fontFamily:'Chakra Petch, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#bffaff',resolution:2}).setOrigin(.5).setScrollFactor(.5).setDepth(-78).setShadow(0,0,'#3ef0ff',10,false,true);
   // street
@@ -742,6 +747,7 @@ function buildCity(sc,withArena){
     sg.fillStyle(0xffe9a8,.07);sg.fillTriangle(lx+30,TOP-192,lx-30,TOP+10,lx+90,TOP+10);sg.fillStyle(0xffe9a8,.12);sg.fillCircle(lx+30,TOP-192,14)}
   if(withArena){const ax=2900;
     st.fillStyle(0x1a0f30,1);st.fillRect(ax+40,TOP-150,840,118);st.fillStyle(0x2a1852,1);st.fillRect(ax+40,TOP-40,840,10);
+    st.fillStyle(0x150b2a,1);st.fillRect(ax+60,TOP-260,800,112); // a stage backdrop, so the street signs behind don't show through the truss
     st.lineStyle(4,0x6a6a80,1);st.strokeRect(ax+60,TOP-260,800,226);for(let i=ax+60;i<ax+860;i+=40){st.lineBetween(i,TOP-260,i+20,TOP-240);st.lineBetween(i+20,TOP-240,i+40,TOP-260)}
     for(const sx of [ax+70,ax+800]){st.fillStyle(0x111018,1);st.fillRect(sx,TOP-170,70,136);for(let k=0;k<3;k++){st.fillStyle(0x24202e,1);st.fillCircle(sx+35,TOP-145+k*42,16);st.fillStyle(0x0a0a10,1);st.fillCircle(sx+35,TOP-145+k*42,6)}}
     sc.add.text(ax+460,TOP-205,'NIGHT MARKET STAGE',{fontFamily:'Bungee, sans-serif',fontSize:'30px',color:'#ffc83d',resolution:2}).setOrigin(.5).setDepth(-58).setShadow(0,0,'#ff9b1a',14,false,true);
