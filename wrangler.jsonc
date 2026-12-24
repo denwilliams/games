@@ -15,7 +15,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  // Game / improvement requests. With no id, wrangler creates the namespace on first deploy.
+  // Game / improvement requests ("games-requests", created by wrangler on the first deploy).
   // The admin key is the ADMIN_KEY secret, set in the Cloudflare dashboard, never here.
-  "kv_namespaces": [{ "binding": "REQUESTS" }]
+  "kv_namespaces": [{ "binding": "REQUESTS", "id": "bc668926437542a7b66808a45f4c5c9f" }]
 }
