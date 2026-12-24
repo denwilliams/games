@@ -130,7 +130,7 @@ body.watch #ctl{display:none!important}
         <div class="lbrow"><span>Level</span><button class="chip" id="lbPrev" aria-label="Previous level">◀</button><div id="lbLv"></div><button class="chip" id="lbNext" aria-label="Next level">▶</button></div>
         <button id="lbStart">START</button>
         <p class="lbn" id="lbMsg"></p>
-        <p class="lbn">Up to 3 players, one idol each. Phones on the same wifi link straight to this screen; if they can't, their buttons go through the internet instead (a little slower). A knocked-out player gets back up when a teammate stands next to them.</p>
+        <p class="lbn">Up to 3 players, one idol each. Phones on the same wifi link straight to this screen and show the game picture too; if they can't, their buttons go through the internet instead (a little slower). A knocked-out player gets back up when a teammate stands next to them.</p>
         <button id="lbEnd">End session</button>
       </div>
     </div>
@@ -1339,19 +1339,43 @@ function netConnect(){clearTimeout(NET.rt);if(!NET.code)return;try{NET.ws&&NET.w
     if(NET.want)NET.rt=setTimeout(netConnect,Math.min(8000,400*Math.pow(2,NET.retry++)))}}
 function netEnd(quiet){const ws=NET.ws,peers=[...NET.peers.values()];if(!quiet)for(const pe of peers)netSend(pe,{k:'end'});
   NET.want=false;NET.code=NET.key=null;NET.ws=null;NET.open=false;NET.peers=new Map();NET.qr='';clearTimeout(NET.rt);
-  try{sessionStorage.removeItem('starlit-room')}catch(e){}if(NET.lock){NET.lock.release().catch(()=>{});NET.lock=null}
+  try{sessionStorage.removeItem('starlit-room')}catch(e){}setTimeout(tvStopIdle,500);if(NET.lock){NET.lock.release().catch(()=>{});NET.lock=null}
   setTimeout(()=>{for(const pe of peers){try{pe.pc&&pe.pc.close()}catch(e){}}try{ws&&ws.close(1000)}catch(e){}},400);lobbyRender()}
 // The phone makes the WebRTC offer; this screen answers. Signalling always goes over the room socket.
-function peerRTC(pe,sdp){try{pe.pc&&pe.pc.close()}catch(e){}pe.dc=pe.di=null;pe.pc=null;
+function peerRTC(pe,sdp){try{pe.pc&&pe.pc.close()}catch(e){}pe.dc=pe.di=pe.vtx=null;pe.pc=null;
   if(!window.RTCPeerConnection){wsTo(pe.pid,{k:'nortc'});return}
   let pc;try{pc=new RTCPeerConnection({iceServers:ICE})}catch(e){wsTo(pe.pid,{k:'nortc'});return}
   pe.pc=pc;pe.pcT=performance.now();
   pc.onicecandidate=e=>{if(e.candidate)wsTo(pe.pid,{k:'ice',c:e.candidate.toJSON()})};
-  pc.ondatachannel=e=>{const ch=e.channel;ch.onmessage=ev=>{if(typeof ev.data!=='string'||ev.data.length>2000)return;let d;try{d=JSON.parse(ev.data)}catch(_){return}peerData(pe.pid,d,'direct')};
+  pc.ondatachannel=e=>{const ch=e.channel;ch.onmessage=ev=>{if(typeof ev.data!=='string'||ev.data.length>TV.maxSdp)return;let d;try{d=JSON.parse(ev.data)}catch(_){return}
+      if(d&&d.k==='voffer'){if(pe.pc===pc&&typeof d.sdp==='string')peerVideo(pe,pc,d.sdp);return}
+      if(ev.data.length<=2000)peerData(pe.pid,d,'direct')};
     if(ch.label==='in')pe.di=ch;else{pe.dc=ch;ch.onopen=()=>{pushState(pe,true);lobbyRender()};ch.onclose=()=>{if(pe.dc===ch){pe.dc=null;if(!pe.ws)pe.last=0;lobbyRender()}}}};
   pc.onconnectionstatechange=()=>{if(pe.pc===pc)lobbyRender()};
   (async()=>{await pc.setRemoteDescription({type:'offer',sdp});for(const c of pe.ice.splice(0))pc.addIceCandidate(c).catch(()=>{});
     await pc.setLocalDescription(await pc.createAnswer());wsTo(pe.pid,{k:'answer',sdp:pc.localDescription.sdp})})().catch(()=>{})}
+// Live view: a phone on the direct link sends a second offer over the data channel asking for video;
+// this screen answers with its game canvas as a video track. One capture is shared by all phones,
+// with a bitrate and frame-rate cap per phone. The relay (room socket) never carries video.
+const TV={fps:30,kbps:1500,scale:1,maxSdp:20000,stream:null,busy:0};window.__tv=TV;
+function tvTrack(){const old=TV.stream&&TV.stream.getVideoTracks()[0];if(old&&old.readyState==='live')return old;
+  const cv=game&&game.canvas;if(!cv||typeof cv.captureStream!=='function')return null;
+  try{TV.stream=cv.captureStream(TV.fps)}catch(e){TV.stream=null;return null}
+  const t=TV.stream.getVideoTracks()[0];if(t&&'contentHint' in t)t.contentHint='motion';return t||null}
+function tvStopIdle(){if(!TV.stream||TV.busy)return;for(const pe of NET.peers.values())if(pe.vtx&&pe.pc&&!/closed|failed/.test(pe.pc.connectionState))return;
+  for(const t of TV.stream.getTracks())t.stop();TV.stream=null}
+async function peerVideo(pe,pc,sdp){const say=d=>{const dc=pe.dc;if(pe.pc===pc&&dc&&dc.readyState==='open')try{dc.send(JSON.stringify(d))}catch(e){}};
+  let ok=false;TV.busy++;
+  try{await pc.setRemoteDescription({type:'offer',sdp});
+    const tx=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='video'),tr=tx&&tvTrack();
+    if(tr){tx.direction='sendonly';await tx.sender.replaceTrack(tr);ok=true}
+    await pc.setLocalDescription(await pc.createAnswer());say({k:'vanswer',sdp:pc.localDescription.sdp});
+    if(!ok)return say({k:'vno'});
+    pe.vtx=tx;const P=tx.sender.getParameters();if(!P.encodings||!P.encodings.length)P.encodings=[{}];
+    Object.assign(P.encodings[0],{maxBitrate:TV.kbps*1000,maxFramerate:TV.fps,scaleResolutionDownBy:TV.scale});
+    try{await tx.sender.setParameters(Object.assign({},P,{degradationPreference:'maintain-framerate'}))}catch(e){await tx.sender.setParameters(P).catch(()=>{})}}
+  catch(e){if(!ok)say({k:'vno'})}
+  finally{TV.busy--}}
 function peerData(pid,d,via){if(!d||typeof d.k!=='string'||!/^[a-z0-9]{8,24}$/.test(pid))return;let pe=NET.peers.get(pid);
   if(!pe){if(NET.peers.size>=8)return;pe=newPeer(pid)}const now=performance.now();pe.last=now;pe.left=false;
   const I=pe.I,bump=k=>{I[k]=Math.min(2,I[k]+1)};
@@ -1369,6 +1393,7 @@ function padState(pe){const sc=window.__scene,g=sc&&sc.mp?sc:null,p=g&&g.ps.find
 function pushState(pe,force){const s=padState(pe),j=JSON.stringify(s),now=performance.now();if(!force&&j===pe.sent&&now-pe.sentT<1500)return;pe.sent=j;pe.sentT=now;netSend(pe,s)}
 function pushAll(force){for(const pe of NET.peers.values())if(netLive(pe)&&!pe.left)pushState(pe,force)}
 setInterval(()=>{if(!NET.code)return;pushAll(false);
+  tvStopIdle();
   if(!mpInGame()){const now=performance.now();let ch=false;for(const [id,pe] of NET.peers)if(pe.left||!netLive(pe)&&now-pe.last>30000){try{pe.pc&&pe.pc.close()}catch(e){}NET.peers.delete(id);ch=true}if(ch)mpAssign()}
   if(lobbyOpen())lobbyRender()},200);
 setInterval(()=>{if(NET.ws&&NET.open)try{NET.ws.send('ping')}catch(e){}},25000);

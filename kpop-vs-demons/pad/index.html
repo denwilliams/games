@@ -74,6 +74,34 @@ p{margin:8px 0;font-size:clamp(14px,3.4vmin,18px);line-height:1.4;color:#e9dcff}
 #note.show{display:block}
 #note .rv{height:10px;border-radius:5px;background:#2a1c4a;margin-top:8px;overflow:hidden}#note .rv div{height:100%;width:0;background:#9dff3a}
 #wake{font-size:13px;color:#a898c8}
+/* Live view: the big screen's picture, on a direct link only. It sits above the controls' thumb areas. */
+#tv{position:absolute;display:none;pointer-events:none;z-index:0}
+body.tv #tv{display:block}
+#vid{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 0;background:transparent}
+#tvMsg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:none;padding:6px 14px;border-radius:12px;background:rgba(10,5,23,.82);font:700 14px 'Chakra Petch',sans-serif;color:var(--ink);white-space:nowrap}
+#tvMsg.show{display:block}
+#tvnote{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:none;width:max-content;max-width:min(92%,330px);text-align:center;padding:4px 12px;border-radius:12px;border:1.5px solid #6a5a8a;background:rgba(20,10,44,.82);font:700 12px/1.3 'Chakra Petch',sans-serif;color:var(--dim);pointer-events:none;z-index:4}
+#tvnote.show{display:block}
+@media (orientation:portrait){#tvnote{top:28px}}
+@media (orientation:landscape){#tvnote{left:24%;max-width:min(44%,300px)}}
+@media (orientation:landscape){
+  body.tv #tv{top:4px;left:25vw;right:25vw;bottom:calc(min(30vmin,150px) + max(14px,5vh) + 8px)}
+  body.tv #bS{right:max(16px,4vw)}
+  body.tv #stick{left:max(14px,3vw);top:auto;bottom:max(14px,5vh)}
+  body.tv #note{left:max(10px,2vw);width:min(23vw,250px);top:6px}
+}
+@media (orientation:portrait){
+  body.tv #tv{top:4px;left:0;right:0;height:min(56.25vw,27%)}
+  body.tv #rot{display:none!important}
+  body.tv #btns{top:calc(min(56.25vw,27%) + 6px);bottom:36%;height:auto}
+  body.tv #zone{height:36%}
+  body.tv #bA{--s:min(40vmin,200px);right:6vw;bottom:12px}
+  body.tv #bJ{--s:min(28vmin,140px);right:calc(6vw + min(40vmin,200px) + 12px);bottom:12px}
+  body.tv #bS{--s:min(24vmin,120px);right:calc(6vw + min(40vmin,200px) + 12px + min(2vmin,10px));bottom:calc(20px + min(28vmin,140px))}
+  body.tv #note{left:auto;right:4vw;width:min(50vw,260px);top:calc(min(56.25vw,27%) + 8px);bottom:auto}
+}
+body.tv #note{padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.3}
+body.tv #note .rv{height:8px;margin-top:6px}
 .err{color:#ff8a9a}
 </style>
 </head>
@@ -85,7 +113,9 @@ p{margin:8px 0;font-size:clamp(14px,3.4vmin,18px);line-height:1.4;color:#e9dcff}
     <div id="tags"><span id="mode" class="tag">CONNECTING</span><span id="room" class="tag">----</span><button id="menuB" aria-label="Menu">☰</button></div>
   </div>
   <div id="play">
+    <div id="tv"><video id="vid" muted playsinline autoplay disablepictureinpicture aria-label="Live picture from the big screen"></video><div id="tvMsg"></div></div>
     <div id="rot">Turn your phone sideways for bigger buttons</div>
+    <div id="tvnote" role="status"></div>
     <div id="zone" aria-label="Move: touch and drag"><div id="stick"><div id="knob"></div></div><div class="lab">DRAG TO MOVE</div></div>
     <div id="btns">
       <button class="b" id="bS" aria-label="Encore special">ENCORE</button>
@@ -131,7 +161,7 @@ function show(id){for(const o of ['join','pick','msg','menu'])$(o).classList.tog
 function msg(t,p,btns){$('msgT').textContent=t;$('msgP').textContent=p||'';const b=$('msgB');b.textContent='';
   for(const [lab,fn,cls] of btns||[]){const e=document.createElement('button');e.className=cls||'big';e.textContent=lab;e.onclick=fn;b.appendChild(e)}show('msg')}
 function setMode(m){N.mode=m;const e=$('mode');e.className='tag '+m;e.textContent=m==='direct'?'DIRECT':m==='relay'?'RELAY':'LINKING…';
-  e.title=m==='direct'?'Talking straight to the big screen over wifi':m==='relay'?'Buttons go through the internet (a little slower)':''}
+  e.title=m==='direct'?'Talking straight to the big screen over wifi':m==='relay'?'Buttons go through the internet (a little slower)':'';tvShow()}
 
 /* ---------- connection: WebSocket to the room, then a direct WebRTC link if possible ---------- */
 function wsSend(d){if(N.ws&&N.wsOpen){try{N.ws.send(JSON.stringify({t:'m',d}));return true}catch(e){}}return false}
@@ -158,13 +188,14 @@ function connect(){if(!N.code)return;clearTimeout(N.rt);N.want=true;
 function stop(t,p,rejoin){N.want=false;stopRTC();try{N.ws&&N.ws.close()}catch(e){}
   msg(t,p,[[rejoin?'ENTER A CODE':'TRY AGAIN',()=>{if(rejoin){N.code=null;history.replaceState(null,'',location.pathname);show('join')}else connect()}]])}
 function hello(){send({k:'hi',fi:N.fi>=0?N.fi:undefined})}
-function stopRTC(){clearTimeout(N.timer);try{N.pc&&N.pc.close()}catch(e){}N.pc=N.dc=N.di=null}
+function stopRTC(){clearTimeout(N.timer);try{N.pc&&N.pc.close()}catch(e){}N.pc=N.dc=N.di=null;tvStop()}
 function startRTC(){stopRTC();
   if(!window.RTCPeerConnection){setMode('relay');return}
   setMode('connecting');
   let pc;try{pc=new RTCPeerConnection({iceServers:ICE})}catch(e){setMode('relay');return}
   N.pc=pc;const di=pc.createDataChannel('in',{ordered:false,maxRetransmits:0}),dc=pc.createDataChannel('btn');N.di=di;N.dc=dc;
-  dc.onopen=()=>{if(N.pc!==pc)return;clearTimeout(N.timer);setMode('direct');hello()};
+  dc.onopen=()=>{if(N.pc!==pc)return;clearTimeout(N.timer);setMode('direct');hello();tvStart(pc,dc)};
+  pc.ontrack=e=>{if(N.pc===pc&&e.track.kind==='video')tvTrack(e.track)};
   dc.onclose=()=>{if(N.pc===pc&&N.mode==='direct')setMode('relay')};
   dc.onmessage=di.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}onData(d,'dc')};
   pc.onicecandidate=e=>{if(e.candidate)wsSend({k:'ice',c:e.candidate.toJSON()})};
@@ -176,6 +207,8 @@ function onData(d){if(!d||typeof d.k!=='string')return;
   if(d.k==='answer'&&N.pc&&typeof d.sdp==='string'){N.pc.setRemoteDescription({type:'answer',sdp:d.sdp}).catch(()=>{})}
   else if(d.k==='ice'&&N.pc&&d.c){N.pc.addIceCandidate(d.c).catch(()=>{})}
   else if(d.k==='nortc'){stopRTC();setMode('relay')}
+  else if(d.k==='vanswer'&&N.pc&&typeof d.sdp==='string'){const pc=N.pc;pc.setRemoteDescription({type:'answer',sdp:d.sdp}).catch(()=>{if(N.pc===pc)tvSet('none')})}
+  else if(d.k==='vno')tvSet('none')
   else if(d.k==='st')state(d)
   else if(d.k==='end'){N.want=false;stopRTC();try{N.ws.close()}catch(e){}msg('SESSION ENDED','The big screen ended the game. Thanks for playing!',[['ENTER A CODE',()=>{N.code=null;N.st=null;history.replaceState(null,'',location.pathname);show('join')}]])}}
 
@@ -191,9 +224,10 @@ function state(s){const prev=N.st;N.st=s;
   if(menu){if(s.ph==='lobby'||s.fi<0)renderPick(s)}
   else if(s.ph==='lobby'||s.fi<0){renderPick(s);show('pick')}
   else if(s.ph==='pause')msg('PAUSED','The big screen paused the game.');
-  else if(s.ph==='over')msg('ROUND OVER','Look at the big screen to see how you did.');
+  else if(s.ph==='over'&&!tvLive())msg('ROUND OVER','Look at the big screen to see how you did.');
   else show(null);
   if(s.ph==='wait'){nt.classList.add('show');$('noteT').textContent='Waiting for a dropped controller to come back…';$('rvw').style.display='none'}
+  else if(s.ph==='over'&&tvLive()){nt.classList.add('show');$('noteT').textContent='ROUND OVER · the big screen picks what happens next.';$('rvw').style.display='none'}
   else if(s.ph==='play'&&s.dn){nt.classList.add('show');$('noteT').textContent='DOWN! A teammate can bring you back by standing next to you.';$('rvw').style.display='';$('rv').style.width=(s.rv*100)+'%'}
   else nt.classList.remove('show');
   if(prev&&prev.dn&&!s.dn&&s.ph==='play'&&navigator.vibrate)navigator.vibrate([30,40,30])}
@@ -202,6 +236,40 @@ function renderPick(s){const box=$('fis');if(!box.children.length)FIGHTERS.forEa
   [...box.children].forEach((b,i)=>{const me=s.fi===i,tk=!me&&(s.taken||[]).includes(i);b.classList.toggle('me',me);b.classList.toggle('taken',tk);b.children[2].textContent=me?'YOU':tk?'TAKEN':'';b.disabled=tk||s.ph!=='lobby'});
   $('pickT').textContent=s.fi>=0?'P'+s.slot+' · PICK YOUR IDOL':'GAME IS FULL';
   $('pickP').textContent=s.fi<0?'Three players are already in. You can watch, or wait for a free spot.':s.ph==='lobby'?'Waiting for the big screen to press START.':'You join in as soon as the next fight starts.'}
+
+/* ---------- live view: the big screen's picture as a video, over the direct link only ----------
+   Once the direct link is up, this phone asks for a video track by sending a second offer (with a
+   receive-only video line) over the data channel; the big screen answers the same way with its game
+   canvas (canvas.captureStream). The relay can't carry video, so relayed phones just show a note. */
+const V={st:'',t:0,mt:0,track:null},vid=$('vid');
+const tvLive=()=>N.mode==='direct'&&V.st==='live';
+function tvShow(){const live=tvLive(),was=document.body.classList.contains('tv');document.body.classList.toggle('tv',live);
+  const t=N.mode==='relay'?'Live view needs a direct link (same wifi). Watch the big screen for now.':N.mode!=='direct'?'':
+    V.st==='none'?'No live view from this big screen. Watch it for now.':V.st==='wait'?'Starting live view…':'';
+  const n=$('tvnote');n.textContent=t;n.classList.toggle('show',!!t&&!live);
+  if(live!==was&&N.st&&N.st.ph==='over'&&!$('menu').classList.contains('show'))state(N.st)}
+function tvSet(st){if(V.st===st)return;V.st=st;clearTimeout(V.t);tvShow()}
+function tvMsg(t){const m=$('tvMsg');m.textContent=t||'';m.classList.toggle('show',!!t)}
+function tvStop(){clearTimeout(V.t);clearTimeout(V.mt);V.track=null;try{vid.srcObject=null}catch(e){}tvMsg('');V.st='';tvShow()}
+function tvStart(pc,dc){
+  if(!pc.addTransceiver||typeof vid.play!=='function'||!('srcObject' in vid))return tvSet('none');
+  let tx;try{tx=pc.addTransceiver('video',{direction:'recvonly'})}catch(e){return tvSet('none')}
+  // H.264 first (hardware decode on phones, hardware encode on many big screens); every other codec stays as a fallback
+  try{const all=RTCRtpReceiver.getCapabilities('video').codecs,h=c=>/h264/i.test(c.mimeType),k=c=>(/packetization-mode=1/.test(c.sdpFmtpLine||'')?0:2)+(/profile-level-id=42e0/.test(c.sdpFmtpLine||'')?0:1);
+    if(tx.setCodecPreferences&&all.some(h))tx.setCodecPreferences(all.filter(h).sort((a,b)=>k(a)-k(b)).concat(all.filter(c=>!h(c))))}catch(e){}
+  tvSet('wait');
+  pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>{if(N.pc===pc&&dc.readyState==='open')dc.send(JSON.stringify({k:'voffer',sdp:pc.localDescription.sdp}))}).catch(()=>{if(N.pc===pc)tvSet('none')});
+  // an older big-screen page doesn't know about live view and never answers
+  V.t=setTimeout(()=>{if(N.pc===pc&&V.st==='wait')tvSet('none')},9000)}
+function tvPlay(){if(!vid.srcObject)return;const p=vid.play();if(p&&p.then)p.then(()=>{if(/Tap/.test($('tvMsg').textContent))tvMsg('')},()=>tvMsg('Tap anywhere to show the picture'))}
+function tvTrack(tr){V.track=tr;vid.srcObject=new MediaStream([tr]);tvPlay();
+  // frames stop while the big screen is hidden or busy: say so rather than freeze silently
+  tr.onmute=()=>{clearTimeout(V.mt);V.mt=setTimeout(()=>{if(V.track===tr&&tr.muted)tvMsg('Picture paused…')},1500)};
+  tr.onunmute=()=>{clearTimeout(V.mt);if(V.track===tr&&/paused/.test($('tvMsg').textContent))tvMsg('')};
+  tr.onended=()=>{if(V.track===tr)tvSet('none')}}
+const tvGot=()=>{if(vid.videoWidth>0&&V.track&&V.st!=='live')tvSet('live')};
+['loadedmetadata','resize','playing'].forEach(n=>vid.addEventListener(n,tvGot));
+document.addEventListener('pointerdown',()=>{if(vid.srcObject&&vid.paused)tvPlay()},true);
 
 /* ---------- controls ---------- */
 const IN={x:0,y:0,h:false,s:0,last:0,dirty:false};
