@@ -101,7 +101,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </svg>
   <h1>CHIMNEY DROP</h1>
   <p>It's Christmas Eve over the sleepy streets of <b>Tinsel Bay</b> and Santa's running late. Each wishing house floats a bubble showing the <b>colour</b> of present it wants. Drop that colour down its <b>chimney</b>!</p>
-  <p>Presents keep the sleigh's speed as they fall, so <b>let go early</b>. Close is good enough: a present that lands on the <b>right roof</b> hops into the chimney. Santa flies <b>faster</b> street by street. Later, gusts of <b>wind</b> push presents about, and owls and fruit bats fly past: when you see a <b>!</b>, wait for the bird to pass, then drop. Every home you deliver to <b>lights up</b> for Christmas.</p>
+  <p>Presents keep the sleigh's speed as they fall, so <b>let go early</b>. Aim for the <b>chimney</b>: the ring turns <b>green</b> for a clean drop and <b>yellow</b> for a close one that still slides in. Santa flies <b>faster</b> street by street. Later, gusts of <b>wind</b> push presents about, and owls and fruit bats fly past: when you see a <b>!</b>, wait for the bird to pass, then drop. Every home you deliver to <b>lights up</b> for Christmas.</p>
   <p class="ctl" id="ctlText"></p>
   <div class="row"><button id="play" type="button">Fly!</button></div>
   <p class="ctl" id="bestT"></p>
@@ -150,7 +150,8 @@ const DIFF = (d, t = 0, del = 0) => ({
 // spirit costs grow from half to full between progress 4 and 24, so early slips are cheap
 const PEN = { wrong: 10, missed: 12, oops: 3 };
 const G = 640, PR = 9; // gravity, present half-size
-const CATCH = 30; // extra chimney mouth width each side for a wishing house (chimney is 26 wide)
+// wishing chimney zone, measured from the chimney centre: clean drop within ±CLEAN, a "Close one!" that slides in out to ±CLOSE
+const CLEAN = 18, CLOSE = 33; // 36 px clean, 66 px in all (the chimney itself is 26 px wide)
 
 /* ---------- sound ---------- */
 let ac = null, master = null, musicBus = null, noiseBuf = null;
@@ -352,7 +353,8 @@ class Town extends Phaser.Scene {
     for (const h of this.houses) {
       if (x < h.x - 60 || x > h.x + h.w + 60) continue;
       const c = this.chim(h);
-      if (py + PR < c.top && y + PR >= c.top && Math.abs(x - c.cx) <= c.hw + (this.wants(h) ? CATCH : 5)) return { k: 'in', h, c, y: c.top - PR };
+      const dx = Math.abs(x - c.cx);
+      if (py + PR < c.top && y + PR >= c.top && dx <= (this.wants(h) ? CLOSE : CLEAN)) return { k: dx <= CLEAN ? 'in' : 'near', h, c, y: c.top - PR };
     }
     let best = null;
     for (const h of this.houses) {
@@ -366,11 +368,13 @@ class Town extends Phaser.Scene {
     if (y + PR >= this.GY) return { k: 'ground', h: null, y: this.GY - PR };
     return null;
   }
-  /* would this present colour be delivered by that contact? 'in' / 'close' / 'wrong' / 'oops' */
+  /* would this present colour be delivered by that contact? 'in' / 'close' / 'wrong' / 'oops'.
+     Only the chimney zone counts: a roof landing is a miss, whatever the colour. */
   outcome(ct, col) {
-    if (!ct.h || !this.wants(ct.h)) return ct.k === 'in' ? 'wrong' : 'oops';
+    if (ct.k !== 'in' && ct.k !== 'near') return 'oops';
+    if (!ct.h || !this.wants(ct.h)) return 'wrong';
     if (!ct.h.wishes.includes(col)) return 'wrong';
-    return ct.k === 'in' ? 'in' : ct.k === 'ground' ? 'oops' : 'close';
+    return ct.k === 'in' ? 'in' : 'close';
   }
   pen(k) { const e = .5 + .5 * clamp((this.prog() - 4) / 20, 0, 1); return Math.max(1, Math.round(PEN[k] * e)); }
   birdY(b, t) { const ph = b.ph + t * (b.k === 'owl' ? 7 : 11); return this.SY + b.yo + Math.sin(ph * .25) * (b.k === 'owl' ? 26 : 10); }
@@ -485,12 +489,12 @@ class Town extends Phaser.Scene {
   birdFair(b) {
     const birds = this.birds.concat(b), step = .06, N = 134, S = [];
     for (let i = 0; i <= N; i++) S.push(this.predict(i * step, birds));
-    const hs = new Set(); for (const r of S) if (r.ct && r.ct.h && r.ct.k !== 'ground' && this.wants(r.ct.h)) hs.add(r.ct.h);
+    const hs = new Set(); for (const r of S) if (r.ct && r.ct.h && (r.ct.k === 'in' || r.ct.k === 'near') && this.wants(r.ct.h)) hs.add(r.ct.h);
     for (const h of hs) {
       let lastBlock = -1;
-      for (let i = 0; i <= N; i++) if (S[i].ct && S[i].ct.h === h && S[i].bonk) lastBlock = i;
+      for (let i = 0; i <= N; i++) if (S[i].ct && S[i].ct.h === h && S[i].ct.k !== 'roof' && S[i].ct.k !== 'side' && S[i].bonk) lastBlock = i;
       if (lastBlock < 0) continue;
-      let run = 0; for (let i = lastBlock + 1; i <= N; i++) { if (S[i].ct && S[i].ct.h === h && !S[i].bonk) run++; else if (run) break; }
+      let run = 0; for (let i = lastBlock + 1; i <= N; i++) { if (S[i].ct && S[i].ct.h === h && S[i].ct.k !== 'roof' && S[i].ct.k !== 'side' && !S[i].bonk) run++; else if (run) break; }
       if (run * step < .5 + .25 * (h.wishes.length - 1)) return false;
     }
     return true;
@@ -675,6 +679,11 @@ class Town extends Phaser.Scene {
     // stocking + wish bubble
     if (h.want0 && !h.missed && h.wishes.length) {
       const col = COLS[h.wishes[0]];
+      // the drop zone over the chimney: green = clean drop, yellow ends = close one
+      const zy = c.top - 10, pu = .8 + .2 * Math.sin(T * 4 + h.seed);
+      gf.fillStyle(0xffe27a, .14 * pu); gf.fillEllipse(c.cx, zy + 2, CLOSE * 2 + 14, 22);
+      g.fillStyle(0xffd34d, .85 * pu); g.fillRoundedRect(c.cx - CLOSE, zy, CLOSE * 2, 4, 2);
+      g.fillStyle(0x7cf29a, .95 * pu); g.fillRoundedRect(c.cx - CLEAN, zy - 1, CLEAN * 2, 6, 3);
       g.fillStyle(col.c, 1); g.fillRect(c.cx - 5, c.top + 6, 9, 13); g.fillRect(c.cx - 5, c.top + 15, 14, 6); g.fillStyle(0xffffff, 1); g.fillRect(c.cx - 6, c.top + 4, 11, 4);
       gf.fillStyle(col.c, .25); gf.fillCircle(c.cx, c.top + 12, 14);
       const n = h.wishes.length, bw = 38 * n + 8, bh = 40, by = c.top - 50 + Math.sin(T * 2.4 + h.seed) * 4, bx = c.cx;
@@ -733,8 +742,10 @@ class Town extends Phaser.Scene {
         // dropping now would hit the bird: show a red cross where it would happen
         const x = P.bonk.x, y = P.bonk.y, r = 8 + Math.sin(T * 10) * 1.5; g.lineStyle(4, 0xff5a4a, .9); g.lineBetween(x - r, y - r, x + r, y + r); g.lineBetween(x - r, y + r, x + r, y - r);
       } else {
-        const col = P.o === 'in' || P.o === 'close' ? 0x7cf29a : P.hit ? 0xff8a8a : 0xffffff;
-        g.lineStyle(2, col, (.55 + .3 * Math.sin(T * 8)) * fade); g.strokeCircle(P.x, P.y, 11);
+        const col = P.o === 'in' ? 0x7cf29a : P.o === 'close' ? 0xffd34d : P.o === 'wrong' && P.hit ? 0xff8a8a : 0xffffff;
+        const good = P.o === 'in' || P.o === 'close';
+        if (good) { g.fillStyle(col, .35); g.fillCircle(P.x, P.y, 12); }
+        g.lineStyle(good ? 3.5 : 2, col, (good ? .9 : .55 + .3 * Math.sin(T * 8)) * (good ? 1 : fade)); g.strokeCircle(P.x, P.y, good ? 13 : 11);
       }
     }
     for (const p of this.presents) {
