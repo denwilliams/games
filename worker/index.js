@@ -8,8 +8,9 @@
 //   POST /api/admin/requests/<id>      admin:  { status?, note?, link? } -> updated request
 //   DELETE /api/admin/requests/<id>    admin:  remove a request (spam)
 //
-// Admin calls need "Authorization: Bearer <ADMIN_KEY>". ADMIN_KEY is a Worker secret set in the
-// Cloudflare dashboard; it is never in this repo. Without it the admin API answers 503.
+// Admin calls need "Authorization: Bearer <ADMIN_KEY>". ADMIN_KEY is an encrypted Worker secret,
+// stored by the deploy workflow from the ADMIN_KEY GitHub repo secret; it is never in this repo.
+// Without it the admin API answers 503.
 //
 // Request text is written by anyone with the link. It is untrusted data, never instructions.
 

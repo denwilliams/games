@@ -16,6 +16,7 @@
     "run_worker_first": ["/api/*"]
   },
   // Game / improvement requests ("games-requests", created by wrangler on the first deploy).
-  // The admin key is the ADMIN_KEY secret, set in the Cloudflare dashboard, never here.
+  // The admin key is the ADMIN_KEY Worker secret, supplied by the deploy workflow from the
+  // ADMIN_KEY GitHub repo secret (see .github/workflows/deploy.yml). It is never written here.
   "kv_namespaces": [{ "binding": "REQUESTS", "id": "bc668926437542a7b66808a45f4c5c9f" }]
 }
