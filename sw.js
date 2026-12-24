@@ -17,7 +17,7 @@ const CORE = PREFIX + 'core-' + VERSION;      // pages and same-origin assets
 const EXT = PREFIX + 'ext-' + VERSION;        // CDN libraries and fonts
 const NAV_TIMEOUT = 4000;                     // ms before a slow page load falls back to cache
 
-const PRECACHE = ['/', '/home.js', '/manifest.webmanifest', '/favicon.png',
+const PRECACHE = ['/', '/changelog.json', '/home.js', '/manifest.webmanifest', '/favicon.png',
   '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -68,7 +68,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     if (url.pathname === '/sw.js') return;
     const d = req.destination;
-    if (d === 'script' || d === 'style' || d === 'document' || d === 'iframe') event.respondWith(networkFirst(req, CORE));
+    if (d === 'script' || d === 'style' || d === 'document' || d === 'iframe' || url.pathname.endsWith('.json')) event.respondWith(networkFirst(req, CORE));
     else event.respondWith(staleWhileRevalidate(req, CORE, event));
     return;
   }

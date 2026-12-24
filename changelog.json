@@ -1,0 +1,23 @@
+[
+{"date":"2026-12-24","kind":"site","game":"Games","path":"/","text":"This What's new list, so you can see what changed."},
+{"date":"2026-12-24","kind":"site","game":"Games","path":"/","text":"New Ideas button: ask for a new game or a change to one."},
+{"date":"2026-12-24","kind":"improve","game":"North Pole Works","path":"/north-pole-works/","text":"Cookie boosts by the cookie, an auto cookie distributor, and less waiting on ore."},
+{"date":"2026-12-24","kind":"fix","game":"North Pole Works","path":"/north-pole-works/","text":"Fixed a freeze when lots of toys piled up, and + can now borrow an elf from a busy station."},
+{"date":"2026-12-24","kind":"new","game":"North Pole Works","path":"/north-pole-works/","text":"Run Santa's workshop: dig ore, build toys, wrap presents and fly the sleigh."},
+{"date":"2026-12-24","kind":"site","game":"Games","path":"/","text":"New Share button with a QR code so friends can open the games."},
+{"date":"2026-12-24","kind":"improve","game":"Wrap Rush","path":"/wrap-rush/","text":"The first shift is now a short 40-second warm-up."},
+{"date":"2026-12-24","kind":"new","game":"Wrap Rush","path":"/wrap-rush/","text":"Wrap presents in the right order with the right paper, ribbon, bow and tag, fast."},
+{"date":"2026-12-24","kind":"improve","game":"Chimney Drop","path":"/chimney-drop/","text":"Aim for the chimney again, with a green and yellow target that shows where a drop counts."},
+{"date":"2026-12-24","kind":"improve","game":"Present Pincher","path":"/present-pincher/","text":"A countdown for each house, and good aim now decides a grab instead of luck."},
+{"date":"2026-12-24","kind":"improve","game":"Chimney Drop","path":"/chimney-drop/","text":"A gentler start that gets faster as you go, with warnings before owls fly past."},
+{"date":"2026-12-24","kind":"improve","game":"Present Pincher","path":"/present-pincher/","text":"Harder, with a swinging claw; shiny presents and weights look right."},
+{"date":"2026-12-23","kind":"new","game":"Present Pincher","path":"/present-pincher/","text":"A possum works a claw to pinch presents from under the tree."},
+{"date":"2026-12-23","kind":"site","game":"Games","path":"/","text":"Reload buttons, so the installed app can pick up the newest version."},
+{"date":"2026-12-23","kind":"new","game":"Reindeer Dash","path":"/reindeer-dash/","text":"Run across Aussie rooftops on Christmas Eve, jumping gaps and dodging magpies."},
+{"date":"2026-12-23","kind":"new","game":"Chimney Drop","path":"/chimney-drop/","text":"Drop the right present down each wishing chimney from Santa's sleigh."},
+{"date":"2026-12-23","kind":"new","game":"Present Stack","path":"/present-stack/","text":"Stack wobbly presents under the tree as high as you can."},
+{"date":"2026-12-23","kind":"new","game":"Starlight Sleigh","path":"/starlight-sleigh/","text":"Tap to fly Santa's sleigh between chimneys and fairy-lit gum trees."},
+{"date":"2026-12-23","kind":"improve","game":"Mosaic Moths","path":"/mosaic-moths/","text":"The moths start at half your speed and get quicker level by level."},
+{"date":"2026-12-23","kind":"new","game":"Workshop Shuffle","path":"/workshop-shuffle/","text":"A Christmas version of Mosaic Moths in Santa's workshop."},
+{"date":"2026-12-23","kind":"new","game":"Mosaic Moths","path":"/mosaic-moths/","text":"A maze chase where you slide whole rows and columns of the maze."}
+]
