@@ -158,7 +158,7 @@ const SIM = (() => {
   const STABLE_AT = 40, STABLE_COST = 40, GOAL = 1000;
   const BOOST_ADD = 45, BOOST_MAX = 240, BOOST_SEC = 2, DIST_KEEP = 100, DIST_TOP = 30;
   // cost(l) -> { o: ore, c: cookies }; top building levels (from level ckFrom) also cost cookies
-  const oc = (a, g, ckFrom = 99, ca = 0, cg = 1.5) => l => ({ o: Math.round(a * Math.pow(g, l)), c: l >= ckFrom ? Math.round(ca * Math.pow(cg, l - ckFrom)) : 0 });
+  const oc = (a, g, ckFrom = 99, ca = 0, cg = 1.5) => l => ({ o: Math.round(a * Math.pow(g, l) * (l >= ckFrom ? .65 : 1)), c: l >= ckFrom ? Math.round(ca * 1.6 * Math.pow(cg, l - ckFrom)) : 0 });
   const ck = (a, g) => l => ({ o: 0, c: Math.round(a * Math.pow(g, l)) });
   const cocoa = S => 1 + .12 * S.lv.cottage.cocoa;
   const baseRate = (S, b) => (1 + .35 * S.lv[b].speed) * cocoa(S) / BASE_T[b];
@@ -787,7 +787,6 @@ function drainEvents() {
       case 'make': if (scene) scene.pop(e.b); if (e.b === 'mine') placeSfx('mine', sfx.clink); else if (e.b === 'shop') placeSfx('shop', sfx.hammer); else placeSfx('wrap', sfx.rustle); break;
       case 'tap': if (e.b === 'shop') sfx.hammer(.8); else sfx.rustle(.8); if (scene) scene.puff(D[e.b].x, D[e.b].y - 40, 0xffffff, 4); break;
       case 'arrive': if (e.b && SIM.near(S, e.b)) openPanel(e.b); break;
-      case 'elfMoved': toast('🧝 An elf moved from the ' + B[e.from].name + ' to the ' + B[e.b].name); break;
       case 'go': sfx.bells(); toast('🛷 Off we go with ' + e.n + ' present' + (e.n > 1 ? 's' : '') + '!'); if (scene) scene.fly(D.pad.x + 30, D.pad.y - 30, 1, true); break;
       case 'back':
         sfx.bells(); setTimeout(sfx.ding, 400); setTimeout(() => sfx.cookie(e.m), 900);
@@ -798,6 +797,7 @@ function drainEvents() {
         break;
       case 'autoGo': sfx.bells(.5); if (scene) scene.fly(B.stable.x - 75 + e.i * 50, B.stable.y + 100, .55, false); break;
       case 'autoBack': sfx.ding(); toast('🛷 Auto-sleigh: ' + e.n + ' × ' + e.m + ' = ' + e.c + ' 🍪 · +' + e.likes + '♥'); if (scene) { scene.hearts(B.stable.x, B.stable.y - 30, Math.min(6, e.n)); scene.cookies(B.stable.x, B.stable.y, 3 + e.m); } break;
+      case 'elfMoved': toast('🧝 An elf moved from the ' + B[e.from].name + ' to the ' + B[e.b].name); break;
       case 'elf': sfx.elf(); toast('🧝 A new elf joined! (' + S.elves.length + ' elves)', true); break;
       case 'boost': if (scene) scene.feed(e.b); break;
       case 'dist': if (scene) scene.cookies(D[e.b].x, D[e.b].y - 50, Math.min(4, e.n)); break;
