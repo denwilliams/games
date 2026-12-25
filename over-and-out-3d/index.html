@@ -1443,7 +1443,15 @@ function makeBird(gull) {
   root.add(lodMesh(q => birdBody(q, gull), MAT, true));
   const wings = [];
   for (const s of [1, -1]) { const g = new THREE.Group(); g.position.set(s * .07, .05, .03); root.add(g); const me = lodMesh(q => birdWing(q, gull, s)); me.receiveShadow = false; g.add(me); wings.push(g); }
-  return { root, wings };
+  // claws thrust forward for the attack (only shown in the last moments of a swoop)
+  const claws = lodMesh(q => { const gb = new GB(), lc = gull ? 0xd86a4a : 0x2a2a2a, tc = gull ? 0x9a4a32 : 0x111111;
+    for (const s of [-1, 1]) { const a = [s * .03, -.06, .02], f = [s * .055, -.13, .15]; gb.tube(lc, q.n, a, f, .011, .008);
+      for (const t of [-.5, 0, .5]) gb.tube(tc, 4, f, [f[0] + s * .012 + t * .03, f[1] - .012, f[2] + .055 - Math.abs(t) * .015], .006, .002);
+      gb.tube(tc, 4, f, [f[0], f[1] + .01, f[2] - .04], .005, .002); }
+    return gb; });
+  claws.visible = false; root.add(claws);
+  root.rotation.order = 'YXZ'; // yaw, then pitch about the bird's own wings
+  return { root, wings, claws };
 }
 function makeBin() { // the wheelie bin wicket, with a lid that flies open when bowled
   const root = new THREE.Group(), H = .95;
@@ -1922,8 +1930,8 @@ function drain() {
       case 'magWarn': if (m.place.bird === 'gull') sfx.squawk(); else sfx.warble(); scene.say(m.place.bird === 'gull' ? 'Seagull! Wait for the swoop' : 'Magpie! Wait for the swoop', m.mag.px, m.mag.py, m.fh + .8, '#ffffff', 21, 1.6); break;
       case 'swoop': sfx.swoop(); break;
       case 'plug': { const pp = m.person(e.id); scene.say(`${PEOPLE[e.id].name} plugs that gap`, pp.sx, pp.sy, 2.4, '#ffffff', 20, 1.6); break; }
-      case 'flinch': sfx.clack(); scene.say('Flinch! Pull back again', BTL[0], BTL[1], 1.9, '#ff8a7a', 24, 1.2); break;
-      case 'duck': sfx.clack(); break;
+      case 'flinch': sfx.clack(); sfx.thud(); scene.say('Swooped! Pull back again', BTL[0], BTL[1], 1.9, '#ff8a7a', 28, 1.3); break;
+      case 'duck': sfx.clack(); scene.say('Ducked it!', BTL[0], BTL[1], 2.0, '#b6ff7a', 22, .9); break;
       case 'runup': if (e.bid === 'kev') scene.say('*slurp*', m.person('kev').x + .6, m.person('kev').y, 2.2, '#ffe9a8', 18, .8); break;
       case 'release': sfx.throw(); break;
       case 'pitch': sfx.tok(.8); { const p = m.delPos(m.T - m.del.tRel); fx.burst(p.x, p.y, .02, 7, m.placeKey === 'beach' ? 0xe0c890 : 0xc9b27a, 1.2, 1, 2.5, .5); bounceMark(p.x, p.y, 0, true); } break;
@@ -2167,19 +2175,100 @@ function updatePeople(dt) {
       r.tongue.visible = d.st === 'pant' || (moving && !(bl && bl.held === 'dog'));
     }
   }
-  // the magpie / seagull
-  { const mg = m.mag, gull = m.place.bird === 'gull', B = birds[gull ? 'gull' : 'magpie'], other = birds[gull ? 'magpie' : 'gull']; other.root.visible = false;
-    if (!mg || mg.st === 'gone') B.root.visible = false;
-    else {
-      B.root.visible = true; const eye = [CX - .42, CREASE_Y + .1, 1.35], FH = m.fh; let x = mg.px, y = mg.py, z = FH + .05, flap = 0, yaw = mg.side < 0 ? Math.PI / 2 : -Math.PI / 2;
-      if (mg.st === 'warn') { flap = 0; B.root.rotation.x = Math.sin(rt * 6) * .1; }
-      else if (mg.st === 'swoop') { const k = clamp(1 - (mg.swoopAt - m.T) / .55, 0, 1); x = lerp(mg.px, eye[0] + .3, k); y = lerp(mg.py, eye[1] - .6, k); z = lerp(FH + .05, eye[2] + .25, k) + Math.sin(k * Math.PI) * 1.4; flap = rt * 30; yaw = faceTo(mg.px, mg.py, eye[0], eye[1]); B.root.rotation.x = .3; }
-      else { const k = clamp((m.T - mg.t) / 1.2, 0, 1); const tx = mg.st === 'snag' ? m.yard.dad.x : (mg.side < 0 ? YW + 3 : -3); const fx0 = mg.st === 'snag' ? mg.px : eye[0], fy0 = mg.st === 'snag' ? mg.py : eye[1] - .4; x = lerp(fx0, tx, k); y = lerp(fy0, mg.st === 'snag' ? m.yard.dad.y + 1 : 6, k); z = mg.st === 'snag' ? lerp(2, .3, k) : eye[2] + .3 + k * 5; flap = rt * 24; yaw = faceTo(fx0, fy0, tx, mg.st === 'snag' ? m.yard.dad.y : 6); B.root.rotation.x = -.2; }
-      B.root.position.copy(P3(x, y, z)); B.root.rotation.y = yaw;
-      const w = flap ? Math.sin(flap) * .9 : -.1, fold = flap ? 0 : 1.3; B.wings[0].rotation.set(0, fold, w - fold * .15); B.wings[1].rotation.set(0, -fold, -w + fold * .15); // perched: wings folded along the back
-    }
-  }
+  updateBird(m, rt);
 }
+/* ----- the magpie / seagull, and its swoop as seen from the crease -----
+   The game clock only says warn → swoop (the last .55 s before it arrives) → away (it has arrived: you flinched if you were still
+   holding the bat, else you ducked). The look, which changes none of that: in the last moments of the warning it lifts off the
+   fence and climbs out over the yard ahead, into view; it dives at you, growing, and flares right in front of the lens (wings
+   spread, claws out) as it arrives. Then either it smacks into the lens (feathers, a flash, a jolt) or skims over your head as
+   you duck and is gone behind you. Paths are laid out in the first-person view's frame (the eye and look of camTargets), so from
+   any other camera it is just a bird diving at the batter's head, at its normal size. */
+const BIRD_LIFT = .3, BIRD_SWOOP = .55, BIRD_LUNGE = .07;
+const BF = { E: EYE(), F: new THREE.Vector3(), R: new THREE.Vector3(), U: new THREE.Vector3() };
+P3(CX - .1, 13.6, .3, BF.F).sub(BF.E).normalize(); BF.R.crossVectors(BF.F, new THREE.Vector3(0, 1, 0)).normalize(); BF.U.crossVectors(BF.R, BF.F);
+const bfPt = (f, r, u, v = new THREE.Vector3()) => v.copy(BF.E).addScaledVector(BF.F, f).addScaledVector(BF.R, r).addScaledVector(BF.U, u);
+const bez3 = (o, a, b, c, d, t) => { const u = 1 - t; return o.set(0, 0, 0).addScaledVector(a, u * u * u).addScaledVector(b, 3 * u * u * t).addScaledVector(c, 3 * u * t * t).addScaledVector(d, t * t * t); };
+const _bv = Array.from({ length: 9 }, () => new THREE.Vector3());
+// how far the first-person camera has dipped (the batter ducks or flinches as the bird arrives), so the hit lands on the lens
+const birdDip = m => scene.started && fpvAmt > .5 ? clamp(scene.cam.pos.y - BF.E.y, -.4, 0) : 0;
+const birdFx = { dipT: null, dip: 0, hitT: null, gull: false, dive: 0, last: new THREE.Vector3(), from: new THREE.Vector3(), fromKey: null };
+function birdWings(B, w, fold) { B.wings[0].rotation.set(0, fold, w - fold * .15); B.wings[1].rotation.set(0, -fold, -w + fold * .15); }
+function birdFace(B, D, pitch = 0, roll = 0) { const l = D.length() || 1; B.root.rotation.set(-Math.asin(clamp(D.y / l, -1, 1)) + pitch, Math.atan2(D.x, D.z), roll); }
+// position along a path at e, and its heading (into dir)
+function birdAlong(path, e, pos, dir) { path(e, pos); path(clamp(e + .02, 0, 1), dir); path(clamp(e - .02, 0, 1), _bv[8]); dir.sub(_bv[8]); if (dir.lengthSq() < 1e-8) dir.copy(BF.F).negate(); }
+function updateBird(m, rt) {
+  const mg = m.mag, gull = m.place.bird === 'gull', B = birds[gull ? 'gull' : 'magpie']; birds[gull ? 'magpie' : 'gull'].root.visible = false;
+  B.claws.visible = false; birdFx.dive = 0;
+  if (mg && mg.st === 'away' && m.bat.flinchT === mg.t) { birdFx.hitT = mg.t + BIRD_LUNGE; birdFx.gull = gull; }
+  updateFeathers(m);
+  if (!mg || mg.st === 'gone') { B.root.visible = false; return; }
+  B.root.visible = true;
+  const T = m.T, sd = mg.side, toArr = T - mg.swoopAt, lat = Math.min(.6, .75 * Math.tan(camera.fov * DEG / 2) * camera.aspect);
+  const P0 = P3(mg.px, mg.py, m.fh + .05, _bv[0]), A = bfPt(8.5, sd * 8.5 * lat, 2.4, _bv[1]), pos = _bv[6], dir = _bv[7], back = Math.atan2(-BF.F.x, -BF.F.z);
+  if (mg.st === 'warn' && toArr < -(BIRD_SWOOP + BIRD_LIFT)) { // on the fence, bobbing, wings folded
+    pos.copy(P0); B.root.rotation.set(Math.sin(rt * 6) * .1, sd < 0 ? Math.PI / 2 : -Math.PI / 2, 0); birdWings(B, -.1, 1.3);
+  } else if (mg.st === 'warn') { // lift off and climb out over the yard ahead, turning to face you
+    const k = clamp((toArr + BIRD_SWOOP + BIRD_LIFT) / BIRD_LIFT, 0, 1), c1 = _bv[2].copy(P0).add(_bv[3].set(0, 1.3, 0)), c2 = _bv[3].copy(A).addScaledVector(BF.F, 2.5).addScaledVector(BF.U, .3);
+    birdAlong((e, o) => bez3(o, P0, c1, c2, A, e), k * k * (3 - 2 * k), pos, dir);
+    birdFace(B, dir, 0, sd * .7 * Math.sin(Math.PI * k)); birdWings(B, Math.sin(rt * 26) * .9, 0);
+  } else if (mg.st === 'swoop') { // the dive: straight at you, growing, then the flare right in front of the lens
+    const k = clamp((toArr + BIRD_SWOOP) / BIRD_SWOOP, 0, 1), C1 = bfPt(5.5, sd * 3.6 * lat, 1.7, _bv[2]), C2 = bfPt(2.2, sd * .35, .4, _bv[3]), Pk = bfPt(.62, 0, -.06, _bv[4]);
+    birdAlong((e, o) => bez3(o, A, C1, C2, Pk, e), 1 - Math.pow(1 - k, 1.35), pos, dir);
+    const fl = ease(clamp((k - .7) / .3, 0, 1)); dir.normalize().lerp(_bv[5].copy(BF.F).negate(), fl);
+    birdFace(B, dir, -.15 * fl, sd * .25 * (1 - fl));
+    birdWings(B, lerp(.3 + Math.sin(rt * 30) * .6, -.05 + Math.sin(rt * 45) * .06, fl), lerp(.45, 0, fl));
+    B.claws.visible = fl > .25; birdFx.dive = k;
+  } else if (mg.st === 'away') {
+    const t = T - mg.t;
+    if (m.bat.flinchT === mg.t) { // you flinched: it smacks into the lens and tumbles off
+      const dip = birdDip(m);
+      if (t < BIRD_LUNGE) { const k = t / BIRD_LUNGE; bfPt(lerp(.62, .44, k * k), 0, -.06, pos).y += dip * k; B.root.rotation.set(-.15, back, 0); birdWings(B, -.15, 0); B.claws.visible = true; }
+      else {
+        const k = clamp((t - BIRD_LUNGE) / .5, 0, 1), from = bfPt(.44, 0, -.06, _bv[2]), mid = bfPt(.8, -sd * .3, .5, _bv[3]), to = bfPt(2.2, -sd * 1.8, 1.6, _bv[4]); from.y += dip; mid.y += dip * .5;
+        bez3(pos, from, mid, mid, to, 1 - (1 - k) * (1 - k));
+        if (t > BIRD_LUNGE + .5) pos.lerp(P3(sd < 0 ? -3 : YW + 3, 9, 7, _bv[5]), ease(clamp((t - BIRD_LUNGE - .5) / .63, 0, 1)));
+        B.root.rotation.set(-.6 - t * 5, back - sd * t * 4, Math.sin(t * 18) * 1.1); birdWings(B, Math.sin(rt * 34) * 1.1, .2);
+      }
+    } else { // you ducked: it skims over the top of the view and away behind you
+      const P1 = bfPt(.62, 0, -.06, _bv[2]), P2 = bfPt(.5, 0, .2, _bv[3]), P3b = bfPt(-.1, 0, .5, _bv[4]), P4 = bfPt(-1.4, -sd * .3, .85, _bv[5]);
+      if (t < .5) { const k = t / .5; birdAlong((e, o) => bez3(o, P1, P2, P3b, P4, e), k, pos, dir); birdFace(B, dir, 0, 0); birdWings(B, -.1 + Math.sin(rt * 30) * .5, 0); B.claws.visible = k < .5; }
+      else { const k = ease(clamp((t - .5) / .7, 0, 1)); pos.copy(P4).lerp(bfPt(-9, -sd * 2.5, 4.5, _bv[3]), k); dir.copy(BF.F).negate().addScaledVector(BF.U, .4); birdFace(B, dir); birdWings(B, Math.sin(rt * 24) * .9, 0); }
+    }
+  } else { // 'snag': off to the barbecue for the sausage, from wherever it was
+    if (birdFx.fromKey !== mg.t) { birdFx.fromKey = mg.t; birdFx.from.copy(B.root.visible && birdFx.last.lengthSq() ? birdFx.last : P0); }
+    const k = clamp((T - mg.t) / 1.2, 0, 1), to = P3(m.yard.dad.x, m.yard.dad.y + 1, .3, _bv[2]);
+    pos.copy(birdFx.from).lerp(to, ease(k)); pos.y += Math.sin(Math.PI * k) * .8; dir.copy(to).sub(birdFx.from); dir.y = 0;
+    birdFace(B, dir, .2); birdWings(B, Math.sin(rt * 24) * .9, 0);
+  }
+  B.root.position.copy(pos); birdFx.last.copy(pos);
+}
+// the feathers that fly when it hits the lens (worked out from the time since the hit, so they hold still when the game is paused)
+const FEATHER_N = 26;
+const feathers = (() => {
+  const s = new THREE.Shape(); s.moveTo(0, -.06); s.lineTo(.004, -.04); s.quadraticCurveTo(.036, -.01, .022, .04); s.quadraticCurveTo(.01, .062, 0, .066); s.quadraticCurveTo(-.016, .05, -.024, .015); s.quadraticCurveTo(-.03, -.025, -.004, -.04); s.lineTo(0, -.06);
+  const im = new THREE.InstancedMesh(new THREE.ShapeGeometry(s, 3), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), FEATHER_N);
+  im.frustumCulled = false; im.visible = false; for (let i = 0; i < FEATHER_N; i++) im.setColorAt(i, _c.set(0xffffff)); world.add(im); return im;
+})();
+const FEATH = Array.from({ length: FEATHER_N }, (_, i) => { const r = mulberry32(0x5eed + i * 7919); return { a: r() * TAU, vr: .8 + r() * 2.6, f: .16 + r() * .5, vf: -.15 + r() * .9, sc: .55 + r() * .7, rx: r() * TAU, ry: r() * TAU, rz: r() * TAU, wx: (r() - .5) * 14, wy: (r() - .5) * 10, wz: (r() - .5) * 14, ph: r() * TAU, k: r() }; });
+let featherCol = null;
+function updateFeathers(m) {
+  const a = birdFx.hitT == null ? -1 : m.T - birdFx.hitT;
+  if (!(a >= 0 && a < .95)) { feathers.visible = false; return; }
+  feathers.visible = true; if (birdFx.dipT !== birdFx.hitT) { birdFx.dipT = birdFx.hitT; birdFx.dip = birdDip(m); }
+  if (featherCol !== birdFx.gull) { featherCol = birdFx.gull; const pal = birdFx.gull ? [0xffffff, 0xf4f4f0, 0x9aa3ab, 0xd8dde2] : [0x161616, 0x161616, 0xf4f4f0, 0x24395a]; FEATH.forEach((q, i) => feathers.setColorAt(i, _c.set(pal[Math.floor(q.k * pal.length)]))); feathers.instanceColor.needsUpdate = true; }
+  const dr = (1 - Math.exp(-4.5 * a)) / 4.5;
+  FEATH.forEach((q, i) => {
+    const out = .03 + q.vr * dr, sw = Math.sin(a * 6 + q.ph) * .05 * a;
+    _v.copy(BF.E).addScaledVector(BF.F, Math.max(.13, q.f + q.vf * dr)).addScaledVector(BF.R, Math.cos(q.a) * out + sw).addScaledVector(BF.U, Math.sin(q.a) * out + .05 - .45 * a * a); _v.y += birdFx.dip;
+    _q.setFromEuler(_e.set(q.rx + q.wx * a, q.ry + q.wy * a, q.rz + q.wz * a));
+    const s = q.sc * clamp((.95 - a) / .3, 0, 1) * Math.min(1, a / .04 + .3);
+    feathers.setMatrixAt(i, _m4.compose(_v, _q, _s.set(s, s, s)));
+  });
+  feathers.instanceMatrix.needsUpdate = true;
+}
+// how long since the bird hit the lens (negative: it hasn't)
+const birdHitAge = () => { const m = scene.m; return m && scene.started && birdFx.hitT != null ? m.T - birdFx.hitT : -1; };
 /* ----- ball, shadow, bounce marks ----- */
 function updateBall(dt) {
   const m = scene.m; let p = null, held = null;
@@ -2246,6 +2335,8 @@ function updateCamera(dt) {
   // turn by slerping orientations, so a big turn (e.g. round to the bin) never swings through the camera
   camera.position.copy(c.pos); _m4.lookAt(c.pos, camT.look, camera.up); _q.setFromRotationMatrix(_m4);
   if (c.snap) { camera.quaternion.copy(_q); c.snap = false; } else camera.quaternion.slerp(_q, fl);
+  // the bird smacking into you: a short jolt, the head snapping back (first person only)
+  { const a = birdHitAge(); if (a >= 0 && a < .45 && fpvAmt > .5) { const s = (1 - a / .45) ** 2; camera.position.add(_v.set(Math.sin(a * 97) * .03 * s, Math.sin(a * 83 + 1) * .025 * s, 0)); camera.rotateZ(Math.sin(a * 71 + 2) * .07 * s); camera.rotateX(Math.sin(a * 61) * .035 * s + .06 * s); } }
   if (window.__camOv) { const o = window.__camOv; camera.position.copy(P3(...o.pos)); camera.lookAt(P3(...o.look)); }
   const eyeD = scene.started && scene.m ? c.pos.distanceTo(EYE()) : 9; fpvAmt = clamp(1 - (eyeD - .15) / .5, 0, 1);
   watchS = lerp(watchS, watch * fpvAmt, 1 - Math.exp(-8 * dt)); const fov = LAY.fov + 9 * watchS;
@@ -2395,6 +2486,15 @@ function drawOverlay() {
   if (b.hold) drawPowerBorder(g);
   if (del) { drawCue(g, del, b); drawAim(g, del, b); }
   drawMap(g);
+  drawBirdFx(g);
+}
+// the swoop on screen (first person only): the edges darken as the bird dives at you; a white flash and a red rim as it hits
+function drawBirdFx(g) {
+  if (fpvAmt < .5 || window.__camOv) return;
+  const { W, H } = LAY, a = birdHitAge(), d = birdFx.dive;
+  const rim = (col, al) => { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .28, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${al})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+  if (d > .5) rim('20,12,6', .4 * ease((d - .5) / .5));
+  if (a >= 0 && a < .32) { const u = (1 - a / .32) ** 2; g.fillStyle = `rgba(255,255,255,${.75 * u})`; g.fillRect(0, 0, W, H); rim('200,20,10', .6 * u); }
 }
 function drawPowerBorder(g) {
   const m = scene.m, { W, H } = LAY, U0 = Math.min(W, H);
