@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
 <script src="/scores.js" defer></script>
-<meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills. Four levels (neon street, old subway, rooftop concert, backstage), each with its own boss, plus demons that burrow up from the ground and dive from the sky. Works with on-screen touch controls on phones and tablets or with a keyboard, and up to three can play together on one big screen with phones as controllers. Similar to classic arcade brawlers.">
+<meta name="claude:search" content="A side-scrolling beat 'em up where a trio of idol singers fight shadow demons through a neon city at night. Pick one of three fighters, walk right, chain combos, jump, and fire a music-powered Encore special when the hype meter fills. Seven levels (neon street, old subway, rooftop concert, backstage, a midnight fair, a rainy harbor and a signal tower), each with its own boss, plus demons that burrow up from the ground, dive from the sky, charge down a lane, hide behind a speaker or throw speakers that you can kick back. Works with on-screen touch controls on phones and tablets or with a keyboard, and up to three can play together on one big screen with phones as controllers. Similar to classic arcade brawlers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
@@ -139,8 +139,8 @@ body.watch #ctl{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
 <script>
 {
-const FS=1.3,ES={imp:1.3,brute:1.1,shrieker:1.15,boss:1,digger:1.4,diver:1.25,mole:2.05,skyboss:2.1,king:1.12},EH={imp:62,brute:125,shrieker:125,boss:185,digger:70,diver:60,mole:150,skyboss:130,king:200},
- SHW={imp:72,brute:120,shrieker:60,boss:210,digger:84,diver:74,mole:190,skyboss:160,king:230},W=960,H=540,TOP=362,BOT=522,WORLD=4300,Z=.84,VW=W/Z,VH=H/Z,FLYZ=230;let BPM=124,BEAT=60/BPM;
+const FS=1.3,ES={imp:1.3,brute:1.1,shrieker:1.15,boss:1,digger:1.4,diver:1.25,mole:2.05,skyboss:2.1,king:1.12,bull:1.25,amp:1.15,beat:1.2,record:1.05,drive:1,noise:1},EH={imp:62,brute:125,shrieker:125,boss:185,digger:70,diver:60,mole:150,skyboss:130,king:200,bull:70,amp:110,beat:80,record:200,drive:220,noise:250},
+ SHW={imp:72,brute:120,shrieker:60,boss:210,digger:84,diver:74,mole:190,skyboss:160,king:230,bull:100,amp:100,beat:70,record:210,drive:230,noise:190},W=960,H=540,TOP=362,BOT=522,WORLD=4300,Z=.84,VW=W/Z,VH=H/Z,FLYZ=230;let BPM=124,BEAT=60/BPM;
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -174,11 +174,20 @@ const EDEF={
  diver:{hp:40,speed:165,range:0,wind:.7,dmg:11,cd:[1.6,2.6],score:300,dive:1},
  mole:{hp:720,speed:84,range:150,wind:.6,dmg:14,cd:[.9,1.6],score:3500,boss:1,dig:1,name:'THE UNDERTONE',summon:['digger','digger']},
  skyboss:{hp:660,speed:210,range:0,wind:.9,dmg:16,cd:[1,1.6],score:3500,boss:1,dive:1,name:'THE HIGH NOTE',summon:['diver','diver']},
- king:{hp:1000,speed:96,range:160,wind:.5,dmg:16,cd:[.75,1.35],score:6000,boss:1,final:1,name:'STATIC MONARCH',summon:['digger','diver']}
+ king:{hp:1000,speed:96,range:160,wind:.5,dmg:16,cd:[.75,1.35],score:6000,boss:1,final:1,name:'STATIC MONARCH',summon:['digger','diver']},
+ bull:{hp:58,speed:95,range:0,wind:.9,dmg:12,cd:[2,3],score:300,charge:1},
+ amp:{hp:64,speed:72,range:150,wind:1,dmg:10,cd:[1.8,2.8],score:350,guard:1},
+ beat:{hp:40,speed:100,range:260,wind:.6,dmg:12,cd:[2.6,3.6],score:300,ranged:1,lob:1},
+ record:{hp:760,speed:90,range:150,wind:.55,dmg:15,cd:[.9,1.6],score:4000,boss:1,name:'BROKEN RECORD',summon:['bull','imp']},
+ drive:{hp:660,speed:66,range:170,wind:.7,dmg:14,cd:[1.2,2],score:4500,boss:1,guard:1,name:'OVERDRIVE',summon:['amp','imp']},
+ noise:{hp:760,speed:100,range:160,wind:.65,dmg:13,cd:[.9,1.5],score:7000,boss:1,float:1,name:'WHITE NOISE',summon:['beat','bull'],summon2:['amp','beat']}
 };
 // new-enemy name cards (shown the first time each one turns up)
-const CARD={digger:{name:'BURROWER',tip:'Cracks in the ground? It is coming up there. Step away, or it grabs you!',col:0xff8a2a},
- diver:{name:'SKYDROP',tip:'Its shadow follows you. When the shadow turns red, move! If it misses, it is dizzy: bash it.',col:0x5ad1ff}};
+const CARD={digger:{name:'BURROWER',tip:'Cracks in the ground? It is coming up there. Step away, or it grabs you!',col:0xff8a2a,st:['emerge','walk'],dy:236,sc:1.25},
+ diver:{name:'SKYDROP',tip:'Its shadow follows you. When the shadow turns red, move! If it misses, it is dizzy: bash it.',col:0x5ad1ff,st:['stun','hover'],dy:250,sc:1.25},
+ bull:{name:'BULLHORN',tip:'When a red lane lights up, step out of it or jump! If it misses, it is dizzy: bash it.',col:0xff5a3a,st:['aim','walk'],dy:236,sc:1.15},
+ amp:{name:'AMPLIFIEND',tip:'Blocks hits from the front. Jump-attack it, get behind it, or hit it right after it blasts.',col:0x3ef0ff,st:['open','walk'],dy:244,sc:.9},
+ beat:{name:'BEATDROP',tip:'It throws speakers. Leave the ring before it blasts, or hit the speaker to kick it back!',col:0x2ae8b0,st:['windup','walk'],dy:244,sc:1.05}};
 /* ---------- levels ---------- */
 const LEVELS=[
  {name:'NEON STREET',sub:'Downtown, after midnight',theme:'city',mus:0,hpM:1,dmM:1,tok:2,
@@ -188,12 +197,20 @@ const LEVELS=[
  {name:'ROOFTOP CONCERT',sub:'Fifty floors up, under the stars',theme:'roof',mus:2,hpM:1.1,dmM:1.05,tok:2,
   segs:[{cam:0,waves:[['diver'],['imp','imp']]},{cam:900,waves:[['diver','imp'],['shrieker','diver','imp']]},{cam:1840,waves:[['brute','diver'],['diver','diver']]},{cam:2880,boss:1,waves:[['skyboss']]}]},
  {name:'BACKSTAGE',sub:'Fog, props, and something moving',theme:'back',mus:3,hpM:1.15,dmM:1.1,tok:3,
-  segs:[{cam:0,waves:[['digger','imp'],['diver','imp','shrieker']]},{cam:900,waves:[['digger','brute'],['diver','digger','imp']]},{cam:1840,waves:[['diver','diver','shrieker'],['digger','digger','brute']]},{cam:2880,boss:1,waves:[['king']]}]}
+  segs:[{cam:0,waves:[['digger','imp'],['diver','imp','shrieker']]},{cam:900,waves:[['digger','brute'],['diver','digger','imp']]},{cam:1840,waves:[['diver','diver','shrieker'],['digger','digger','brute']]},{cam:2880,boss:1,waves:[['king']]}]},
+ {name:'MIDNIGHT FAIR',sub:'The monarch fell, but the static ran to the pier',theme:'fair',mus:4,hpM:1.2,dmM:1.1,tok:3,
+  segs:[{cam:0,waves:[['bull'],['imp','imp','shrieker']]},{cam:900,waves:[['bull','imp'],['brute','bull']]},{cam:1840,waves:[['bull','bull','imp'],['digger','bull','shrieker']]},{cam:2880,boss:1,waves:[['record']]}]},
+ {name:'RAINY HARBOR',sub:'Rain on the night docks',theme:'harbor',mus:5,hpM:1.25,dmM:1.15,tok:3,
+  segs:[{cam:0,waves:[['amp'],['imp','imp','bull']]},{cam:900,waves:[['amp','imp'],['diver','amp','shrieker']]},{cam:1840,waves:[['amp','amp','imp'],['bull','amp','digger']]},{cam:2880,boss:1,waves:[['drive']]}]},
+ {name:'SIGNAL TOWER',sub:'Where the static comes from',theme:'tower',mus:6,hpM:1.3,dmM:1.2,tok:3,
+  segs:[{cam:0,waves:[['beat','imp'],['beat','bull','imp']]},{cam:900,waves:[['beat','amp'],['diver','beat','brute']]},{cam:1840,waves:[['beat','beat','shrieker'],['amp','beat','digger']]},{cam:2880,boss:1,waves:[['noise']]}]}
 ];
 
 /* ---------- storage + shared state ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('starlit-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('starlit-'+k,JSON.stringify(v))}catch(e){}}};
-const S={fi:0,best:store.get('best',0),muted:store.get('muted',false),lvl:clamp(store.get('lvl',1)|0,1,4),lb:store.get('lb',{})||{},seen:store.get('seen',[])||[],level:0};
+const S={fi:0,best:store.get('best',0),muted:store.get('muted',false),lvl:clamp(store.get('lvl',1)|0,1,LEVELS.length),lb:store.get('lb',{})||{},seen:store.get('seen',[])||[],level:0};
+// saves from the four-level version: clearing Backstage ended the run there, so it never unlocked level 5
+if(S.lvl===4&&S.lb[4]){S.lvl=5;store.set('lvl',5)}
 S.level=S.lvl-1;
 const hot=window.claude&&window.claude.hot;
 if(hot){try{hot.snapshot(()=>({fi:S.fi}));}catch(e){}}
@@ -235,12 +252,21 @@ function sfx(k){if(!AU.ctx||S.muted)return;const t=AU.ctx.currentTime+.005;
     case 'thud':tone('sine',110,30,t,.35,.8);noise(t,.25,.45,'lowpass',500);break;
     case 'dizzy':[88,84,88,84].forEach((n,i)=>tone('triangle',NOTE(n),0,t+i*.07,.08,.08));break;
     case 'card':[76,79,83].forEach((n,i)=>tone('square',NOTE(n),0,t+i*.08,.12,.07,2400));break;
+    case 'block':tone('square',1400,700,t,.07,.08,3000);noise(t,.05,.25,'highpass',3000);break;
+    case 'scratch':noise(t,.18,.3,'bandpass',1800,4);tone('sawtooth',600,180,t,.15,.08,2000);break;
+    case 'beep':tone('sine',1560,0,t,.05,.07);break;
+    case 'zap':tone('sawtooth',900,90,t,.35,.18,2600);noise(t,.3,.25,'highpass',4000);break;
+    case 'honk':tone('sawtooth',220,200,t,.25,.16,900);tone('square',330,300,t,.22,.07,1200);break;
+    case 'blast':noise(t,.4,.5,'lowpass',900);tone('sine',90,40,t,.35,.6);break;
   }}
 const MUS=[
  {bpm:124,style:'city',bass:[[45,45,57,45],[41,41,53,41],[48,48,60,48],[43,43,55,43]],chord:[[57,60,64],[53,57,60],[55,60,64],[55,59,62]]},
  {bpm:108,style:'sub',bass:[[38,38,50,38],[34,34,46,34],[31,31,43,31],[33,33,45,33]],chord:[[62,65,69],[58,62,65],[55,58,62],[57,61,64]]},
  {bpm:132,style:'roof',bass:[[48,48,60,48],[43,43,55,43],[45,45,57,45],[41,41,53,41]],chord:[[64,67,72],[62,67,71],[64,69,72],[65,69,72]]},
- {bpm:116,style:'back',bass:[[40,40,52,40],[36,36,48,36],[45,45,57,45],[35,35,47,35]],chord:[[64,67,71],[60,64,67],[57,60,64],[59,63,66]]}];
+ {bpm:116,style:'back',bass:[[40,40,52,40],[36,36,48,36],[45,45,57,45],[35,35,47,35]],chord:[[64,67,71],[60,64,67],[57,60,64],[59,63,66]]},
+ {bpm:128,style:'fair',bass:[[48,48,55,48],[53,53,60,53],[55,55,62,55],[48,48,55,43]],chord:[[64,67,72],[65,69,72],[67,71,74],[64,67,72]]},
+ {bpm:112,style:'harbor',bass:[[40,40,47,40],[45,45,52,45],[43,43,50,43],[38,38,45,38]],chord:[[59,64,67],[60,64,69],[59,62,67],[57,62,66]]},
+ {bpm:138,style:'tower',bass:[[38,38,50,38],[38,38,50,41],[36,36,48,36],[34,34,46,36]],chord:[[62,65,69],[62,65,70],[60,64,67],[58,62,65]]}];
 AU.mus=MUS[0];
 function setMusic(i){AU.mus=MUS[i]||MUS[0];BPM=AU.mus.bpm;BEAT=60/BPM}
 function playStep(t,s){const M=AU.mus,bar=(s>>4)%4,st=s&15,BASS=M.bass,CHORD=M.chord;
@@ -266,6 +292,27 @@ function playStep(t,s){const M=AU.mus,bar=(s>>4)%4,st=s&15,BASS=M.bass,CHORD=M.c
   if(st%2===0)tone('sawtooth',NOTE(BASS[bar][st>>2]-(st%4?0:12)),0,t,.12,.18,1200);
   {const c=CHORD[bar];tone('triangle',NOTE(c[st%3]+12+(st>7?12:0)),0,t,.09,.05)}
   if(AU.intense&&st%4===3)tone('square',NOTE(CHORD[bar][2]+12),0,t,.1,.035,3200)}
+  else if(M.style==='fair'){ // bouncy fairground oom-pah with a calliope tune
+  if(st%4===0)tone('sine',140,50,t,.14,.8);
+  if(st%4===2){tone('triangle',NOTE(BASS[bar][st>>2]-12),0,t,.16,.22);CHORD[bar].forEach(n=>tone('triangle',NOTE(n),0,t,.12,.05))}
+  if(st===4||st===12)noise(t,.1,.2,'bandpass',2600,.9);
+  if(st%2===0)tone('triangle',NOTE(CHORD[bar][(st>>1)%3]+12),0,t,.1,.06);
+  if(AU.intense&&st%2===1)tone('square',NOTE(CHORD[bar][(st>>1)%3]+24),0,t,.06,.03,3200)}
+  else if(M.style==='harbor'){ // slow and wet: long pads and dripping bells
+  if(st===0||st===10)tone('sine',110,40,t,.25,.9);
+  if(st===4||st===12)noise(t,.3,.2,'bandpass',1100,.6);
+  if(st%2===0)noise(t,.03,.05,'highpass',8000);
+  if(st===0||st===8)tone('sawtooth',NOTE(BASS[bar][st>>2]-12),0,t,.6,.24,AU.intense?700:380);
+  if(st===0)CHORD[bar].forEach(n=>tone('triangle',NOTE(n),0,t,1.2,.04));
+  if(st===3||st===9||st===14)tone('sine',NOTE(CHORD[bar][(st+bar)%3]+24),0,t,.2,.06);
+  if(AU.intense&&(st===6||st===14))tone('square',NOTE(CHORD[bar][1]+12),0,t,.12,.04,2200)}
+  else if(M.style==='tower'){ // fast and driving: sixteenth bass, claps and a riff
+  if(st%4===0)tone('sine',170,40,t,.14,.95);
+  if(st===4||st===12){noise(t,.12,.36,'bandpass',1600,.8);noise(t+.012,.1,.2,'bandpass',1600,.8)}
+  noise(t,st%2?.02:.05,st%4===2?.09:.05,'highpass',8000);
+  tone('sawtooth',NOTE(BASS[bar][st>>2]-12+(st%2?12:0)),0,t,.1,.16,AU.intense?1400:800);
+  if([0,3,6,10,12].includes(st))tone('square',NOTE(CHORD[bar][st%3]+12),0,t,.1,.04,2400);
+  if(AU.intense&&st%2===1)tone('sawtooth',NOTE(CHORD[bar][(st>>1)%3]+24),0,t,.07,.03,3600)}
   else { // backstage: spooky toms, organ and music-box bells
   if([0,3,6,10].includes(st))tone('sine',st===0?140:110,60,t,.2,st===0?.85:.5);
   if(st===8)noise(t,.2,.25,'bandpass',1400,.6);
@@ -599,6 +646,163 @@ function drawCracks(g,x,y,r,k,t,col){const n=8;g.fillStyle(0x000000,.35*k);g.fil
     g.lineStyle(1.4,col,.8*k);g.beginPath();g.moveTo(x,y);g.lineTo(mx,my);g.lineTo(ex,ey);g.strokePath()}
   const pl=.5+.5*Math.sin(t*18);g.lineStyle(3,col,(.35+.5*pl)*k);g.strokeEllipse(x,y,r*2.1,r*.84)}
 
+// guard is up while it walks, winds up or walks in (speaker towards the front)
+function guardUp(e){return e.st==='walk'||e.st==='windup'||e.st==='enter'||e.st==='idle'}
+// BULLHORN: a horned charger with a megaphone snout
+function drawBull(g,e,t){const s=e.st,ph=t*(s==='charge'?22:9)+(e.seed||0);let lean=0,l1=.2,l2=-.2,bob=Math.sin(t*5+(e.seed||0))*1.5,hd=0;
+  if(s==='walk'||s==='enter'||s==='charge'){l1=Math.sin(ph)*(s==='charge'?.9:.5);l2=-l1;bob=-Math.abs(Math.sin(ph))*(s==='charge'?5:3)}
+  if(s==='aim'){lean=.3;hd=1;l1=.2+Math.max(0,Math.sin(t*14))*.8;l2=-.25;bob=Math.sin(t*28)*1.2}else if(s==='charge'){lean=.5;hd=1}else if(s==='hurt')lean=-.35;else if(s==='crash'){lean=-.2;hd=-1;bob=7;l1=1.2;l2=1}
+  const bx=lean*18,by=-52+bob,body=0x4a1418,dk=0x2e0c10,glow=0xff5a3a,hot=s==='aim'||s==='charge';
+  g.fillStyle(C(glow),hot?.22+.08*Math.sin(t*20):.12);g.fillEllipse(bx,by,100,72);
+  if(s==='charge')for(let i=0;i<5;i++){g.lineStyle(3,C(0xffd0b0),.5);const y=by-24+i*12;g.lineBetween(bx-48-i*6,y,bx-90-i*10,y)}
+  g.lineStyle(5,C(OL),1);g.beginPath();g.moveTo(bx-30,by-4);g.lineTo(bx-46,by-12+Math.sin(t*6)*5);g.strokePath();g.lineStyle(2.4,C(dk),1);g.strokePath();ocirc(g,bx-47,by-13+Math.sin(t*6)*5,3.4,glow,1.3);
+  const [,f2]=limb2(g,-12,-30,l2+.2,l2-.3,16,15,11,10,dk,dk);const [,f1]=limb2(g,12,-30,l1+.2,l1-.3,16,15,12,11,body,body);
+  opoly(g,[[f2[0]-6,f2[1]-4],[f2[0]+7,f2[1]-4],[f2[0]+8,f2[1]+3],[f2[0]-6,f2[1]+3]],0x1a1a22,1,2);opoly(g,[[f1[0]-6,f1[1]-4],[f1[0]+8,f1[1]-4],[f1[0]+9,f1[1]+3],[f1[0]-6,f1[1]+3]],0x1a1a22,1,2);
+  opoly(g,[[bx-34,by+12],[bx-38,by-12],[bx-22,by-30],[bx+16,by-34],[bx+34,by-18],[bx+32,by+14],[bx-6,by+22]],body,1,2.8);
+  opoly(g,[[bx-14,by-30],[bx+4,by-40],[bx+22,by-30],[bx+8,by-26]],dk,1,2);
+  g.lineStyle(2.4,C(glow),.95);g.beginPath();g.moveTo(bx-20,by-18);g.lineTo(bx-10,by-4);g.lineTo(bx-18,by+10);g.strokePath();g.beginPath();g.moveTo(bx+10,by-22);g.lineTo(bx+16,by-6);g.strokePath();
+  const hx=bx+34+hd*6,hy=by-16+hd*12;
+  opoly(g,[[hx-6,hy-10],[hx-2,hy-14],[hx-16,hy-36],[hx-22,hy-31]],0xcbbfa8,1,2);
+  ocirc(g,hx,hy,15,dk);
+  opoly(g,[[hx+3,hy-13],[hx+9,hy-11],[hx+22,hy-36],[hx+15,hy-39]],0xe8dcc8,1,2.2);
+  const ec=hot?0xffffff:glow;g.fillStyle(C(ec),1);g.fillTriangle(hx-4,hy-6,hx+5,hy-3,hx-4,hy-1);g.fillTriangle(hx+6,hy-4,hx+12,hy-7,hx+12,hy-1);
+  opoly(g,[[hx+8,hy-2],[hx+8,hy+10],[hx+32,hy+20],[hx+32,hy-12]],0xd0d0dc,1,2.4);
+  g.fillStyle(C(hot?0xffe0c0:0x2a2a34),1);g.fillEllipse(hx+32,hy+4,9,30);g.lineStyle(2,C(glow),hot?1:.6);g.strokeEllipse(hx+32,hy+4,11,32);
+  if(hot){g.lineStyle(2,C(0xffd0b0),.5+.5*Math.sin(t*30));for(let i=1;i<3;i++){g.beginPath();g.arc(hx+34,hy+4,10+i*9,-.7,.7,false);g.strokePath()}}
+  g.lineStyle(2,C(0xffc83d),1);g.strokeCircle(hx+20,hy+10,4);
+  if(s==='crash'){g.lineStyle(2,C(0xffe66b),.8);g.strokeEllipse(hx-4,hy-44,40,12);for(let i=0;i<3;i++){const a=t*6+i*2.1;star(g,hx-4+Math.cos(a)*20,hy-44+Math.sin(a)*6,5.5,0xffe66b)}}}
+
+// AMPLIFIEND: hides behind a speaker cabinet it carries in front of it
+function drawAmp(g,e,t){const s=e.st,ph=t*7+(e.seed||0);let lean=0,l1=.15,l2=-.15,bob=Math.sin(t*4+(e.seed||0))*1.5,push=0;
+  if(s==='walk'||s==='enter'){l1=Math.sin(ph)*.45;l2=-l1;bob=-Math.abs(Math.sin(ph))*3}
+  if(s==='windup'){lean=-.15;push=-4+Math.sin(t*40)*1.5}else if(s==='strike'){lean=.2;push=10}else if(s==='open'){lean=-.25;push=-8;bob=Math.sin(t*9)*2}else if(s==='hurt')lean=-.35;
+  const G=guardUp(e),bx=lean*16,by=-70+bob,body=0x24123a,dk=0x170a26,glow=s==='windup'?0xff3fa4:G?0x3ef0ff:0x6a5a8a;
+  limb2(g,-12,-40,l2,l2-.15,21,20,13,12,dk,dk);limb2(g,10,-40,l1,l1-.15,21,20,14,13,body,body);
+  opoly(g,[[-22,-4],[-4,-6],[-2,2],[-24,2]],0x0e0718,1,2);opoly(g,[[4,-6],[22,-4],[26,2],[4,2]],0x120820,1,2);
+  limb2(g,bx-12,by-16,1.1,1.6,20,18,9,8,dk,dk);
+  opoly(g,[[bx-26,by+32],[bx-30,by-8],[bx-16,by-32],[bx+10,by-34],[bx+18,by-8],[bx+14,by+32]],body,1,2.6);
+  g.lineStyle(2.2,C(0x8a3dff),.9);g.beginPath();g.moveTo(bx-16,by-20);g.lineTo(bx-6,by-2);g.lineTo(bx-14,by+14);g.strokePath();
+  const hx=bx-2,hy=by-46;
+  opoly(g,[[hx-6,hy-10],[hx-2,hy-14],[hx-18,hy-34],[hx-22,hy-28]],0x3a2a4a,1,2);opoly(g,[[hx+6,hy-14],[hx+12,hy-12],[hx+10,hy-38],[hx+4,hy-36]],0x3a2a4a,1,2);
+  oell(g,hx,hy,32,28,0x2e1848);g.fillStyle(C(s==='windup'?0xffffff:0xff3b3b),1);g.fillTriangle(hx+2,hy-6,hx+10,hy-3,hx+2,hy-1);g.fillTriangle(hx+12,hy-3,hx+17,hy-6,hx+17,hy-1);
+  g.fillStyle(C(OL),1);g.fillRect(hx+4,hy+5,13,3);
+  // the cabinet: side panel, then the front with two cones
+  const cx=bx+24+push,cy=by-6,h2=50;
+  opoly(g,[[cx-4,cy-h2],[cx+10,cy-h2-6],[cx+10,cy+h2+6],[cx-4,cy+h2]],0x14141c,1,2.4);
+  opoly(g,[[cx+10,cy-h2-6],[cx+34,cy-h2-2],[cx+34,cy+h2+2],[cx+10,cy+h2+6]],0x22222e,1,2.6);
+  for(const [oy,r] of [[-24,14],[18,18]]){const v=s==='windup'?Math.sin(t*50)*2:0;oell(g,cx+22,cy+oy,r*.9+v,r*2+v,0x101016,2);g.lineStyle(2,C(glow),.9);g.strokeEllipse(cx+22,cy+oy,r*.9+v,r*2+v);g.fillStyle(C(s==='open'?0xff5a3a:0x3a3a48),1);g.fillEllipse(cx+22,cy+oy,r*.35,r*.8)}
+  if(G){g.lineStyle(1.6,C(glow),.55);for(let y=cy-h2+2;y<cy+h2;y+=8)g.lineBetween(cx+11,y,cx+33,y+1)}
+  g.lineStyle(3,C(glow),G?1:.4);g.strokePoints(pts([[cx+10,cy-h2-6],[cx+34,cy-h2-2],[cx+34,cy+h2+2],[cx+10,cy+h2+6]]),true);
+  const [,hh]=limb2(g,bx+10,by-18,1.5,1.7,16,14,9,8,body,body);ocirc(g,hh[0],hh[1],5,dk,1.6);
+  if(s==='windup'){const k=e.at/(e.d?e.d.wind:.8);for(let i=0;i<3;i++){const r=20+((t*3+i/3)%1)*60;g.lineStyle(3,C(0xff3fa4),(1-r/80)*Math.min(1,k*2));g.beginPath();g.arc(cx+30,cy,r,-.6,.6,false);g.strokePath()}}
+  if(s==='open'){for(let i=0;i<4;i++){const k=(t*1.3+i/4)%1;g.fillStyle(C(0xb8b0c8),(1-k)*.45);g.fillCircle(cx+22+Math.sin(i*2+t*3)*6,cy-h2-8-k*40,5+k*8)}}}
+
+// BEATDROP: a lanky demon in headphones that lobs boomboxes
+function drawBoombox(g,x,y,s,col,lit){const w=22*s,h=13*s;g.lineStyle(3*s,C(OL),1);g.beginPath();g.arc(x,y-h,w*.6,Math.PI,0,false);g.strokePath();g.lineStyle(1.6*s,C(0x8a8a9a),1);g.strokePath();
+  opoly(g,[[x-w,y-h],[x+w,y-h],[x+w,y+h],[x-w,y+h]],0x22242e,1,2.2);
+  for(const sx of [-1,1]){ocirc(g,x+sx*w*.55,y+2*s,7*s,0x101016,1.4);g.lineStyle(1.6*s,C(col),1);g.strokeCircle(x+sx*w*.55,y+2*s,7*s);g.fillStyle(C(col),.8);g.fillCircle(x+sx*w*.55,y+2*s,2.2*s)}
+  g.fillStyle(C(col),.9);g.fillRect(x-5*s,y-h+3*s,10*s,5*s);g.fillStyle(C(lit?0xff3b3b:0x4a1418),1);g.fillCircle(x,y+h-4*s,2.4*s)}
+function drawBeat(g,e,t){const s=e.st,ph=t*10+(e.seed||0);let lean=0,l1=.2,l2=-.2,bob=Math.sin(t*6+(e.seed||0))*2,arm=.7,arm2=.3;
+  if(s==='walk'||s==='enter'){l1=Math.sin(ph)*.55;l2=-l1;bob=-Math.abs(Math.sin(ph))*4;arm=.6+Math.sin(ph)*.3}
+  if(s==='windup'){lean=-.2;arm=3;arm2=2.9}else if(s==='strike'){lean=.3;arm=1.6;arm2=1.3}else if(s==='hurt'){lean=-.4;arm=2.4}
+  const bx=lean*14,by=-62+bob,body=0x123a34,dk=0x0a221e,glow=0x2ae8b0;
+  wisp(g,bx-10,by-30,t,e.seed||0,glow,3,30);
+  limb2(g,-6,-34,l2+.3,l2-.3,18,17,7,6,dk,dk);limb2(g,6,-34,l1+.3,l1-.3,18,17,8,7,body,body);
+  const [,h2]=limb2(g,bx-6,by-18,arm2,arm2+.3,18,16,6,5,dk,dk);
+  opoly(g,[[bx-14,by+28],[bx-18,by-4],[bx-10,by-26],[bx+10,by-26],[bx+16,by-4],[bx+12,by+28]],body,1,2.4);
+  g.lineStyle(2,C(glow),.9);g.lineBetween(bx-8,by-14,bx+2,by+2);g.lineBetween(bx+2,by+2,bx-4,by+18);
+  const hx=bx+2,hy=by-40;oell(g,hx,hy,30,26,0x1a4a42);
+  g.fillStyle(C(s==='windup'?0xffffff:glow),1);g.fillTriangle(hx+2,hy-4,hx+10,hy-2,hx+2,hy+1);g.fillTriangle(hx+11,hy-2,hx+15,hy-4,hx+15,hy+1);
+  g.fillStyle(C(OL),1);g.fillRect(hx+3,hy+5,12,3);
+  g.lineStyle(5,C(OL),1);g.beginPath();g.arc(hx,hy-2,17,Math.PI*1.05,-.05,false);g.strokePath();g.lineStyle(3,C(0x3a3a48),1);g.strokePath();
+  ocirc(g,hx-15,hy,6.5,0x2a2a34,1.6);ocirc(g,hx+15,hy-3,5,0x2a2a34,1.6);g.fillStyle(C(glow),1);g.fillCircle(hx-15,hy,2.6);
+  const [,h1]=limb2(g,bx+8,by-18,arm,arm+.3,18,16,7,6,body,body);
+  if(s==='windup')drawBoombox(g,(h1[0]+h2[0])/2,Math.min(h1[1],h2[1])-12,1,glow,Math.floor(t*8)%2);
+  else if(s!=='strike'&&s!=='down'&&s!=='dying'&&s!=='getup')drawBoombox(g,h1[0]+4,h1[1]+12,.9,glow,false)}
+
+// BROKEN RECORD (level 5 boss): a hulking demon with a cracked vinyl disc for a head and a tonearm claw
+function drawRecord(g,e,t){const s=e.st,ph=t*5+(e.seed||0);let lean=0,arm=.4,arm2=-.1,l1=.12,l2=-.12,bob=Math.sin(t*2.5)*2;
+  if(s==='walk'||s==='enter'){l1=Math.sin(ph)*.35;l2=-l1;bob=-Math.abs(Math.sin(ph))*4}
+  else if(s==='charge'){const q=t*16;l1=Math.sin(q)*.7;l2=-l1;lean=.5;bob=-Math.abs(Math.sin(q))*5;arm=.6;arm2=.4}
+  if(s==='windup'){if(e.atk==='swipe'){lean=-.2;arm=3;arm2=2.4}else if(e.atk==='charge'){lean=.4;arm=.5;arm2=.4;bob=Math.sin(t*30)*2}else{lean=-.1;arm=2.7;arm2=2.6}}
+  else if(s==='strike'){lean=.3;arm=1.2;arm2=1.1}else if(s==='skid'){lean=-.3;arm=2.2;arm2=2.6}else if(s==='hurt')lean=-.25;
+  const bx=lean*24,by=-140+bob,gold=0xffc83d,pink=0xff3b6b,spin=t*(s==='charge'?14:3);
+  g.fillStyle(C(pink),.1);g.fillEllipse(bx,by+10,210,200);
+  if(s==='charge')for(let i=0;i<6;i++){g.lineStyle(4,C(0xffd0e0),.45);const y=by-60+i*26;g.lineBetween(bx-90-i*8,y,bx-160-i*14,y)}
+  limb2(g,-26,-74,l2,l2-.12,38,34,26,23,0x120820,0x120820);limb2(g,26,-74,l1,l1-.12,38,34,28,25,0x1a0c2e,0x1a0c2e);
+  opoly(g,[[-44,-4],[-12,-8],[-10,2],[-46,2]],0x0e0718,1,2.4);opoly(g,[[10,-8],[44,-6],[50,2],[10,2]],0x120820,1,2.4);
+  const [,f2]=limb2(g,bx-56,by-20,arm2,arm2+.3,44,40,24,22,0x120820,0x120820);ocirc(g,f2[0],f2[1],17,0x1e1030,2.6);
+  if(s==='windup'&&e.atk==='discs'){ocirc(g,f2[0],f2[1]-6,20,0x101014,2);g.lineStyle(2,C(pink),1);g.strokeCircle(f2[0],f2[1]-6,8)}
+  opoly(g,[[bx-66,by-44],[bx+62,by-48],[bx+70,by+30],[bx+50,by+68],[bx-52,by+70],[bx-72,by+24]],0x1c0f2c,1,3.2);
+  g.lineStyle(2.4,C(gold),.85);for(let i=0;i<3;i++){g.beginPath();g.arc(bx,by+90,70+i*16,-2.3,-.84,false);g.strokePath()}
+  g.lineStyle(2.6,C(pink),.9);g.beginPath();g.moveTo(bx-56,by-26);g.lineTo(bx-44,by);g.lineTo(bx-54,by+24);g.strokePath();
+  const hx=bx+14,hy=by-96,R=54;
+  ocirc(g,hx,hy,R,0x0c0c10,3);g.lineStyle(1.4,C(0x2e2e3a),1);for(let r=R-6;r>20;r-=5)g.strokeCircle(hx,hy,r);
+  g.lineStyle(3.5,C(0x7a7a90),.85);g.beginPath();g.arc(hx,hy,R-12,spin,spin+.9,false);g.strokePath();g.beginPath();g.arc(hx,hy,R-26,spin+Math.PI,spin+Math.PI+.6,false);g.strokePath();
+  g.lineStyle(3,C(gold),1);g.beginPath();g.moveTo(hx+R*.7,hy-R*.7);g.lineTo(hx+22,hy-28);g.lineTo(hx+30,hy-18);g.lineTo(hx+14,hy-10);g.strokePath();
+  ocirc(g,hx,hy,19,pink,2);const ec=s==='windup'?0xffffff:0xfff0a0;g.fillStyle(C(ec),1);g.fillTriangle(hx-4,hy-8,hx+12,hy-3,hx-4,hy+2);g.fillStyle(C(OL),1);g.fillCircle(hx,hy+8,3);
+  g.fillStyle(C(OL),1);g.fillRect(hx-14,hy+R-6,40,8);g.fillStyle(C(0xffffff),1);for(let i=0;i<6;i++)g.fillTriangle(hx-13+i*6.5,hy+R-6,hx-8+i*6.5,hy+R-6,hx-10.5+i*6.5,hy+R);
+  const [,f]=limb2(g,bx+60,by-26,arm,arm+.35,48,44,14,12,0x8a8a9a,0x6a6a7a);
+  const a=arm+.35,dx=Math.sin(a),dy=Math.cos(a);opoly(g,[[f[0]-dy*12,f[1]+dx*12],[f[0]+dy*12,f[1]-dx*12],[f[0]+dy*12+dx*26,f[1]-dx*12+dy*26],[f[0]-dy*12+dx*26,f[1]+dx*12+dy*26]],0x2a2a36,1,2.4);
+  cap(g,[f[0]+dx*26,f[1]+dy*26],[f[0]+dx*44,f[1]+dy*44],5,OL);cap(g,[f[0]+dx*26,f[1]+dy*26],[f[0]+dx*44,f[1]+dy*44],2.4,gold);
+  if(s==='skid'){g.lineStyle(2,C(0xffe66b),.8);g.strokeEllipse(hx,hy-R-14,70,16);for(let i=0;i<3;i++){const q=t*6+i*2.1;star(g,hx+Math.cos(q)*34,hy-R-14+Math.sin(q)*8,7,0xffe66b)}}}
+
+// OVERDRIVE (level 6 boss): a walking speaker stack, guarded from the front
+function drawDrive(g,e,t){const s=e.st,G=guardUp(e),ph=t*4+(e.seed||0);let l1=.1,l2=-.1,bob=Math.sin(t*2.2)*2,crouch=0,arm=.6,arm2=.4,push=0;
+  if(s==='walk'||s==='enter'){l1=Math.sin(ph)*.3;l2=-l1;bob=-Math.abs(Math.sin(ph))*4}
+  if(s==='windup'){if(e.atk==='slam'){crouch=Math.min(1,e.at/.5)*16;arm=2.9;arm2=2.8}else if(e.atk==='cone'){push=-6+Math.sin(t*45)*2;arm=1.2;arm2=1}else{arm=1.7;arm2=1.5}}
+  else if(s==='open'){bob=Math.sin(t*9)*3;arm=.3;arm2=.2;crouch=6}else if(s==='hurt'){push=-10}else if(s==='strike'){push=8;arm=1.3}
+  const by=-60+bob+crouch,gl=s==='windup'?(e.atk==='cone'?0xff3fa4:0xffc83d):G?0x3ef0ff:0x6a5a8a,top=by-200;
+  g.fillStyle(C(gl),.1);g.fillEllipse(10,by-90,240,280);
+  limb2(g,-30,-60+crouch*.5,l2,l2-.3,30,28,26,24,0x14101c,0x14101c);limb2(g,24,-60+crouch*.5,l1,l1-.3,30,28,28,26,0x1c1626,0x1c1626);
+  opoly(g,[[-52,-4],[-18,-8],[-14,2],[-54,2]],0x0e0a14,1,2.4);opoly(g,[[8,-8],[44,-6],[50,2],[8,2]],0x120c1a,1,2.4);
+  const [,b2]=limb2(g,-60,top+70,arm2+.2,arm2+.5,46,42,22,20,0x14101c,0x14101c);ocirc(g,b2[0],b2[1],15,0x1e1828,2.4);
+  // cabinet: side panel + front face
+  opoly(g,[[-66+push,top],[-6+push,top-10],[-6+push,by+10],[-66+push,by]],0x16161e,1,3);
+  opoly(g,[[-6+push,top-10],[70+push,top-2],[70+push,by+2],[-6+push,by+10]],0x24242e,1,3.2);
+  const fx=32+push;
+  for(const [oy,r] of [[top+46,26],[top+128,36]]){const v=s==='windup'&&e.atk==='cone'?Math.sin(t*50)*3:0;oell(g,fx,oy,r*1.2+v,r*2+v,0x0e0e14,2.4);g.lineStyle(3,C(gl),.95);g.strokeEllipse(fx,oy,r*1.2+v,r*2+v);
+    g.fillStyle(C(s==='open'?0xff5a3a:0x3a3a48),1);g.fillEllipse(fx,oy,r*.45,r*.8);g.lineStyle(1.5,C(0x4a4a5a),1);g.strokeEllipse(fx,oy,r*.8,r*1.4)}
+  if(G){g.lineStyle(2,C(gl),.5);for(let y=top;y<by;y+=10)g.lineBetween(-4+push,y,68+push,y+1)}
+  g.lineStyle(4,C(gl),G?1:.35);g.strokePoints(pts([[-6+push,top-10],[70+push,top-2],[70+push,by+2],[-6+push,by+10]]),true);
+  for(let i=0;i<4;i++){g.fillStyle(C(i<2?0x9dff3a:i<3?0xffc83d:0xff3b3b),G&&Math.sin(t*8+i)>-.3?1:.25);g.fillRect(-56+push+i*11,by-22,7,7)}
+  const hx=14+push,hy=top-34;
+  opoly(g,[[hx-24,hy-6],[hx-30,hy-34],[hx-18,hy-18]],0x3a2a4a,1,2.2);opoly(g,[[hx+18,hy-16],[hx+34,hy-46],[hx+28,hy-10]],0x3a2a4a,1,2.2);
+  opoly(g,[[hx-26,hy-14],[hx+26,hy-18],[hx+32,hy+18],[hx-24,hy+22]],0x2a1640,1,3);
+  const ec=s==='windup'?0xffffff:0xff3b3b;g.fillStyle(C(ec),.35);g.fillEllipse(hx+10,hy-2,40,12);g.fillStyle(C(ec),1);g.fillTriangle(hx-6,hy-6,hx+8,hy-1,hx-6,hy+3);g.fillTriangle(hx+28,hy-7,hx+14,hy-1,hx+28,hy+3);
+  g.fillStyle(C(OL),1);g.fillRect(hx-10,hy+8,36,8);g.fillStyle(C(0xffffff),1);for(let i=0;i<6;i++)g.fillTriangle(hx-9+i*6,hy+8,hx-4+i*6,hy+8,hx-6.5+i*6,hy+14);
+  const [,f]=limb2(g,70+push,top+70,arm,arm+.4,46,42,24,22,0x1c1626,0x1c1626);ocirc(g,f[0],f[1],17,0x2a2236,2.6);
+  if(s==='windup'&&e.atk==='cone'){const k=Math.min(1,e.at/.9);for(let i=0;i<4;i++){const r=30+((t*2.6+i/4)%1)*170;g.lineStyle(5,C(0xff3fa4),(1-r/200)*k);g.beginPath();g.arc(fx+40,top+90,r,-.5,.5,false);g.strokePath()}}
+  if(s==='open')for(let i=0;i<6;i++){const k=(t*1.1+i/6)%1;g.fillStyle(C(0xb8b0c8),(1-k)*.45);g.fillCircle(fx+Math.sin(i*2+t*2)*16,top-10-k*70,8+k*14)}}
+
+// WHITE NOISE (final boss): a floating giant made of TV static
+function drawNoise(g,e,t){const s=e.st;let arm=.6,arm2=.3,lean=0;const by=-170+Math.sin(t*1.8)*8;
+  if(s==='windup'){if(e.atk==='swipe'){arm=3;arm2=2.6;lean=-.15}else if(e.atk==='beam'){arm=2.2;arm2=2.2}else if(e.atk==='drop'){arm=2.8;arm2=.4}}
+  else if(s==='strike'){arm=1.3;lean=.25}else if(s==='open'){arm=.2;arm2=.1;lean=-.1}else if(s==='hurt')lean=-.25;
+  const bx=lean*20,glow=s==='windup'&&e.atk==='beam'?0xff3b5b:0xe8f4ff;
+  g.fillStyle(C(0xbfd8ff),.08+.04*Math.sin(t*7));g.fillEllipse(bx,by+20,230,300);
+  const rb=[];for(let i=0;i<=8;i++){const f=i/8,x=bx-62+f*124,y=by+120+((i%2)?-10:14)+Math.sin(t*6+i*1.7)*8;rb.push([x+Math.sin(t*3+i)*4,y])}
+  opoly(g,[[bx-48,by-30],[bx+48,by-34]].concat(rb.reverse()),0x2a2a36,1,3);
+  for(let i=0;i<5;i++){g.fillStyle(C(i%2?0x8a8aa0:0x5a5a6e),.7);const y=by-10+i*24;g.fillRect(bx-44+(i%2)*6+Math.sin(t*20+i)*3,y,88-(i%2)*10,3)}
+  drawStatic(g,bx-44,by-24,88,130,26);
+  ribbon(g,bx-44,by-20,90,arm2+.2,Math.sin(t*3)*.6,9,5,0x1c1c26,7);
+  const hx=bx+6,hy=by-80;
+  g.lineStyle(4,C(OL),1);g.lineBetween(hx-14,hy-44,hx-46,hy-104);g.lineBetween(hx+18,hy-44,hx+44,hy-110);g.lineStyle(2,C(0x9a9aaa),1);g.lineBetween(hx-14,hy-44,hx-46,hy-104);g.lineBetween(hx+18,hy-44,hx+44,hy-110);
+  ocirc(g,hx-46,hy-104,5,Math.sin(t*6)>0?0xff2e2e:0x551020,1.6);ocirc(g,hx+44,hy-110,5,Math.sin(t*6+1)>0?0xff2e2e:0x551020,1.6);
+  g.fillStyle(C(OL),1);g.fillRoundedRect(hx-64,hy-48,128,98,18);g.fillStyle(C(0x3a3a48),1);g.fillRoundedRect(hx-60,hy-44,120,90,15);
+  g.fillStyle(C(0x0c0c12),1);g.fillRoundedRect(hx-50,hy-36,92,74,12);drawStatic(g,hx-48,hy-34,88,70,30);
+  g.fillStyle(C(glow),.35);g.fillEllipse(hx-2,hy-6,80,22);g.fillStyle(C(glow),1);g.fillTriangle(hx-30,hy-14,hx-8,hy-6,hx-30,hy+0);g.fillTriangle(hx+30,hy-14,hx+8,hy-6,hx+30,hy+0);
+  g.lineStyle(3,C(glow),1);g.beginPath();for(let i=0;i<=8;i++){const x=hx-28+i*7,y=hy+18+(i%2?6:-2)+(s==='windup'?Math.sin(t*40+i)*3:0);if(i)g.lineTo(x,y);else g.moveTo(x,y)}g.strokePath();
+  for(let i=0;i<3;i++){g.fillStyle(C(0x5a5a6e),1);g.fillCircle(hx+52,hy-26+i*16,3.5)}
+  const [,f]=limb2(g,bx+44,by-24,arm,arm+.3,48,44,10,9,0x1c1c26,0x1c1c26);
+  const pa=arm+.3;opoly(g,[[f[0]-8,f[1]-4],[f[0]+8,f[1]-4],[f[0]+8+Math.sin(pa)*20,f[1]+Math.cos(pa)*20],[f[0]-8+Math.sin(pa)*20,f[1]+Math.cos(pa)*20]],0x2a2a36,1,2.2);
+  for(const o of [-4,4])cap(g,[f[0]+Math.sin(pa)*20+o,f[1]+Math.cos(pa)*20],[f[0]+Math.sin(pa)*30+o,f[1]+Math.cos(pa)*30],3,0xd8d8e8);
+  if(s==='windup'&&e.atk==='beam'){g.fillStyle(C(0xff3b5b),.25+.25*Math.sin(t*30));g.fillCircle(hx-2,hy-6,60)}}
+
+function drawCrack2(g,x,y,r,k,t){g.fillStyle(0x000000,.35*k);g.fillEllipse(x,y,r*2*k,r*k);for(let i=0;i<28;i++){g.fillStyle(Math.random()<.5?0xffffff:0x8a8aa0,Math.random()*.7*k);g.fillRect(x+rnd(-r,r)*k*.9,y+rnd(-r,r)*.42*k,rnd(3,10),2)}
+  const pl=.5+.5*Math.sin(t*18);g.lineStyle(3,0xe8f4ff,(.35+.5*pl)*k);g.strokeEllipse(x,y,r*2,r)}
+const DRAWE={imp:drawImp,brute:drawBrute,shrieker:drawShrieker,boss:drawBoss,king:drawBoss,digger:drawDigger,mole:drawDigger,diver:drawDiver,skyboss:drawDiver,bull:drawBull,amp:drawAmp,beat:drawBeat,record:drawRecord,drive:drawDrive,noise:drawNoise};
+
 /* ---------- new settings: each level gets its own place ---------- */
 // Zoomed camera coverage: scroll factor 0 layers fill x -120..W+120, y -70..TOP+40; world layers run -200..WORLD+200.
 function buildSubway(sc){
@@ -697,7 +901,146 @@ function buildBack(sc){
   const bl=sc.add.graphics().setDepth(-57).setBlendMode(Phaser.BlendModes.ADD);for(let x=ax+170;x<ax+700;x+=30){bl.fillStyle(0xfff0b0,1);bl.fillCircle(x,TOP-306,4);bl.fillStyle(0xffd060,.2);bl.fillCircle(x,TOP-306,10)}
   sc.tweens.add({targets:bl,alpha:.4,duration:240,yoyo:true,repeat:-1});
   sc.add.text(ax+430,TOP-275,'SHOWTIME',{fontFamily:'Bungee, sans-serif',fontSize:'40px',color:'#ffd060',resolution:2}).setOrigin(.5).setDepth(-56).setShadow(0,0,'#ff9b1a',16,false,true)}
-const BUILD={city:sc=>buildCity(sc,true),subway:buildSubway,roof:buildRoof,back:buildBack};
+// a word on a sign board: shrinks the font until it fits the board, so it never spills past its own stall or box
+function signText(sc,x,y,word,maxW,size,col,sf,depth,glow){const t=sc.add.text(x,y,word,{fontFamily:'Bungee, sans-serif',fontSize:size+'px',color:col,resolution:2}).setOrigin(.5).setScrollFactor(sf).setDepth(depth);
+  let s=size;while(t.width>maxW&&s>10){s--;t.setFontSize(s+'px')}if(glow)t.setShadow(0,0,glow,10,false,true);return t}
+
+// MIDNIGHT FAIR: a seaside pier funfair at night
+function buildFair(sc){
+  const sky=sc.add.graphics().setScrollFactor(0).setDepth(-100);sky.fillGradientStyle(0x0a0a2e,0x0a0a2e,0x3a1450,0x3a1450,1);sky.fillRect(-120,-70,W+240,TOP+110);
+  for(let i=0;i<110;i++){sky.fillStyle(0xffffff,rnd(.2,.8));sky.fillCircle(rnd(-110,W+110),rnd(-60,140),rnd(.5,1.4))}
+  const moon=sc.add.graphics().setScrollFactor(.04).setDepth(-99);moon.fillStyle(0xfff4d8,.07);moon.fillCircle(720,40,70);moon.fillStyle(0xfff4d8,1);moon.fillCircle(720,40,30);
+  const sea=sc.add.graphics().setScrollFactor(.08).setDepth(-98);sea.fillGradientStyle(0x1a2a5a,0x1a2a5a,0x070c20,0x070c20,1);sea.fillRect(-200,TOP-130,1700,200);
+  for(let i=0;i<90;i++){const near=i%3===0;sea.fillStyle(near?0xfff4d8:0x6a7ab8,rnd(.12,.4));sea.fillRect(near?rnd(700,820):rnd(-200,1500),rnd(TOP-126,TOP+40),rnd(10,40),2)}
+  // far rides: a big wheel that turns, and a drop tower
+  const far=sc.add.graphics().setScrollFactor(.22).setDepth(-95),wx=420,wy=TOP-210,R=150;
+  far.lineStyle(8,0x241a44,1);far.lineBetween(wx,wy,wx-90,TOP-40);far.lineBetween(wx,wy,wx+90,TOP-40);far.lineStyle(4,0x241a44,1);far.lineBetween(wx-60,TOP-100,wx+60,TOP-100);
+  const wh=sc.add.graphics().setScrollFactor(.22).setDepth(-94).setPosition(wx,wy),gc=[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xb46bff];
+  wh.lineStyle(5,0x3a2a64,1);wh.strokeCircle(0,0,R);wh.strokeCircle(0,0,R-14);wh.lineStyle(2,0x3a2a64,1);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;wh.lineBetween(0,0,Math.cos(a)*R,Math.sin(a)*R)}
+  for(let i=0;i<32;i++){const a=i/32*Math.PI*2;wh.fillStyle(gc[i%5],.9);wh.fillCircle(Math.cos(a)*(R-7),Math.sin(a)*(R-7),2.2)}
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;wh.fillStyle(dark(gc[i%5],.35),1);wh.fillCircle(Math.cos(a)*R,Math.sin(a)*R,13);wh.fillStyle(0xfff0c0,.8);wh.fillCircle(Math.cos(a)*R,Math.sin(a)*R,5)}
+  wh.fillStyle(0xffc83d,1);wh.fillCircle(0,0,12);sc.tweens.add({targets:wh,rotation:Math.PI*2,duration:60000,repeat:-1});
+  const tx=1180;far.fillStyle(0x241a44,1);far.fillRect(tx-10,TOP-330,20,300);for(let y=TOP-320;y<TOP-40;y+=24){far.fillStyle(gc[(y/24|0)%5],.7);far.fillCircle(tx,y,3)}
+  const car=sc.add.graphics().setScrollFactor(.22).setDepth(-94);car.fillStyle(0x3a2a64,1);car.fillRect(tx-30,-12,60,24);car.fillStyle(0xffc83d,.9);for(let k=0;k<5;k++)car.fillCircle(tx-24+k*12,0,3);
+  car.y=TOP-80;sc.tweens.add({targets:car,y:TOP-300,duration:5200,yoyo:true,hold:900,repeatDelay:1400,repeat:-1,ease:'Sine.inOut'});
+  // stalls: striped awnings, each name sits on its own stall's board
+  const mid=sc.add.graphics().setScrollFactor(.55).setDepth(-80),lt=sc.add.graphics().setScrollFactor(.55).setDepth(-78).setBlendMode(Phaser.BlendModes.ADD);
+  const words=['TICKETS','CANDY','RING TOSS','PRIZES','DODGEMS','SNACKS','SHOOT','POPCORN','LUCKY DIP','GAMES'],sc2=[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xff7a3a];let x=-300,wi=0;
+  while(x<3000){const k=wi%5;
+    if(k===2){const w=200,cx=x+w/2;mid.fillStyle(0x2a1a3a,1);mid.fillRect(x+10,TOP-150,w-20,110);for(let i=0;i<6;i++){mid.fillStyle(i%2?0xf0e0c0:0xd83a5a,1);mid.fillTriangle(cx,TOP-250,x+10+i*(w-20)/6,TOP-150,x+10+(i+1)*(w-20)/6,TOP-150)}
+      mid.lineStyle(3,0xffc83d,1);mid.lineBetween(cx,TOP-250,cx,TOP-270);mid.fillStyle(0xffc83d,1);mid.fillTriangle(cx,TOP-270,cx+18,TOP-264,cx,TOP-258);
+      for(let i=0;i<4;i++){mid.lineStyle(3,0xc8a060,1);const px=x+40+i*40;mid.lineBetween(px,TOP-150,px,TOP-60);mid.fillStyle(0xf0e0c0,1);mid.fillEllipse(px,TOP-90+Math.sin(i*2)*12,22,14)}
+      x+=w+rnd(20,50);wi++;continue}
+    const w=rnd(160,220),c=sc2[wi%5],y0=TOP-176;
+    mid.fillStyle(0x1e1430,1);mid.fillRect(x,y0+26,w,150);mid.fillStyle(0x120a20,1);mid.fillRect(x+12,y0+66,w-24,70);
+    mid.fillStyle(0xffd99a,.35);mid.fillRect(x+16,y0+70,w-32,40);
+    for(let i=0;i<Math.ceil(w/24);i++){const sx=x+i*24,ex=Math.min(x+w,sx+24);mid.fillStyle(i%2?0xf0e0c0:c,1);mid.fillRect(sx,y0,ex-sx,26);mid.fillCircle((sx+ex)/2,y0+26,(ex-sx)/2)}
+    mid.fillStyle(0x0e0818,1);mid.fillRect(x+8,y0+38,w-16,26);mid.lineStyle(2,c,1);mid.strokeRect(x+8,y0+38,w-16,26);
+    let word=words[wi%words.length];for(let j=0;j<words.length&&word.length*14+20>w-16;j++)word=words[(wi+j)%words.length];
+    signText(sc,x+w/2,y0+51,word,w-28,17,hex(lite(c,.3)),.55,-79,hex(c));
+    for(let i=0;i<5;i++){lt.fillStyle(sc2[(i+wi)%5],.8);lt.fillCircle(x+12+i*(w-24)/4,y0+30,2.4);lt.fillStyle(sc2[(i+wi)%5],.15);lt.fillCircle(x+12+i*(w-24)/4,y0+30,8)}
+    x+=w+rnd(20,60);wi++}
+  // strings of bulbs above the stalls
+  for(let px=-300;px<3000;px+=320){mid.fillStyle(0x2a1a3a,1);mid.fillRect(px-3,TOP-290,6,250);const P=[];for(let i=0;i<=12;i++){const f=i/12;P.push({x:px+f*320,y:TOP-284+Math.sin(f*Math.PI)*40})}
+    mid.lineStyle(1.5,0x140a20,1);mid.strokePoints(P);for(let i=1;i<12;i++){const q=P[i],c=sc2[i%5];lt.fillStyle(c,1);lt.fillCircle(q.x,q.y+4,3);lt.fillStyle(c,.16);lt.fillCircle(q.x,q.y+4,11)}}
+  // the pier: rail behind, boards underfoot
+  const st=sc.add.graphics().setDepth(-60);
+  st.fillStyle(0x2a1a14,1);st.fillRect(-200,TOP-36,WORLD+400,8);st.lineStyle(3,0xe8dcc8,1);st.lineBetween(-200,TOP-70,WORLD+200,TOP-70);st.lineBetween(-200,TOP-52,WORLD+200,TOP-52);for(let x=-200;x<WORLD+200;x+=70)st.lineBetween(x,TOP-74,x,TOP-34);
+  st.fillGradientStyle(0x5a3e2a,0x5a3e2a,0x22160e,0x22160e,1);st.fillRect(-200,TOP-28,WORLD+400,H-TOP+70);
+  st.lineStyle(1.5,0x2a1a10,1);for(let y=TOP-14;y<H+40;y+=16)st.lineBetween(-200,y,WORLD+200,y);for(let y=TOP-28,r=0;y<H+40;y+=16,r++)for(let x=-200+(r%4)*60;x<WORLD+200;x+=240)st.lineBetween(x,y,x,y+16);
+  const rf=sc.add.graphics().setDepth(-59).setBlendMode(Phaser.BlendModes.ADD);for(let i=0;i<34;i++){rf.fillStyle(sc2[i%5],.06);rf.fillEllipse(rnd(0,WORLD),rnd(TOP+10,H-10),rnd(70,170),rnd(8,18))}
+  for(let lx=260;lx<WORLD;lx+=480){st.fillStyle(0x1a1020,1);st.fillRect(lx-3,TOP-210,6,176);ocirc(st,lx,TOP-214,10,0xfff0c0,2);rf.fillStyle(0xfff0c0,.12);rf.fillCircle(lx,TOP-214,26)}
+  // the big top: where the boss waits
+  const ax=2960,tn=sc.add.graphics().setDepth(-58),cx=ax+430;
+  tn.fillStyle(0x140a1a,1);tn.fillRect(ax+90,TOP-210,680,176);
+  for(let i=0;i<12;i++){const x0=ax+90+i*680/12;tn.fillStyle(i%2?0xf0e0c0:0xc8243a,1);tn.fillRect(x0,TOP-210,680/12,176)}
+  for(let i=0;i<12;i++){const x0=ax+70+i*720/12;tn.fillStyle(i%2?0xf0e0c0:0xc8243a,1);tn.fillTriangle(cx,TOP-390,x0,TOP-210,x0+720/12,TOP-210)}
+  tn.lineStyle(4,0x2a0c14,1);tn.strokeTriangle(cx,TOP-390,ax+70,TOP-210,ax+790,TOP-210);
+  tn.fillStyle(0x050208,1);tn.fillRect(cx-110,TOP-170,220,136);tn.fillStyle(0x8a1424,1);tn.fillTriangle(cx-110,TOP-170,cx-20,TOP-170,cx-110,TOP-34);tn.fillTriangle(cx+110,TOP-170,cx+20,TOP-170,cx+110,TOP-34);
+  tn.lineStyle(3,0xffc83d,1);tn.lineBetween(cx,TOP-390,cx,TOP-430);tn.fillStyle(0xff3fa4,1);tn.fillTriangle(cx,TOP-430,cx+34,TOP-420,cx,TOP-410);
+  tn.fillStyle(0x140a1a,1);tn.fillRoundedRect(cx-150,TOP-282,300,58,12);tn.lineStyle(3,0xffc83d,1);tn.strokeRoundedRect(cx-150,TOP-282,300,58,12);
+  const bl=sc.add.graphics().setDepth(-57).setBlendMode(Phaser.BlendModes.ADD);for(let x=cx-140;x<=cx+140;x+=20){bl.fillStyle(0xfff0b0,1);bl.fillCircle(x,TOP-278,3);bl.fillCircle(x,TOP-228,3)}sc.tweens.add({targets:bl,alpha:.35,duration:300,yoyo:true,repeat:-1});
+  signText(sc,cx,TOP-253,'BIG TOP',270,32,'#ffd060',1,-56,'#ff9b1a')}
+
+// RAINY HARBOR: container stacks, cranes and rain on the night docks
+function buildHarbor(sc){
+  const sky=sc.add.graphics().setScrollFactor(0).setDepth(-100);sky.fillGradientStyle(0x060c12,0x060c12,0x1a2c34,0x1a2c34,1);sky.fillRect(-120,-70,W+240,TOP+110);
+  for(let i=0;i<9;i++){sky.fillStyle(0x0a141a,.6);sky.fillEllipse(rnd(-100,W+100),rnd(-60,80),rnd(220,420),rnd(40,80))}
+  const far=sc.add.graphics().setScrollFactor(.1).setDepth(-96);far.fillStyle(0x0b1820,1);far.fillRect(-200,TOP-110,1700,160);
+  let x=-200;while(x<1500){const w=rnd(30,70),h=rnd(20,80);far.fillStyle(0x0e1c26,1);far.fillRect(x,TOP-110-h,w,h);for(let k=0;k<4;k++)if(Math.random()<.6){const lx=x+rnd(4,w-4),ly=TOP-110-h+rnd(4,h-4),c=Math.random()<.6?0xffd890:0x9ad8ff;far.fillStyle(c,.7);far.fillRect(lx,ly,2,3);far.fillStyle(c,.12);far.fillRect(lx,TOP-104,2,rnd(20,60))}x+=w+rnd(0,10)}
+  const lh=sc.add.graphics().setScrollFactor(.1).setDepth(-95);lh.fillStyle(0x1a2630,1);lh.fillTriangle(1000,TOP-112,1030,TOP-112,1015,TOP-200);lh.fillStyle(0xd8e0e8,1);lh.fillRect(1009,TOP-206,12,8);
+  const beam=sc.add.graphics().setScrollFactor(.1).setDepth(-94).setBlendMode(Phaser.BlendModes.ADD).setPosition(1015,TOP-202);beam.fillStyle(0xfff4c0,.12);beam.fillTriangle(0,0,420,-40,420,40);beam.fillStyle(0xfff4c0,.18);beam.fillTriangle(0,0,420,-12,420,12);
+  sc.tweens.add({targets:beam,scaleX:{from:1,to:-1},duration:3000,yoyo:true,repeat:-1,ease:'Sine.inOut'});
+  const cr=sc.add.graphics().setScrollFactor(.28).setDepth(-90);
+  for(const c0 of [180,820,1480]){cr.lineStyle(6,0x1c2c34,1);cr.lineBetween(c0,TOP-40,c0+30,TOP-300);cr.lineBetween(c0+120,TOP-40,c0+90,TOP-300);cr.lineStyle(3,0x1c2c34,1);for(let y=TOP-60;y>TOP-300;y-=40){cr.lineBetween(c0+4,y,c0+116,y-40)}
+    cr.fillStyle(0x1c2c34,1);cr.fillRect(c0-120,TOP-316,380,16);cr.fillRect(c0+40,TOP-350,40,40);cr.lineStyle(2,0x1c2c34,1);cr.lineBetween(c0+190,TOP-300,c0+190,TOP-180);cr.fillRect(c0+180,TOP-182,20,10);
+    const bl=sc.add.graphics().setScrollFactor(.28).setDepth(-89);bl.fillStyle(0xff3030,1);bl.fillCircle(c0+60,TOP-354,3);sc.tweens.add({targets:bl,alpha:0,duration:700,yoyo:true,repeat:-1,delay:rnd(0,1400)})}
+  // container stacks; a stencilled word stays on its own container, and only on the lower two rows so it stays clear of the ferry sign
+  const mid=sc.add.graphics().setScrollFactor(.5).setDepth(-80),cc=[0xb8402a,0x2a6ab8,0x3a8a4a,0xd8a020,0x6a3a8a,0x7a7a84],words=['CARGO','FRAGILE','KEEP DRY','NIGHTLINE','NO STEP','THIS WAY UP','STARLIT','HANDLE'];x=-300;let wi=0;
+  while(x<3000){const w=Math.random()<.5?150:220,n=1+Math.floor(rnd(0,3));
+    for(let k=0;k<n;k++){const y=TOP-40-(k+1)*52,c=cc[Math.floor(rnd(0,cc.length))];mid.fillStyle(c,1);mid.fillRect(x,y,w,50);mid.fillStyle(dark(c,.35),1);mid.fillRect(x,y,w,4);
+      mid.lineStyle(1,dark(c,.45),1);for(let i=x+8;i<x+w-4;i+=8)mid.lineBetween(i,y+6,i,y+48);mid.lineStyle(2,dark(c,.6),1);mid.strokeRect(x,y,w,50);mid.lineBetween(x+w-24,y+4,x+w-24,y+48);mid.lineBetween(x+w-12,y+4,x+w-12,y+48);
+      if(k===Math.min(n-1,1)&&wi%2===0)signText(sc,x+(w-30)/2,y+26,words[(wi/2|0)%words.length],w-48,15,'#e8e4dc',.5,-79,null).setAlpha(.8)}
+    wi++;x+=w+rnd(12,70)}
+  const fl=sc.add.graphics().setScrollFactor(.5).setDepth(-79).setBlendMode(Phaser.BlendModes.ADD);for(let px=-200;px<3000;px+=520){mid.fillStyle(0x1a2228,1);mid.fillRect(px-4,TOP-330,8,290);mid.fillRect(px-20,TOP-336,40,10);fl.fillStyle(0xfff4c0,.08);fl.fillTriangle(px,TOP-326,px-110,TOP-40,px+110,TOP-40);fl.fillStyle(0xfff4c0,.9);fl.fillRect(px-16,TOP-327,32,4)}
+  // the dock
+  const st=sc.add.graphics().setDepth(-60);
+  st.fillStyle(0x2a3238,1);st.fillRect(-200,TOP-36,WORLD+400,10);for(let x=-200;x<WORLD+200;x+=40){st.fillStyle(x%80?0x111111:0xd8b83a,1);st.fillRect(x,TOP-28,40,6)}
+  st.fillGradientStyle(0x3a4248,0x3a4248,0x14181c,0x14181c,1);st.fillRect(-200,TOP-22,WORLD+400,H-TOP+70);
+  st.lineStyle(1.5,0x22282c,1);for(let x=-200;x<WORLD+200;x+=180)st.lineBetween(x,TOP-22,x-40,H+40);st.lineBetween(-200,TOP+70,WORLD+200,TOP+70);
+  for(let bx=150;bx<WORLD;bx+=380){st.fillStyle(0x111418,1);st.fillRect(bx-9,TOP-58,18,24);st.fillEllipse(bx,TOP-58,30,10)}
+  const pd=sc.add.graphics().setDepth(-59).setBlendMode(Phaser.BlendModes.ADD);for(let i=0;i<30;i++){const px=rnd(0,WORLD),py=rnd(TOP+10,H-10),w=rnd(60,160);pd.fillStyle(0x6a8ab0,.07);pd.fillEllipse(px,py,w,w*.16);pd.fillStyle(i%2?0xfff4c0:0x9ad8ff,.08);pd.fillRect(px-2,py-w*.05,4,w*.1)}
+  // the ferry: where the boss waits
+  const ax=2960,sh=sc.add.graphics().setDepth(-58);
+  sh.fillStyle(0x10161c,1);sh.fillPoints(pts([[ax+60,TOP-34],[ax+60,TOP-250],[ax+780,TOP-250],[ax+840,TOP-140],[ax+800,TOP-34]]),true);sh.fillStyle(0x8a1a24,1);sh.fillRect(ax+60,TOP-74,760,22);
+  sh.fillStyle(0x1e2a34,1);sh.fillRect(ax+140,TOP-330,520,82);sh.fillStyle(0x2a3a46,1);sh.fillRect(ax+220,TOP-376,300,48);
+  for(let i=0;i<10;i++){ocirc(sh,ax+130+i*68,TOP-130,11,0x2a3a46,2);sh.fillStyle(0xffe0a0,.9);sh.fillCircle(ax+130+i*68,TOP-130,7)}for(let i=0;i<7;i++){sh.fillStyle(0xffe0a0,.7);sh.fillRect(ax+170+i*68,TOP-312,40,22)}
+  sh.fillStyle(0x0a0e12,1);sh.fillRoundedRect(ax+190,TOP-232,420,56,10);sh.lineStyle(3,0x9ad8ff,1);sh.strokeRoundedRect(ax+190,TOP-232,420,56,10);
+  signText(sc,ax+400,TOP-204,'NIGHT FERRY',390,32,'#d8f0ff',1,-56,'#3ef0ff');
+  // rain over everything
+  // the pattern repeats every H pixels, so sliding it down by H loops without a jump
+  for(const [n,a,l,ms] of [[130,.22,26,900],[110,.14,18,1300]]){const r=sc.add.graphics().setScrollFactor(0).setDepth(3000);r.lineStyle(a>.2?1.5:1,0xb8d8f0,a);
+    for(let i=0;i<n;i++){const x=rnd(-140,W+140),y=rnd(0,H);for(const o of [-2*H,-H,0,H])r.lineBetween(x,y+o,x-l*.3,y+o+l)}sc.tweens.add({targets:r,y:{from:0,to:H},duration:ms,repeat:-1})}}
+
+// SIGNAL TOWER: the roof of the broadcast tower, in a storm
+function buildTower(sc){
+  const sky=sc.add.graphics().setScrollFactor(0).setDepth(-100);sky.fillGradientStyle(0x08040e,0x08040e,0x2a0e3a,0x2a0e3a,1);sky.fillRect(-120,-70,W+240,TOP+110);
+  for(let i=0;i<10;i++){sky.fillStyle(0x1a0c28,.7);sky.fillEllipse(rnd(-100,W+100),rnd(-60,120),rnd(260,480),rnd(40,90))}
+  const city=sc.add.graphics().setScrollFactor(.05).setDepth(-98);for(let i=0;i<260;i++){const c=[0xffd890,0xff7ad9,0x9ad8ff][i%3];city.fillStyle(c,rnd(.25,.75));city.fillCircle(rnd(-200,1400),TOP-30+Math.pow(Math.random(),.6)*70,rnd(.6,1.6))}
+  const bolt=sc.add.graphics().setScrollFactor(.05).setDepth(-97).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0),flash=sc.add.graphics().setScrollFactor(0).setDepth(-96).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+  flash.fillStyle(0xd8c8ff,.35);flash.fillRect(-120,-70,W+240,TOP+110);
+  const storm=()=>{bolt.clear();let bx=rnd(0,1000),by=-80;bolt.lineStyle(3,0xe8dcff,1);bolt.beginPath();bolt.moveTo(bx,by);while(by<TOP-120){bx+=rnd(-40,40);by+=rnd(20,50);bolt.lineTo(bx,by)}bolt.strokePath();
+    bolt.setAlpha(1);flash.setAlpha(1);sc.tweens.add({targets:[bolt,flash],alpha:0,duration:420});sc.time.delayedCall(rnd(4000,9000),storm)};sc.time.delayedCall(rnd(1500,4000),storm);
+  const tw=sc.add.graphics().setScrollFactor(.2).setDepth(-92);
+  for(const [tx,h,wd] of [[620,520,120],[1350,380,80]]){const b=TOP-40,tp=b-h;tw.lineStyle(5,0x2a1e3a,1);tw.lineBetween(tx-wd/2,b,tx-6,tp);tw.lineBetween(tx+wd/2,b,tx+6,tp);tw.lineStyle(2,0x2a1e3a,1);
+    for(let y=b;y>tp+20;y-=34){const f1=(b-y)/h,f2=(b-y+34)/h,w1=lerp(wd/2,6,f1),w2=lerp(wd/2,6,Math.min(1,f2));tw.lineBetween(tx-w1,y,tx+w2,y-34);tw.lineBetween(tx+w1,y,tx-w2,y-34);tw.lineBetween(tx-w1,y,tx+w1,y)}
+    tw.lineStyle(3,0x2a1e3a,1);tw.lineBetween(tx,tp,tx,tp-60);
+    for(const y of [tp-58,tp+h*.4]){const bl=sc.add.graphics().setScrollFactor(.2).setDepth(-91);bl.fillStyle(0xff2e2e,1);bl.fillCircle(tx,y,4);bl.fillStyle(0xff2e2e,.25);bl.fillCircle(tx,y,12);sc.tweens.add({targets:bl,alpha:.1,duration:800,yoyo:true,repeat:-1,delay:rnd(0,800)})}}
+  // roof machinery; ON AIR boxes keep their word inside the box
+  const mid=sc.add.graphics().setScrollFactor(.5).setDepth(-80),led=sc.add.graphics().setScrollFactor(.5).setDepth(-79).setBlendMode(Phaser.BlendModes.ADD);let x=-300,i=0;
+  while(x<3000){const k=i%4;
+    if(k===0){const w=150;mid.fillStyle(0x1c1826,1);mid.fillRect(x+60,TOP-130,30,90);mid.fillStyle(0x3a3448,1);mid.fillEllipse(x+75,TOP-180,150,90);mid.fillStyle(0x2a2436,1);mid.fillEllipse(x+82,TOP-180,120,70);mid.lineStyle(3,0x4a4458,1);mid.lineBetween(x+75,TOP-180,x+120,TOP-228);mid.fillStyle(0xff3fa4,1);mid.fillCircle(x+122,TOP-230,5);x+=w+rnd(20,50)}
+    else if(k===1||k===3){const w=rnd(150,200);mid.fillStyle(0x18161e,1);mid.fillRect(x,TOP-150,w,110);mid.lineStyle(2,0x2c2a36,1);mid.strokeRect(x,TOP-150,w,110);for(let r=0;r<5;r++)for(let c=0;c<Math.floor(w/14)-1;c++)if(Math.random()<.4){led.fillStyle([0x9dff3a,0x3ef0ff,0xffc83d,0xff3b3b][(r+c)%4],.8);led.fillRect(x+10+c*14,TOP-104+r*12,4,3)}
+      if(k===1){mid.fillStyle(0x2a0a12,1);mid.fillRoundedRect(x+w/2-60,TOP-144,120,34,6);mid.lineStyle(2,0xff3b5b,1);mid.strokeRoundedRect(x+w/2-60,TOP-144,120,34,6);const t=signText(sc,x+w/2,TOP-127,'ON AIR',104,18,'#ff6a7a',.5,-78,'#ff2e4e');sc.tweens.add({targets:t,alpha:.4,duration:600,yoyo:true,repeat:-1,delay:rnd(0,600)})}
+      x+=w+rnd(20,60)}
+    else{const w=130;mid.fillStyle(0x24202e,1);mid.fillRect(x,TOP-110,w,70);mid.fillStyle(0x16141c,1);mid.fillCircle(x+40,TOP-75,24);mid.fillCircle(x+95,TOP-75,24);mid.lineStyle(2,0x3a3448,1);for(const fx of [x+40,x+95])for(let a=0;a<4;a++)mid.lineBetween(fx,TOP-75,fx+Math.cos(a*1.57+.4)*22,TOP-75+Math.sin(a*1.57+.4)*22);x+=w+rnd(30,70)}
+    i++}
+  const st=sc.add.graphics().setDepth(-60);
+  st.lineStyle(3,0x5a5468,1);st.lineBetween(-200,TOP-76,WORLD+200,TOP-76);st.lineBetween(-200,TOP-56,WORLD+200,TOP-56);for(let x=-200;x<WORLD+200;x+=90)st.lineBetween(x,TOP-80,x,TOP-34);
+  for(let x=-200;x<WORLD+200;x+=30){st.fillStyle(x%60?0x111111:0xd8b83a,1);st.fillPoints(pts([[x,TOP-34],[x+30,TOP-34],[x+20,TOP-24],[x-10,TOP-24]]),true)}
+  st.fillGradientStyle(0x2c2a36,0x2c2a36,0x101016,0x101016,1);st.fillRect(-200,TOP-24,WORLD+400,H-TOP+70);
+  st.lineStyle(1,0x3a3846,.8);for(let x=-200;x<WORLD+200;x+=22)st.lineBetween(x,TOP-24,x-60,H+40);for(let y=TOP-14;y<H+40;y+=12)st.lineBetween(-200,y,WORLD+200,y);
+  st.lineStyle(4,0x0a0a10,.8);for(let k=0;k<8;k++){const x=rnd(0,WORLD),y=rnd(TOP+10,H-30),c=new Phaser.Curves.CubicBezier(new Phaser.Math.Vector2(x,y),new Phaser.Math.Vector2(x+70,y-24),new Phaser.Math.Vector2(x+140,y+30),new Phaser.Math.Vector2(x+230,y+4));c.draw(st,24)}
+  // the transmitter: where the boss waits
+  const ax=2960,tr=sc.add.graphics().setDepth(-58),cx=ax+430;
+  tr.fillStyle(0x16141e,1);tr.fillRect(ax+120,TOP-200,620,166);tr.lineStyle(3,0x3a3448,1);tr.strokeRect(ax+120,TOP-200,620,166);for(let k=0;k<6;k++){tr.fillStyle(0x201c2a,1);tr.fillRect(ax+140+k*100,TOP-180,80,120)}
+  tr.lineStyle(6,0x3a3448,1);tr.lineBetween(cx-120,TOP-200,cx-20,TOP-420);tr.lineBetween(cx+120,TOP-200,cx+20,TOP-420);tr.lineStyle(3,0x3a3448,1);for(let y=TOP-230;y>TOP-410;y-=30){const w=lerp(110,24,(TOP-200-y)/220);tr.lineBetween(cx-w,y,cx+w,y-30);tr.lineBetween(cx+w,y,cx-w,y-30)}
+  tr.lineStyle(4,0x5a5468,1);tr.lineBetween(cx,TOP-420,cx,TOP-470);
+  const core=sc.add.graphics().setDepth(-57).setBlendMode(Phaser.BlendModes.ADD);core.fillStyle(0xbfd8ff,.18);core.fillCircle(cx,TOP-472,34);core.fillStyle(0xe8f4ff,1);core.fillCircle(cx,TOP-472,9);sc.tweens.add({targets:core,alpha:.35,duration:240,yoyo:true,repeat:-1});
+  tr.fillStyle(0x0a0810,1);tr.fillRoundedRect(cx-170,TOP-288,340,58,10);tr.lineStyle(3,0xe8f4ff,1);tr.strokeRoundedRect(cx-170,TOP-288,340,58,10);
+  signText(sc,cx,TOP-259,'TRANSMITTER',310,30,'#e8f4ff',1,-56,'#9ad8ff')}
+
+const BUILD={city:sc=>buildCity(sc,true),subway:buildSubway,roof:buildRoof,back:buildBack,fair:buildFair,harbor:buildHarbor,tower:buildTower};
 
 /* ---------- city backdrop ---------- */
 function buildCity(sc,withArena){
@@ -769,28 +1112,28 @@ class Title extends Phaser.Scene{
     this.add.text(W/2,214,'VS. DEMONS',{fontFamily:'Bungee, sans-serif',fontSize:'40px',color:'#3ef0ff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60).setShadow(0,0,'#3ef0ff',18,false,true);
     this.add.text(W/2,264,'Three idols. One night. Bring the noise back to the city.',{fontFamily:'Chakra Petch, sans-serif',fontSize:'21px',color:'#e9dcff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
     this.sel=clamp(S.level,0,S.lvl-1);this.chips=[];
-    LEVELS.forEach((L,i)=>{const cx=W/2+(i-1.5)*224,cy=372,open=i<S.lvl;
+    LEVELS.forEach((L,i)=>{const row=i<4?0:1,n=row?LEVELS.length-4:4,cx=W/2+((row?i-4:i)-(n-1)/2)*224,cy=row?414:330,open=i<S.lvl;
       const bg=this.add.graphics().setScrollFactor(0).setDepth(55);
       const T=(y,s,sz,col,f)=>this.add.text(cx,cy+y,s,{fontFamily:f||'Chakra Petch, sans-serif',fontSize:sz+'px',fontStyle:f?'normal':'bold',color:col,resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(58);
-      T(-26,'LEVEL '+(i+1),22,open?'#ffe3f4':'#6a5a8a','Bungee, sans-serif');T(2,L.name,15,open?'#bffaff':'#5a4a7a');
-      T(26,open?(S.lb[i+1]?'Best '+S.lb[i+1]:i<S.lvl-1?'Cleared':i>0?'Continue here':'Start here'):'LOCKED',14,open?'#ffc83d':'#5a4a7a');
-      const z=this.add.zone(cx,cy,208,96).setScrollFactor(0).setDepth(70).setInteractive({useHandCursor:open});
+      T(-21,'LEVEL '+(i+1),20,open?'#ffe3f4':'#6a5a8a','Bungee, sans-serif');T(1,L.name,15,open?'#bffaff':'#5a4a7a');
+      T(22,open?(S.lb[i+1]?'Best '+S.lb[i+1]:i<S.lvl-1?'Cleared':i>0?'Continue here':'Start here'):'LOCKED',14,open?'#ffc83d':'#5a4a7a');
+      const z=this.add.zone(cx,cy,208,76).setScrollFactor(0).setDepth(70).setInteractive({useHandCursor:open});
       z.on('pointerdown',()=>{if(open)this.go(i);else{this.cameras.main.shake(120,.004)}});
       this.chips.push({bg,cx,cy,open})});
-    const go=this.add.text(W/2,452,isTouch?'TAP A LEVEL TO PLAY':'ENTER TO PLAY   ·   ◀ ▶ PICK A LEVEL',{fontFamily:'Bungee, sans-serif',fontSize:'26px',color:'#ffc83d',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60).setShadow(0,0,'#ff9b1a',12,false,true);
+    const go=this.add.text(W/2,480,isTouch?'TAP A LEVEL TO PLAY':'ENTER TO PLAY   ·   ◀ ▶ PICK A LEVEL',{fontFamily:'Bungee, sans-serif',fontSize:'26px',color:'#ffc83d',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60).setShadow(0,0,'#ff9b1a',12,false,true);
     this.tweens.add({targets:go,alpha:.3,duration:520,yoyo:true,repeat:-1});
-    if(!isTouch)this.add.text(W/2,504,'Move: arrows or WASD    Hit: J    Jump: K    Encore: L    Pause: P',{fontFamily:'Chakra Petch, sans-serif',fontSize:'17px',color:'#c9b8ff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
+    if(!isTouch)this.add.text(W/2,514,'Move: arrows or WASD    Hit: J    Jump: K    Encore: L    Pause: P',{fontFamily:'Chakra Petch, sans-serif',fontSize:'17px',color:'#c9b8ff',resolution:2}).setOrigin(.5).setScrollFactor(0).setDepth(60);
     if(S.best)this.add.text(W-20,H-12,'Best run '+S.best,{fontFamily:'Chakra Petch, sans-serif',fontSize:'15px',color:'#c9b8ff',resolution:2}).setOrigin(1,1).setScrollFactor(0).setDepth(60);
     this.input.on('pointerdown',(p,objs)=>{if(!objs||!objs.length)this.go(this.sel)});
     const k=this.input.keyboard,mv=d=>{this.sel=clamp(this.sel+d,0,S.lvl-1)};
-    k.on('keydown-LEFT',()=>mv(-1));k.on('keydown-A',()=>mv(-1));k.on('keydown-RIGHT',()=>mv(1));k.on('keydown-D',()=>mv(1));
+    k.on('keydown-LEFT',()=>mv(-1));k.on('keydown-A',()=>mv(-1));k.on('keydown-RIGHT',()=>mv(1));k.on('keydown-D',()=>mv(1));k.on('keydown-UP',()=>mv(-4));k.on('keydown-W',()=>mv(-4));k.on('keydown-DOWN',()=>mv(4));k.on('keydown-S',()=>mv(4));
     k.on('keydown-ENTER',()=>this.go(this.sel));k.on('keydown-SPACE',()=>this.go(this.sel));
     window.__title=this}
   go(i){if(this.started||lobbyOpen())return;this.started=true;auInit();S.level=i;sfx('pick');this.scene.start('select')}
   update(time){const t=time/1000;
-    this.chips.forEach((c,i)=>{const on=i===this.sel,g=c.bg;g.clear();g.fillStyle(0x140a2c,c.open?.94:.7);g.fillRoundedRect(c.cx-104,c.cy-46,208,92,16);
-      const col=c.open?[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a][i]:0x3a2a5a;g.lineStyle(on?4:2,col,on?1:.5);g.strokeRoundedRect(c.cx-104,c.cy-46,208,92,16);
-      if(on){g.fillStyle(col,.1+.05*Math.sin(t*6));g.fillRoundedRect(c.cx-104,c.cy-46,208,92,16)}})}
+    this.chips.forEach((c,i)=>{const on=i===this.sel,g=c.bg;g.clear();g.fillStyle(0x140a2c,c.open?.94:.7);g.fillRoundedRect(c.cx-104,c.cy-38,208,76,14);
+      const col=c.open?[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xff7a3a,0x5ad1ff,0xb46bff][i]:0x3a2a5a;g.lineStyle(on?4:2,col,on?1:.5);g.strokeRoundedRect(c.cx-104,c.cy-38,208,76,14);
+      if(on){g.fillStyle(col,.1+.05*Math.sin(t*6));g.fillRoundedRect(c.cx-104,c.cy-38,208,76,14)}})}
 }
 
 /* ---------- character select ---------- */
@@ -838,7 +1181,7 @@ class Game extends Phaser.Scene{
     this.fxN=this.add.graphics().setDepth(4990);
     this.fx=this.add.graphics().setDepth(5000).setBlendMode(Phaser.BlendModes.ADD);
     this.hud=this.add.graphics().setScrollFactor(0).setDepth(9000);
-    this.parts=[];this.slashes=[];this.orbs=[];this.enemies=[];this.pickups=[];this.quakes=[];this.shocks=[];
+    this.parts=[];this.slashes=[];this.orbs=[];this.enemies=[];this.pickups=[];this.quakes=[];this.shocks=[];this.bombs=[];
     this.scrollX=0;this.ps=[];
     if(this.mp){for(const r of mpRoster())this.addPlayer(r,data.hps&&data.hps[r.id]);if(!this.ps.length)this.addPlayer({id:'host',local:true,fi:S.fi,slot:1})}
     else this.addPlayer({id:'solo',local:true,fi:S.fi},data.hp);
@@ -911,7 +1254,7 @@ class Game extends Phaser.Scene{
     this.tweens.add({targets:t,y:y-46,alpha:0,duration:750,ease:'Cubic.out',onComplete:()=>t.destroy()})}
   dm(v){return Math.round(v*this.dmM)}
   showCard(type){const c=CARD[type];if(!c)return;sfx('card');
-    const g=this.add.graphics().setScrollFactor(0).setDepth(9300),demo=this.add.graphics().setScrollFactor(0).setDepth(9301).setPosition(W/2-205,c===CARD.digger?236:250);
+    const g=this.add.graphics().setScrollFactor(0).setDepth(9300),demo=this.add.graphics().setScrollFactor(0).setDepth(9301).setPosition(W/2-205,c.dy);
     g.fillStyle(0x0a0517,.9);g.fillRoundedRect(W/2-290,96,580,150,20);g.lineStyle(4,c.col,1);g.strokeRoundedRect(W/2-290,96,580,150,20);
     const tx=[this.T(W/2-110,112,'NEW DEMON',16,'#ffc83d'),this.T(W/2-110,134,c.name,34,hex(c.col),{fontFamily:'Bungee, sans-serif',fontStyle:'normal'}),
       this.T(W/2-110,182,c.tip,17,'#f4eaff',{wordWrap:{width:380}})].map(o=>o.setDepth(9302));
@@ -930,7 +1273,7 @@ class Game extends Phaser.Scene{
     if(d.dig){e.st='under';e.surfT=6;const p=this.ps.find(q=>this.isUp(q))||this.p;let bx=x,by=y;
       for(let k=0;k<12;k++){bx=this.scrollX+rnd(120,VW-120);by=rnd(TOP+20,BOT-10);if(Math.abs(bx-p.x)>260)break}
       e.x=d.boss?this.scrollX+VW-160:bx;e.y=d.boss?(TOP+BOT)/2:by;e.face=Math.sign(p.x-e.x)||-1}
-    if(d.dive){e.z=FLYZ;e.st='enter'}
+    if(d.dive){e.z=FLYZ;e.st='enter'}if(d.float)e.z=18;
     if(e.boss){if(!d.dig){e.x=this.scrollX+VW+140;e.y=(TOP+BOT)/2}this.boss=e}
     this.enemies.push(e);
     if(CARD[type]&&!this.carded.has(type)&&!S.seen.includes(type)){this.carded.add(type);S.seen.push(type);store.set('seen',S.seen);this.showCard(type)}
@@ -951,7 +1294,7 @@ class Game extends Phaser.Scene{
     if(this.mp){this.updMp(dt);if(this.waiting||this.over)return}
     this.elapsed+=dt;for(const p of this.ps)this.updPlayer(p,dt);for(const e of this.enemies)this.updEnemy(e,dt);
     this.enemies=this.enemies.filter(e=>{if(e.gone){e.g.destroy();return false}return true});
-    this.updOrbs(dt);this.updQuakes(dt);this.updShocks(dt);this.updPickups(dt);this.updCamera(dt);
+    this.updOrbs(dt);this.updBombs(dt);this.updQuakes(dt);this.updShocks(dt);this.updPickups(dt);this.updCamera(dt);
     if(this.comboT>0){this.comboT-=dt;if(this.comboT<=0)this.combo=0}}
   updCamera(dt){const p=this.p,s=this.segs[this.segI];
     if(this.locked){this.scrollX=lerp(this.scrollX,s.cam,1-Math.pow(.001,dt));
@@ -1005,19 +1348,25 @@ class Game extends Phaser.Scene{
   startAtk(p,i,I){const nf=this.aimDir(p,{x:I?I.x:0,aim:(I&&I.aim)||p.aimBuf||0});p.aimBuf=0;if(nf!==p.face){p.face=nf;i=0}p.st='attack';p.step=i;p.at=0;p.queued=false;p.hitDone=false;p.buf=0;sfx('swing')}
   slash(p,h){const F=p.F,r=F.reach*.62;this.slashes.push({x:p.x+p.face*r*.55,y:p.y,z:p.z+78+(h.fin?12:0),r,face:p.face,a0:h.a[0],a1:h.a[1],col:F.color,life:.2,max:.2,w:h.fin?12:8})}
   // underground or high in the air = out of reach
-  canHit(e){if(e.st==='under'||e.st==='rumble'||e.st==='burrow'&&e.at>.3)return false;if(e.d.dive&&e.z>70)return false;return true}
+  canHit(e){if(e.type==='noise'&&e.st==='blink')return false;if(e.st==='under'||e.st==='rumble'||e.st==='burrow'&&e.at>.3)return false;if(e.d.dive&&e.z>70)return false;return true}
   meleeHits(p,h,range,set){let hit=0;this.atkP=p;
     for(const e of this.enemies){if(e.dead||e.st==='down'||e.st==='getup'||e.st==='enter'&&!this.onScreen(e)||!this.canHit(e))continue;if(set&&set.has(e))continue;
-      const dx=(e.x-p.x)*p.face,reach=range+(e.boss?(e.type==='skyboss'?50:70):e.type==='brute'?26:0);
-      if(dx>-18&&dx<reach&&Math.abs(e.y-p.y)<(e.boss?48:32)){if(set)set.add(e);this.hitEnemy(e,h.d,p.face,!!h.fin,h);hit++}}
+      const dx=(e.x-p.x)*p.face,reach=range+(e.boss?(e.type==='skyboss'?50:70):e.type==='brute'?26:e.type==='amp'?20:0);
+      if(dx>-18&&dx<reach&&Math.abs(e.y-p.y)<(e.boss?48:32)){if(set)set.add(e);if(this.hitEnemy(e,h.d,p.face,!!h.fin,h)!==false)hit++}}
     for(const o of this.orbs){const dx=(o.x-p.x)*p.face;if(dx>-10&&dx<range&&Math.abs(o.y-p.y)<30){o.dead=true;this.burst(o.x,o.y-o.z,0xb46bff,6);this.score+=20;hit++}}
+    for(const b of this.bombs){if(b.dead||b.kick||b.z>40)continue;const dx=(b.x-p.x)*p.face;if(dx>-14&&dx<range+10&&Math.abs(b.y-p.y)<34){this.kickBomb(b,p);hit++}}
     if(hit){this.combo+=hit;this.comboT=1.9;this.maxCombo=Math.max(this.maxCombo,this.combo);
       let gain=5*hit+Math.min(6,this.combo*.4);
       if(beatOff()<.075){gain*=2;this.popup(p.x,p.y-p.z-130,'ON BEAT',hex(p.F.color),20);sfx('beat')}
       p.hype=Math.min(100,p.hype+gain);this.tCombo.setScale(1.35);this.tweens.add({targets:this.tCombo,scale:1,duration:160});
       this.freeze=h.fin?.09:.045;sfx(h.fin?'big':'hit');if(h.fin)this.cameras.main.shake(140,.006)}}
   onScreen(e){return e.x>this.scrollX-10&&e.x<this.scrollX+VW+10}
+  // a guard (speaker) blocks a hit from the front unless it is a jump attack; Encore and kicked speakers get through
+  block(e){const p=this.atkP,y=e.y-(e.boss?130:70);if(p)p.kx=-p.face*150;sfx('block');this.burst(e.x+e.face*30,y,0x3ef0ff,6);this.parts.push({t:'ring',x:e.x+e.face*30,y,r:10,vr:300,life:.2,max:.2,col:0x3ef0ff,w:6});
+    if(this.clock-(e.blkT||-9)>.6){e.blkT=this.clock;this.popup(e.x,e.y-(e.boss?290:160),'BLOCKED','#3ef0ff',20)}}
   hitEnemy(e,dmg,dir,knock,h){const d=e.d;
+    if(d.guard&&h&&!h.jump&&guardUp(e)&&this.atkP&&(this.atkP.x-e.x)*e.face>-10){this.block(e);return false}
+    if(d.charge&&e.st==='crash'){dmg=Math.round(dmg*1.6);if(!e.bashed){e.bashed=1;this.popup(e.x,e.y-110,'BASH!','#ffe66b',22)}}
     // stunned divers and half-out burrowers take extra
     if(d.dive&&e.st==='stun'){dmg=Math.round(dmg*(e.boss?1.5:1.8));if(!e.bashed){e.bashed=1;this.popup(e.x,e.y-110,'BASH!','#ffe66b',22)}}
     if(d.dig&&e.st==='emerge'){dmg=Math.round(dmg*1.5)}
@@ -1025,16 +1374,18 @@ class Game extends Phaser.Scene{
     this.burst(e.x-dir*14,hy,(this.atkP||this.p).F.color,knock?16:9);this.parts.push({t:'ring',x:e.x-dir*14,y:hy,r:8,vr:260,life:.18,max:.18,col:0xffffff,w:5});
     if(e.token&&(knock||!d.heavy||e.hp<=0)){e.token=false}
     if(e.boss){e.poise+=dmg;if(e.hp<=0){this.killEnemy(e);e.st='down';e.at=0;e.vz=260;e.kx=dir*120;return}
-      const canStagger=d.dive?false:d.dig?['walk','windup','strike'].includes(e.st):e.st!=='dash';
+      const canStagger=d.dive?false:d.dig?['walk','windup','strike'].includes(e.st):!['dash','charge','beam','blink'].includes(e.st);
       if(e.poise>(knock?40:70)&&canStagger){e.poise=0;e.st='hurt';e.at=0;e.kx=dir*90;e.token=false}
-      for(const th of e.summon)if(e.hp/e.max<th&&!e['s'+th]){e['s'+th]=1;const ks=d.summon||['imp','imp'];for(let i=0;i<2;i++)this.spawn(ks[i],this.scrollX+(i?-90:VW+90),rnd(TOP+20,BOT-10),i?-1:1);this.popup(e.x,e.y-e.z-260,'ENCORE BLOCKERS!','#ff3b5b',20)}
+      for(const th of e.summon)if(e.hp/e.max<th&&!e['s'+th]){e['s'+th]=1;const ks=(th<.5&&d.summon2)||d.summon||['imp','imp'];for(let i=0;i<2;i++)this.spawn(ks[i],this.scrollX+(i?-90:VW+90),rnd(TOP+20,BOT-10),i?-1:1);this.popup(e.x,e.y-e.z-260,'ENCORE BLOCKERS!','#ff3b5b',20)}
       return}
     if(e.hp<=0)this.killEnemy(e);
+    if(d.charge&&e.hp>0&&(e.st==='charge'||e.st==='crash'&&!knock)){if(e.st==='crash')e.kx=dir*40;return}
+    if(d.guard&&e.st==='open'&&e.hp>0&&!knock){e.kx=dir*40;return}
     if(d.dive&&e.hp>0){if(e.st!=='stun'){e.st='stun';e.at=1.2;e.vz=0;e.bashed=0;sfx('dizzy');this.popup(e.x,e.y-90,'DIZZY!','#ffe66b',24)}e.kx=dir*(knock?160:50);return}
     if(e.hp<=0||knock||(h&&h.jump&&e.type==='imp')){e.st='down';e.at=0;e.vz=d.heavy&&!knock?260:380;e.kx=dir*(d.heavy?220:300);e.z=Math.max(e.z,1);e.token=false}
     else if(!(d.heavy&&e.st==='windup'&&Math.random()<.5)){if(e.st==='hold'&&e.held)e.held.at=9;e.st='hurt';e.at=0;e.kx=dir*(d.heavy?60:140);e.token=false}}
   killEnemy(e){if(e.dead)return;e.dead=true;e.token=false;this.score+=e.d.score;
-    if(e.type==='brute'||(e.type==='shrieker'&&Math.random()<.35)||((e.type==='digger'||e.type==='diver')&&Math.random()<.25))this.pickups.push({x:clamp(e.x,this.scrollX+60,this.scrollX+VW-60),y:e.y,t:0})}
+    if(e.type==='brute'||(e.type==='shrieker'&&Math.random()<.35)||((e.type==='digger'||e.type==='diver'||e.type==='bull'||e.type==='amp'||e.type==='beat')&&Math.random()<.25))this.pickups.push({x:clamp(e.x,this.scrollX+60,this.scrollX+VW-60),y:e.y,t:0})}
   doSpecial(p){const F=p.F;p.st='special';p.at=0;p.blast=false;p.hype=0;sfx('special');p.inv=1.2;this.cameras.main.flash(250,...this.rgb(F.color));
     this.showBanner(F.special.toUpperCase(),hex(F.color),900)}
   rgb(c){return [c>>16&255,c>>8&255,c&255]}
@@ -1042,8 +1393,8 @@ class Game extends Phaser.Scene{
     for(let i=0;i<3;i++)this.parts.push({t:'ring',x:p.x,y:p.y-60,r:20,vr:900+i*260,life:.6,max:.6,col:i?F.accent:F.color,w:10-i*2});
     for(let i=0;i<26;i++){const a=rnd(0,Math.PI*2),s=rnd(160,520);this.parts.push({t:'note',x:p.x,y:p.y-70,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,life:rnd(.7,1.2),max:1.2,col:i%2?F.color:F.accent,s:rnd(.8,1.5)})}
     if(F.key==='bex')for(let i=0;i<14;i++)this.parts.push({t:'spark',x:p.x+rnd(-40,40),y:p.y,vx:(i%2?1:-1)*rnd(300,700),vy:rnd(-40,-10),life:.5,max:.5,col:F.color});
-    for(const e of this.enemies){if(e.dead||!this.onScreen(e)||e.st==='under'||e.st==='rumble')continue;const dir=Math.sign(e.x-p.x)||1;this.hitEnemy(e,e.boss?95:55,dir,true,null)}
-    this.orbs.forEach(o=>o.dead=true);this.quakes.forEach(q=>q.dead=true);this.score+=500}
+    for(const e of this.enemies){if(e.dead||!this.onScreen(e)||e.st==='under'||e.st==='rumble'||e.type==='noise'&&e.st==='blink')continue;const dir=Math.sign(e.x-p.x)||1;this.hitEnemy(e,e.boss?95:55,dir,true,null)}
+    this.orbs.forEach(o=>o.dead=true);this.bombs.forEach(b=>{if(!b.kick)b.dead=true});this.quakes.forEach(q=>q.dead=true);this.score+=500}
   burst(x,y,col,n){this.parts.push({t:'flash',x,y,r:14,life:.1,max:.1,col:0xffffff});for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(180,420);this.parts.push({t:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.15,.3),max:.3,col})}}
   dirt(x,y,n,col=0x6a4a30){for(let i=0;i<n;i++){const a=rnd(-Math.PI*.95,-Math.PI*.05),s=rnd(120,380);this.parts.push({t:'rock',x:x+rnd(-20,20),y,z:0,vx:Math.cos(a)*s*.7,vz:-Math.sin(a)*s*1.3,life:rnd(.5,.9),max:.9,col,r:rnd(2.5,5.5)})}}
   hurtPlayer(p,d,dir,knock){if(p.away||p.gone||p.inv>0||p.st==='special'||p.st==='ko'||p.st==='held'||this.over)return false;
@@ -1053,29 +1404,34 @@ class Game extends Phaser.Scene{
     else{p.st='hurt';p.at=0;p.kx=dir*170;p.inv=.65}
     return true}
   updEnemy(e,dt){const p=e.tp=this.target(e,dt),d=e.d;e.at+=dt;e.flash=Math.max(0,e.flash-dt);e.cd-=dt;
-    const grounded=!d.dive||e.st==='down'||e.st==='dying'||e.st==='getup';
+    const grounded=!(d.dive||d.float)||e.st==='down'||e.st==='dying'||e.st==='getup';
     if(grounded&&(e.z>0||e.vz!==0)){e.vz-=1500*dt;e.z+=e.vz*dt;if(e.z<=0){e.z=0;if(e.vz<-200&&e.st==='down'){e.vz=-e.vz*.25;this.cameras.main.shake(60,e.boss?.01:.003)}else e.vz=0}}
     if(e.kx){e.x+=e.kx*dt;e.kx*=Math.pow(.02,dt);if(Math.abs(e.kx)<5)e.kx=0}
     const dx=p.x-e.x,dy=p.y-e.y,dist=Math.abs(dx);
-    if(e.boss)return d.dig?this.updMole(e,dt,dx,dy):d.dive?this.updSky(e,dt,dx,dy):this.updBoss(e,dt,dx,dy);
+    if(e.boss)return d.dig?this.updMole(e,dt,dx,dy):d.dive?this.updSky(e,dt,dx,dy):e.type==='record'?this.updRecord(e,dt,dx,dy):e.type==='drive'?this.updDrive(e,dt,dx,dy):e.type==='noise'?this.updNoise(e,dt,dx,dy):this.updBoss(e,dt,dx,dy);
+    if(d.charge&&(e.st==='aim'||e.st==='charge'||e.st==='crash'))return this.updBull(e,dt,dx,dy);
     if(d.dig&&['under','rumble','emerge','hold','burrow'].includes(e.st))return this.updDig(e,dt,dx,dy);
     if(d.dive&&['enter','hover','lock','drop','stun','rise'].includes(e.st))return this.updDive(e,dt,dx,dy);
     switch(e.st){
       case 'enter':{const tx=clamp(e.x,this.scrollX+60,this.scrollX+VW-60);e.x+=Math.sign(tx-e.x)*d.speed*1.2*dt;e.face=Math.sign(dx)||e.face;if(Math.abs(tx-e.x)<4)e.st='walk';break}
-      case 'walk':{e.face=Math.sign(dx)||e.face;const side=e.x<p.x?-1:1;
+      case 'walk':{if(d.guard)this.turnTo(e,dx,dt,.6);else e.face=Math.sign(dx)||e.face;const side=e.x<p.x?-1:1;
         if(d.dig){e.surfT-=dt;if(e.surfT<=0&&!e.token){e.st='burrow';e.at=0;sfx('rumble');break}}
-        let want=d.ranged?d.range:(this.tokens()<this.tokMax||e.token?d.range*.75:d.range+80+e.seed*6);
-        let tx=p.x+side*want;if(tx<this.scrollX+40||tx>this.scrollX+VW-40)tx=p.x-side*want;tx=clamp(tx,this.scrollX+40,this.scrollX+VW-40);const ty=p.y+(d.ranged?0:Math.sin(e.seed*3)*6);
+        let want=d.charge?300:d.ranged?d.range:(this.tokens()<this.tokMax||e.token?d.range*.75:d.range+80+e.seed*6);
+        let tx=p.x+side*want;if(tx<this.scrollX+40||tx>this.scrollX+VW-40)tx=p.x-side*want;tx=clamp(tx,this.scrollX+40,this.scrollX+VW-40);const ty=d.charge?p.y:d.lob?clamp(p.y+Math.sin(e.seed*3)*50,TOP+10,BOT):p.y+(d.ranged?0:Math.sin(e.seed*3)*6);
         const mx=tx-e.x,my=ty-e.y;if(Math.abs(mx)>6)e.x+=Math.sign(mx)*Math.min(Math.abs(mx)/dt,d.speed)*dt;if(Math.abs(my)>3)e.y+=Math.sign(my)*Math.min(Math.abs(my)/dt,d.speed*.6)*dt;
         for(const o of this.enemies)if(o!==e&&!o.dead&&Math.abs(o.x-e.x)<34&&Math.abs(o.y-e.y)<18&&o.st!=='under'&&!(o.d.dive&&o.z>40)){e.y+=(e.y<o.y?-1:1)*40*dt;e.x+=(e.x<o.x?-1:1)*20*dt}
-        const inRange=d.ranged?Math.abs(dist-d.range)<70&&Math.abs(dy)<26:dist<d.range+6&&Math.abs(dy)<20;
+        if(d.charge){if(Math.abs(dist-300)<130&&Math.abs(dy)<10&&e.cd<=0&&p.st!=='ko'&&this.onScreen(e)&&this.bullFree()){e.st='aim';e.at=0;e.face=Math.sign(dx)||e.face;sfx('honk')}break}
+        const inRange=d.lob?Math.abs(dist-d.range)<110&&Math.abs(dy)<100&&this.bombs.filter(b=>!b.kick).length<this.pn+1:d.ranged?Math.abs(dist-d.range)<70&&Math.abs(dy)<26:dist<d.range+6&&Math.abs(dy)<20;
         if(inRange&&e.cd<=0&&p.st!=='ko'&&this.onScreen(e)&&(d.ranged||this.tokens()<this.tokMax)){e.st='windup';e.at=0;if(!d.ranged)e.token=true}
         break}
       case 'windup':if(e.at>=d.wind){e.st='strike';e.at=0;
-        if(d.ranged){this.orbs.push({x:e.x+e.face*24,y:e.y,z:76,vx:e.face*270,life:4,dmg:this.dm(9)});sfx('shoot')}
+        if(d.lob)this.throwBomb(e,p);
+        else if(d.ranged){this.orbs.push({x:e.x+e.face*24,y:e.y,z:76,vx:e.face*270,life:4,dmg:this.dm(9)});sfx('shoot')}
+        else if(d.guard){sfx('blast');this.coneHit(e,d.range+20,40,this.dm(d.dmg));this.parts.push({t:'ring',x:e.x+e.face*90,y:e.y,r:16,vr:360,life:.28,max:.28,col:0xff3fa4,w:7})}
         else{sfx('swing');for(const q of this.hitList()){const fx=(q.x-e.x)*e.face;if(fx>-10&&fx<d.range+14&&Math.abs(q.y-e.y)<24&&q.z<45)this.hurtPlayer(q,this.dm(d.dmg),e.face,!!d.knock)}}}break;
-      case 'strike':if(e.at>=.32){e.st='walk';e.at=0;e.cd=rnd(...d.cd);e.token=false}break;
-      case 'hurt':if(e.at>=.32){e.st='walk';e.at=0;e.cd=Math.max(e.cd,.4)}break;
+      case 'strike':if(e.at>=.32){e.st=d.guard?'open':'walk';e.at=0;e.cd=rnd(...d.cd);e.token=false}break;
+      case 'open':if(e.at>=1.3){e.st='walk';e.at=0}break;
+      case 'hurt':if(d.guard)this.turnTo(e,dx,dt,.6);if(e.at>=.32){e.st='walk';e.at=0;e.cd=Math.max(e.cd,.4)}break;
       case 'down':if(e.z<=0&&e.vz===0){if(e.dead&&e.at>.4){e.st='dying';e.at=0}else if(!e.dead&&e.at>1){e.st='getup';e.at=0}}break;
       case 'getup':if(e.at>.4){e.at=0;e.cd=.7;e.st=d.dive?'rise':'walk';if(d.dig)e.surfT=Math.max(e.surfT||0,2)}break;
       case 'dying':if(e.at>.7)e.gone=true;break}
@@ -1109,6 +1465,104 @@ class Game extends Phaser.Scene{
       case 'stun':if(e.z>0)e.z=Math.max(0,e.z-520*dt);if(e.at>=2.4){e.st='rise';e.at=0}break;
       case 'rise':e.z=lerp(0,FLYZ,ease(e.at/.8));if(e.at>=.8){e.st='hover';e.at=0;e.hT=rnd(1.6,2.6)}break}
     e.x=clamp(e.x,this.scrollX+30,this.scrollX+VW-30);e.y=clamp(e.y,TOP+8,BOT)}
+  turnTo(e,dx,dt,lag){const s=Math.sign(dx);if(s&&s!==e.face){e.turnT=(e.turnT||0)+dt;if(e.turnT>=lag){e.face=s;e.turnT=0}}else e.turnT=0}
+  coneHit(e,range,hy,dmg){this.hitAll(q=>{const fx=(q.x-e.x)*e.face;return fx>-10&&fx<range&&Math.abs(q.y-e.y)<hy&&q.z<60},q=>this.hurtPlayer(q,dmg,e.face,true))}
+  // only one bullhorn lines up at a time (two with three players)
+  bullFree(){let n=0;for(const o of this.enemies)if(o.d.charge&&!o.dead&&(o.st==='aim'||o.st==='charge'))n++;return n<(this.pn>2?2:1)}
+  // BULLHORN: lines up with you, lights its lane, then charges straight along it. A miss leaves it dizzy.
+  updBull(e,dt,dx,dy){const d=e.d;
+    switch(e.st){
+      case 'aim':if(Math.random()<dt*8)this.dirt(e.x-e.face*20,e.y,1);if(e.at>=d.wind){e.st='charge';e.at=0;e.hitS=new Set();e.hitAny=false;sfx('whoosh')}break;
+      case 'charge':e.x+=e.face*640*dt;if(Math.random()<dt*20)this.dirt(e.x-e.face*30,e.y,1);
+        for(const q of this.hitList())if(!e.hitS.has(q)&&Math.abs(q.x-e.x)<52&&Math.abs(q.y-e.y)<24&&q.z<40){e.hitS.add(q);if(this.hurtPlayer(q,this.dm(d.dmg),e.face,true))e.hitAny=true}
+        if(e.at>1.8||e.face<0&&e.x<=this.scrollX+32||e.face>0&&e.x>=this.scrollX+VW-32){e.at=0;
+          if(e.hitAny)e.st='strike';else{e.st='crash';e.bashed=0;sfx('thud');sfx('dizzy');this.cameras.main.shake(140,.006);this.dirt(e.x,e.y,8);this.popup(e.x,e.y-120,'DIZZY!','#ffe66b',24)}}break;
+      case 'crash':if(e.at>=1.8){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break}
+    e.x=clamp(e.x,this.scrollX+24,this.scrollX+VW-24);e.y=clamp(e.y,TOP+6,BOT)}
+  // BEATDROP speakers: lobbed onto a spot (a ring shows the blast), they beep, then blow. Hit one to kick it at the demons.
+  throwBomb(e,p,x,y,big){const tx=clamp(x!==undefined?x:p.x+rnd(-24,24),this.scrollX+60,this.scrollX+VW-60),ty=clamp(y!==undefined?y:p.y+rnd(-12,12),TOP+14,BOT-6),sx=e.x+e.face*(big?60:24);sfx('whoosh');
+    this.bombs.push({x:sx,y:e.y,x0:sx,y0:e.y,z0:big?200:110,z:big?200:110,tx,ty,t:0,fly:.75,fuse:1.6,r:78,dmg:this.dm(big?14:e.d.dmg),kick:0,beep:0,g:this.add.graphics()})}
+  kickBomb(b,p){b.kick=1;b.by=p;b.vx=p.face*640;b.fuse=.7;b.t=0;b.z=0;sfx('hit');this.popup(b.x,b.y-70,'KICK!','#9dff3a',22);this.score+=50}
+  updBombs(dt){for(const b of this.bombs){if(b.dead)continue;b.t+=dt;
+      if(b.kick){b.x+=b.vx*dt;b.vx*=Math.pow(.3,dt);b.fuse-=dt;let boom=b.fuse<=0||b.x<this.scrollX+20||b.x>this.scrollX+VW-20;
+        for(const e of this.enemies)if(!e.dead&&this.canHit(e)&&e.st!=='enter'&&e.st!=='dying'&&Math.abs(e.x-b.x)<(e.boss?80:44)&&Math.abs(e.y-b.y)<(e.boss?52:32))boom=true;
+        if(boom)this.blowBomb(b)}
+      else if(b.t<b.fly){const k=b.t/b.fly;b.x=lerp(b.x0,b.tx,k);b.y=lerp(b.y0,b.ty,k);b.z=lerp(b.z0,0,k)+Math.sin(k*Math.PI)*120}
+      else{b.z=0;b.x=b.tx;b.y=b.ty;b.fuse-=dt;b.beep-=dt;if(b.beep<=0){b.beep=clamp(b.fuse*.32,.1,.4);sfx('beep')}if(b.fuse<=0)this.blowBomb(b)}}
+    this.bombs=this.bombs.filter(b=>{if(b.dead){b.g.destroy();return false}return true})}
+  blowBomb(b){b.dead=true;sfx('burst');this.cameras.main.shake(140,.007);this.dirt(b.x,b.y,10,0x3a3a48);
+    this.parts.push({t:'ring',x:b.x,y:b.y,r:16,vr:b.r*5,life:.22,max:.22,col:b.kick?0x9dff3a:0x2ae8b0,w:8});this.burst(b.x,b.y-20,b.kick?0x9dff3a:0x2ae8b0,12);
+    if(b.kick){this.atkP=b.by;for(const e of this.enemies){if(e.dead||!this.canHit(e)||e.st==='dying'||e.st==='enter'&&!this.onScreen(e))continue;if(Math.hypot(e.x-b.x,(e.y-b.y)*2)<b.r+(e.boss?60:24))this.hitEnemy(e,e.boss?70:48,Math.sign(e.x-b.x)||1,true,null)}}
+    else for(const q of this.hitList())if(Math.hypot(q.x-b.x,(q.y-b.y)*2)<b.r+10&&q.z<40)this.hurtPlayer(q,b.dmg,Math.sign(q.x-b.x)||1,true)}
+  laneTell(g,e,hw,k,t){const x0=e.x,x1=e.face>0?this.scrollX+VW:this.scrollX,a=Math.min(x0,x1),w=Math.abs(x1-x0),pl=.5+.5*Math.sin(t*22);
+    g.fillStyle(0xff2e3e,(.12+.16*pl)*(.4+.6*k));g.fillRect(a,e.y-hw,w,hw*2);g.lineStyle(2,0xff5a5a,.5+.5*pl);g.lineBetween(a,e.y-hw,a+w,e.y-hw);g.lineBetween(a,e.y+hw,a+w,e.y+hw);
+    g.lineStyle(4,0xffd0d0,.35+.5*pl);for(let x=x0+e.face*70;(x-x1)*e.face<0;x+=e.face*80){g.beginPath();g.moveTo(x-e.face*12,e.y-hw*.55);g.lineTo(x+e.face*6,e.y);g.lineTo(x-e.face*12,e.y+hw*.55);g.strokePath()}}
+  bandTell(g,li,k,t,fire){const B=(BOT-TOP-6)/3,y0=TOP+6+li*B,x0=this.scrollX-20,w=VW+40;
+    if(fire){g.fillStyle(0xbfd8ff,.45*k+.15);g.fillRect(x0,y0+3,w,B-6);g.fillStyle(0xffffff,.85*k);g.fillRect(x0,y0+B/2-5,w,10)}
+    else{const pl=.5+.5*Math.sin(t*(14+k*22));g.fillStyle(0xff2e3e,(.1+.18*pl)*(.4+.6*k));g.fillRect(x0,y0+2,w,B-4);g.lineStyle(2,0xff5a5a,.6+.4*pl);g.lineBetween(x0,y0+2,x0+w,y0+2);g.lineBetween(x0,y0+B-2,x0+w,y0+B-2);
+      g.fillStyle(0xffffff,.3*pl);for(let x=x0+(t*240)%48;x<x0+w;x+=48)g.fillRect(x,y0+B/2-1,16,2)}}
+  // BROKEN RECORD (level 5 boss): lane charges, boomerang records and a tonearm swipe. Below half health it skips and repeats a move.
+  recWind(a){return a==='swipe'?.6:a==='charge'?1:.75}
+  updRecord(e,dt,dx,dy){const p=e.tp,d=e.d,dist=Math.abs(dx),half=e.hp<e.max*.5;
+    const next=()=>{if(half&&!e.skip&&Math.random()<.45){e.skip=true;e.st='windup';e.at=0;e.wT=this.recWind(e.atk);e.face=Math.sign(dx)||e.face;sfx('scratch');this.popup(e.x,e.y-300,'SKIP!','#ff3b6b',26)}
+      else{e.skip=false;e.st='walk';e.at=0;e.cd=rnd(...d.cd)*(half?.8:1)}};
+    switch(e.st){
+      case 'enter':e.x-=110*dt;e.face=-1;if(e.x<this.scrollX+VW-150){e.st='walk';e.at=0;e.cd=1}break;
+      case 'walk':{e.face=Math.sign(dx)||e.face;if(dist>110)e.x+=Math.sign(dx)*d.speed*dt;if(Math.abs(dy)>4)e.y+=Math.sign(dy)*d.speed*.6*dt;
+        if(e.cd<=0){const r=Math.random();e.atk=dist<170&&Math.abs(dy)<34&&r<.5?'swipe':r<.55?'charge':'discs';e.st='windup';e.at=0;e.wT=this.recWind(e.atk)}break}
+      case 'windup':if(e.atk==='charge'&&e.at<e.wT*.4)e.y+=Math.sign(dy)*Math.min(Math.abs(dy),110*dt);
+        if(e.at>=e.wT){e.at=0;
+          if(e.atk==='swipe'){e.st='strike';sfx('scratch');this.hitAll(q=>{const fx=(q.x-e.x)*e.face;return fx>-20&&fx<d.range+30&&Math.abs(q.y-e.y)<40&&q.z<70},q=>this.hurtPlayer(q,this.dm(d.dmg),e.face,true))}
+          else if(e.atk==='charge'){e.st='charge';e.hitS=new Set();sfx('roar')}
+          else{e.st='strike';sfx('scratch');for(const o of [-38,38])this.orbs.push({x:e.x+e.face*50,y:clamp(e.y+o,TOP+10,BOT-6),z:80,vx:e.face*330,life:4.5,dmg:this.dm(10),disc:1,ox:e.x,boss:e})}}break;
+      case 'charge':e.x+=e.face*680*dt;if(Math.random()<dt*24)this.dirt(e.x-e.face*50,e.y,1);
+        for(const q of this.hitList())if(!e.hitS.has(q)&&Math.abs(q.x-e.x)<80&&Math.abs(q.y-e.y)<36&&q.z<50){e.hitS.add(q);this.hurtPlayer(q,this.dm(17),e.face,true)}
+        if(e.at>1.6||e.face<0&&e.x<=this.scrollX+90||e.face>0&&e.x>=this.scrollX+VW-90){e.st='skid';e.at=0;sfx('thud');this.cameras.main.shake(200,.008);this.dirt(e.x+e.face*40,e.y,14)}break;
+      case 'skid':if(e.at>=.9)next();break;
+      case 'strike':if(e.at>=.5)next();break;
+      case 'hurt':if(e.at>=.45){e.st='walk';e.at=0;e.cd=Math.min(e.cd,.5);e.skip=false}break;
+      case 'down':if(e.z<=0&&e.vz===0&&e.at>.6){e.st='dying';e.at=0}break;
+      case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,220),0xff3b6b,4);break}
+    e.x=clamp(e.x,this.scrollX+60,this.scrollX+VW-60);e.y=clamp(e.y,TOP+10,BOT)}
+  // OVERDRIVE (level 6 boss): blocks hits from the front; its cone blast and its stomp leave it open for a moment
+  updDrive(e,dt,dx,dy){const p=e.tp,d=e.d,dist=Math.abs(dx),half=e.hp<e.max*.5;
+    switch(e.st){
+      case 'enter':e.x-=100*dt;e.face=-1;if(e.x<this.scrollX+VW-160){e.st='walk';e.at=0;e.cd=1.2}break;
+      case 'walk':{this.turnTo(e,dx,dt,.9);if(dist>140)e.x+=Math.sign(dx)*d.speed*dt;if(Math.abs(dy)>4)e.y+=Math.sign(dy)*d.speed*.6*dt;
+        if(e.cd<=0){const r=Math.random(),front=dx*e.face>0;e.atk=front&&dist<260&&Math.abs(dy)<60&&r<.55?'cone':r<.75?'slam':'volley';e.st='windup';e.at=0}break}
+      case 'windup':{const w=e.atk==='cone'?1.15:e.atk==='slam'?.8:.7;if(e.at>=w){e.at=0;
+          if(e.atk==='cone'){e.st='open';e.openT=half?1.4:1.8;sfx('blast');this.coneHit(e,250,60,this.dm(d.dmg));for(let i=0;i<3;i++)this.parts.push({t:'ring',x:e.x+e.face*(110+i*60),y:e.y,r:20,vr:300,life:.3,max:.3,col:0xff3fa4,w:8})}
+          else if(e.atk==='slam'){e.st='open';e.openT=half?1:1.3;sfx('thud');sfx('roar');this.cameras.main.shake(300,.012);this.dirt(e.x,e.y,18);this.shocks.push({x:e.x,y:e.y,r:40,max:300,dmg:this.dm(13)})}
+          else{e.st='strike';sfx('shoot');for(const f of half?[e.face,-e.face]:[e.face])for(const o of [-60,0,60])this.orbs.push({x:e.x+f*70,y:clamp(e.y+o,TOP+10,BOT-6),z:90,vx:f*290,life:4,dmg:this.dm(10)})}}break}
+      case 'open':if(e.at>=e.openT){e.st='walk';e.at=0;e.cd=rnd(...d.cd)*(half?.75:1)}break;
+      case 'strike':if(e.at>=.5){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break;
+      case 'hurt':if(e.at>=.45){e.st='open';e.at=0;e.openT=.6}break;
+      case 'down':if(e.z<=0&&e.vz===0&&e.at>.6){e.st='dying';e.at=0}break;
+      case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,240),0x3ef0ff,4);break}
+    e.x=clamp(e.x,this.scrollX+70,this.scrollX+VW-70);e.y=clamp(e.y,TOP+10,BOT)}
+  // WHITE NOISE (final boss): beams down two of three lanes, throws speakers, blinks to a static patch, lashes up close
+  updNoise(e,dt,dx,dy){const p=e.tp,d=e.d,dist=Math.abs(dx),half=e.hp<e.max*.5;
+    if(e.st!=='down'&&e.st!=='dying')e.z=18+Math.sin(this.clock*1.8)*6;
+    switch(e.st){
+      case 'enter':e.x-=110*dt;e.face=-1;if(e.x<this.scrollX+VW-160){e.st='walk';e.at=0;e.cd=1.2}break;
+      case 'walk':{e.face=Math.sign(dx)||e.face;if(dist>140)e.x+=Math.sign(dx)*d.speed*dt;if(Math.abs(dy)>4)e.y+=Math.sign(dy)*d.speed*.5*dt;
+        if(e.cd<=0){const r=Math.random();let a=dist<170&&Math.abs(dy)<36&&r<.3?'swipe':['beam','drop','blink'][Math.floor(Math.random()*3)];if(a===e.last&&a!=='swipe')a=a==='beam'?'drop':a==='drop'?'blink':'beam';e.atk=a;e.at=0;if(a!=='swipe')e.last=a;
+          if(a==='blink'){e.st='blink';e.bset=0;sfx('zap')}else{e.st='windup';if(a==='beam'){const safe=Math.floor(rnd(0,3));e.lanes=[0,1,2].filter(i=>i!==safe);sfx('lock')}}}break}
+      case 'windup':{const w=e.atk==='beam'?(half?1:1.15):e.atk==='drop'?.7:d.wind;if(e.at>=w){e.at=0;
+          if(e.atk==='swipe'){e.st='strike';sfx('swing');this.hitAll(q=>{const fx=(q.x-e.x)*e.face;return fx>-20&&fx<d.range+30&&Math.abs(q.y-e.y)<40&&q.z<70},q=>this.hurtPlayer(q,this.dm(d.dmg),e.face,true))}
+          else if(e.atk==='beam'){e.st='beam';sfx('zap');this.cameras.main.shake(300,.008);const B=(BOT-TOP-6)/3;this.hitAll(q=>q.z<40&&e.lanes.includes(clamp(Math.floor((q.y-TOP-6)/B),0,2)),q=>this.hurtPlayer(q,this.dm(14),Math.sign(q.x-e.x)||1,true))}
+          else{e.st='strike';const up=this.ps.filter(q=>this.isUp(q)),n=half?3:2;for(let i=0;i<n;i++){const q=up[i%Math.max(1,up.length)]||p;this.throwBomb(e,q,q.x+(i-(n-1)/2)*120+rnd(-20,20),q.y+rnd(-30,30),true)}}}break}
+      case 'beam':if(e.at>=.45){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break;
+      case 'blink':if(e.at>=.35&&!e.bset){e.bset=1;e.bx=clamp(p.x+rnd(-30,30),this.scrollX+90,this.scrollX+VW-90);e.by=clamp(p.y,TOP+20,BOT-10)}
+        if(e.at>=1.35){e.bset=0;e.x=e.bx;e.y=e.by;e.st='open';e.at=0;sfx('burst');sfx('zap');this.cameras.main.shake(200,.01);this.burst(e.x,e.y-100,0xe8f4ff,16);this.parts.push({t:'ring',x:e.x,y:e.y,r:20,vr:500,life:.3,max:.3,col:0xe8f4ff,w:8});
+          this.hitAll(q=>Math.hypot(q.x-e.x,(q.y-e.y)*2)<100&&q.z<50,q=>this.hurtPlayer(q,this.dm(15),Math.sign(q.x-e.x)||1,true))}break;
+      case 'open':if(e.at>=.9){e.st='walk';e.at=0;e.cd=rnd(...d.cd)}break;
+      case 'strike':if(e.at>=.5){e.st='walk';e.at=0;e.cd=rnd(...d.cd)*(half?.8:1)}break;
+      case 'hurt':if(e.at>=.45){e.st='walk';e.at=0;e.cd=Math.min(e.cd,.5)}break;
+      case 'down':if(e.z<=0&&e.vz===0&&e.at>.6){e.st='dying';e.at=0}break;
+      case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,260),0xe8f4ff,4);break}
+    if(e.st!=='blink')e.x=clamp(e.x,this.scrollX+80,this.scrollX+VW-80);e.y=clamp(e.y,TOP+10,BOT)}
+
   // THE UNDERTONE (level 2 boss): a giant burrower
   updMole(e,dt,dx,dy){const p=e.tp,d=e.d,dist=Math.abs(dx);
     switch(e.st){
@@ -1165,6 +1619,8 @@ class Game extends Phaser.Scene{
       case 'dying':if(e.at>1.4)e.gone=true;else if(Math.random()<.3)this.burst(e.x+rnd(-80,80),e.y-rnd(40,220),d.final?0xffc83d:0xff2e5e,4);break}
     e.x=clamp(e.x,this.scrollX+60,this.scrollX+VW-60);e.y=clamp(e.y,TOP+10,BOT)}
   updOrbs(dt){for(const o of this.orbs){o.x+=o.vx*dt;o.life-=dt;
+      // records come back like a boomerang, along the same row
+      if(o.disc){if(!o.ret&&(Math.abs(o.x-o.ox)>480||o.x<this.scrollX+16||o.x>this.scrollX+VW-16)){o.ret=1;o.vx=-o.vx}else if(o.ret&&(!o.boss||o.boss.dead||(o.x-o.boss.x)*Math.sign(o.vx)>0))o.dead=true}
       for(const p of this.hitList())if(!o.dead&&Math.abs(o.x-p.x)<24&&Math.abs(o.y-p.y)<20&&p.z<45){if(this.hurtPlayer(p,o.dmg||9,Math.sign(o.vx),false))o.dead=true}
       if(o.x<this.scrollX-60||o.x>this.scrollX+VW+60)o.dead=true}
     this.orbs=this.orbs.filter(o=>!o.dead&&o.life>0)}
@@ -1218,18 +1674,28 @@ class Game extends Phaser.Scene{
         if(e.st!=='emerge')continue}
       if(e.d.dive&&e.z>4){const lk=e.st==='lock'||e.st==='drop',B=e.boss?1.8:1,pl=.5+.5*Math.sin(t*24);
         sg.fillStyle(lk?0xff2e3e:0x000000,lk?.35+.3*pl:.5);sg.fillEllipse(e.x,e.y,w*.9*B/(e.boss?2:1),w*.3*B/(e.boss?2:1));if(lk){sg.lineStyle(3,0xff3b4b,.6+.4*pl);sg.strokeEllipse(e.x,e.y,(w+20)*B/(e.boss?2:1),(w*.36+8)*B/(e.boss?2:1))}continue}
+      if(e.type==='noise'&&e.st==='blink')continue;
       shadow(e.x,e.y,e.type==='shrieker'?60:e.z,w)}
     for(const q of this.quakes)drawCracks(sg,q.x,q.y,q.r,clamp(q.t/.5,.3,1),t,0xffc83d);
+    // tells for the new demons: a charge lane, lit beam lanes, the blink spot, speaker blast rings
+    for(const e of this.enemies){if(e.dead)continue;
+      if(e.type==='bull'&&e.st==='aim')this.laneTell(sg,e,24,clamp(e.at/e.d.wind,0,1),t);
+      else if(e.type==='record'&&e.st==='windup'&&e.atk==='charge')this.laneTell(sg,e,36,clamp(e.at/e.wT,0,1),t);
+      else if(e.type==='noise'){if(e.st==='windup'&&e.atk==='beam')for(const li of e.lanes)this.bandTell(sg,li,clamp(e.at/1.15,0,1),t,false);else if(e.st==='blink'&&e.bset)drawCrack2(sg,e.bx,e.by,100,clamp((e.at-.35)/.6,.3,1),t)}}
+    for(const b of this.bombs){if(b.dead)continue;if(!b.kick){const k=b.t<b.fly?b.t/b.fly:1,pl=.5+.5*Math.sin(t*(b.t<b.fly?8:30/Math.max(.25,b.fuse))),R=b.r+10;
+        sg.fillStyle(0xff3b3b,(.06+.16*pl)*k+.04);sg.fillEllipse(b.tx,b.ty,R*2,R);sg.lineStyle(3,0xff5a5a,.45+.55*pl);sg.strokeEllipse(b.tx,b.ty,R*2,R)}
+      shadow(b.x,b.y,b.z,44);const g=b.g;g.clear();drawBoombox(g,0,-14,1,b.kick?0x9dff3a:0x2ae8b0,b.t>=b.fly&&Math.floor(t*4/Math.max(.2,b.fuse))%2===0);
+      g.setPosition(b.x,b.y-b.z).setDepth(b.y+.2).setScale(1.3);g.rotation=b.kick?b.t*12*Math.sign(b.vx):b.t<b.fly?b.t*8:0}
     for(const o of this.orbs)shadow(o.x,o.y,o.z,26);
     FL=false;for(const q of this.ps)this.drawPlayer(q,t);
-    const DRAW={imp:drawImp,brute:drawBrute,shrieker:drawShrieker,boss:drawBoss,king:drawBoss,digger:drawDigger,mole:drawDigger,diver:drawDiver,skyboss:drawDiver};
+    const DRAW=DRAWE;
     for(const e of this.enemies){const g=e.g;g.clear();
       if(e.d.dig&&(e.st==='under'||e.st==='rumble')){g.setVisible(false);continue}g.setVisible(true);
       FL=e.flash>0;DRAW[e.type](g,e,t);FL=false;
       const lie=(e.st==='down'||e.st==='dying')?(e.z>2?.6:1):e.st==='getup'?1-e.at/.4:0;
       const rise=e.d.dig?(e.st==='emerge'?clamp(e.at/.45,.12,1):e.st==='burrow'?clamp(1-e.at/.55,.05,1):1):1;
       const es=ES[e.type],hq=e.st==='hurt'&&e.at<.12?1.08:1;g.setPosition(e.x,e.y-e.z).setScale(e.face*es*hq,es/hq*rise).setDepth(e.y);g.rotation=e.type==='shrieker'?lie*-e.face*.9:-e.face*Math.PI/2*lie*(e.boss?.5:1);
-      g.setAlpha(e.st==='dying'?(Math.floor(e.at*14)%2?.2:1)*(1-e.at/(e.boss?1.4:.7)):1)}
+      g.setAlpha(e.st==='dying'?(Math.floor(e.at*14)%2?.2:1)*(1-e.at/(e.boss?1.4:.7)):e.type==='noise'&&e.st==='blink'?Math.max(0,1-e.at/.35)*(Math.floor(e.at*30)%2?.5:1):1)}
     const fx=this.fx,fn=this.fxN;fx.clear();fn.clear();
     for(const p of this.ps){const F=p.F;for(const q of p.trail)q.life-=dt;p.trail=p.trail.filter(q=>q.life>0);
     for(let i=1;i<p.trail.length;i++){const a=p.trail[i-1],b=p.trail[i],k=b.life/.13;if(Math.hypot(a.x-b.x,a.y-b.y)>140)continue;
@@ -1244,8 +1710,11 @@ class Game extends Phaser.Scene{
       else if(q.t==='ring'){q.r+=q.vr*dt;fx.lineStyle(q.w*k,q.col,k);fx.strokeEllipse(q.x,q.y,q.r*2,q.r*.9)}
       else if(q.t==='note'){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=200*dt;const s=q.s*7;fx.fillStyle(q.col,k);fx.fillEllipse(q.x,q.y,s*1.6,s*1.2);fx.lineStyle(2.5,q.col,k);fx.lineBetween(q.x+s*.7,q.y,q.x+s*.7,q.y-s*3);fx.lineBetween(q.x+s*.7,q.y-s*3,q.x+s*1.8,q.y-s*2.2)}}
     this.parts=this.parts.filter(q=>q.life>0);
+    for(const e of this.enemies)if(e.type==='noise'&&e.st==='beam')for(const li of e.lanes)this.bandTell(fx,li,clamp(1-e.at/.45,0,1),t,true);
     for(const s of this.shocks){const k=1-s.r/s.max;fx.lineStyle(10*k+3,0xffd23a,.8*k+.2);fx.strokeEllipse(s.x,s.y,s.r*2,s.r*2/2.2);fx.lineStyle(3,0xffffff,k);fx.strokeEllipse(s.x,s.y,s.r*2-8,(s.r*2-8)/2.2)}
-    for(const o of this.orbs){const y=o.y-o.z;fx.fillStyle(0xb46bff,.25);fx.fillCircle(o.x,y,18);fx.lineStyle(3,0xff2e9a,1);fx.strokeCircle(o.x,y,10+Math.sin(t*30)*2);fx.fillStyle(0xffffff,.8);fx.fillCircle(o.x,y,4)}
+    for(const o of this.orbs){const y=o.y-o.z;if(o.disc){const a=t*18;fn.fillStyle(0x0c0c10,1);fn.fillCircle(o.x,y,17);fn.lineStyle(1.2,0x3a3a48,1);fn.strokeCircle(o.x,y,12);fn.lineStyle(2.5,0x8a8aa0,1);fn.beginPath();fn.arc(o.x,y,14,a,a+1,false);fn.strokePath();
+        fn.fillStyle(0xff3b6b,1);fn.fillCircle(o.x,y,6);fn.fillStyle(0x0c0c10,1);fn.fillCircle(o.x,y,1.6);fx.lineStyle(3,0xff3b6b,.5);fx.strokeCircle(o.x,y,20);continue}
+      fx.fillStyle(0xb46bff,.25);fx.fillCircle(o.x,y,18);fx.lineStyle(3,0xff2e9a,1);fx.strokeCircle(o.x,y,10+Math.sin(t*30)*2);fx.fillStyle(0xffffff,.8);fx.fillCircle(o.x,y,4)}
     for(const k of this.pickups){const y=k.y-30+Math.sin(t*5)*5;fx.fillStyle(0x9dff3a,.22);fx.fillCircle(k.x,y,22);fx.lineStyle(5,0x9dff3a,1);fx.lineBetween(k.x-4,y+16,k.x+4,y-6);
       const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?5:12;pts.push({x:k.x+5+Math.cos(a)*r,y:y-12+Math.sin(a)*r})}fx.fillStyle(0xffffff,1);fx.fillPoints(pts,true)}
     for(const p of this.ps)if(p.st==='special'){const F=p.F,k=Math.min(1,p.at*3);fx.fillStyle(F.color,.18*k);fx.fillCircle(p.x,p.y-60-p.z,90+Math.sin(t*30)*8);
@@ -1257,7 +1726,7 @@ class Game extends Phaser.Scene{
     // intro + name card
     if(this.intro){const k=clamp(this.introT/.35,0,1);this.intro.forEach(o=>o.setAlpha(k));if(this.introT<=0){this.intro.forEach(o=>o.destroy());this.intro=null}}
     if(this.card){const c=this.card,k=c.t<.2?c.t/.2:c.t>2.4?Math.max(0,1-(c.t-2.4)/.4):1;c.objs.forEach(o=>o.setAlpha(k));
-      c.demo.clear();FL=false;const fake={st:c.type==='digger'?(Math.floor(t*1.2)%2?'walk':'emerge'):(Math.floor(t*1.2)%2?'hover':'stun'),at:.3,z:0,seed:1,face:1};(c.type==='digger'?drawDigger:drawDiver)(c.demo,fake,t);c.demo.setScale(1.25);
+      c.demo.clear();FL=false;const cd=CARD[c.type],fake={type:c.type,st:cd.st[Math.floor(t*1.2)%2],at:.3,z:0,seed:1,face:1};DRAWE[c.type](c.demo,fake,t);c.demo.setScale(cd.sc);
       if(c.t>2.8){c.objs.forEach(o=>o.destroy());this.card=null}}
     this.drawHud(t)}
   drawPlayer(p,t){const F=p.F,pg=p.g;if(p.gone){pg.setVisible(false);if(p.lab)p.lab.setVisible(false);return}
