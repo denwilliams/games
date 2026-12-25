@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
 <script src="/scores.js" defer></script>
-<meta name="description" content="Backyard cricket on a hot Aussie afternoon. Hold to wind up the bat and let go as the ball arrives: early pulls it left, late slices it right. Dodge the dog, the magpie and Granny's tea, and never hit it over the fence: that's over and out.">
+<meta name="description" content="Backyard cricket on a hot Aussie afternoon. Pull back to lift the bat and flick toward a gap as the ball arrives. Dodge the dog, the magpie and Granny's tea, and never hit it over the fence: that's over and out.">
 <meta name="theme-color" content="#2f6b2a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,13 +38,29 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #gran.cross{color:#ffb347}#gran.fuming{color:#ff6a5c}
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(24,48,20,.62);color:#fff;font:900 18px system-ui,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
-body:not(.playing) #hud,body:not(.playing) #bat,body:not(.playing) #snag{display:none}
+body:not(.playing) #hud,body:not(.playing) #bat,body:not(.playing) #snag,body:not(.playing) #gest{display:none}
 #bat{position:fixed;z-index:6;width:132px;height:132px;border-radius:50%;border:4px solid #fff7e2;padding:0;cursor:pointer;touch-action:none;display:grid;place-items:center;background:#4a3418;box-shadow:0 5px 16px rgba(0,0,0,.35)}
 #bat span{position:relative;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#7a5a2e,#4a3418);display:grid;place-items:center;align-content:center;font:700 26px Fredoka,Nunito,sans-serif;color:#fff7e2;letter-spacing:.06em;line-height:1}
 #bat span small{display:block;font:800 11px Nunito,sans-serif;letter-spacing:.02em;opacity:.85;margin-top:3px}
 #bat.held span{background:radial-gradient(circle at 50% 35%,#a8803e,#6a4a1c)}
 body.desk #bat small.t{display:none}
 body:not(.desk) #bat small.k{display:none}
+#bat{display:none!important}
+/* first-ball prompt: a finger pulling back then flicking (touch), or the keys (desktop) */
+#gest{position:fixed;left:0;top:0;width:150px;height:150px;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
+#gest.on{opacity:1}
+#gest .tch,#gest .key{position:absolute;inset:0}
+body.desk #gest .tch,body:not(.desk) #gest .key{display:none}
+#gest i{position:absolute;left:57px;top:28px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 0 6px rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.3);animation:gfl 2.2s infinite ease-in-out}
+#gest b{position:absolute;left:-20px;right:-20px;text-align:center;font:900 14px/1.2 Nunito,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#gest .tch b.a{top:0}#gest .tch b.b{bottom:0}
+@keyframes gfl{0%{transform:translate(0,0);opacity:0}8%{opacity:1}45%,55%{transform:translate(0,66px);opacity:1}70%{transform:translate(-18px,-12px);opacity:1}80%,100%{transform:translate(-18px,-12px);opacity:0}}
+#gest .key{display:flex;flex-direction:column;justify-content:flex-end;gap:7px;align-items:center;background:rgba(24,48,20,.78);border-radius:14px;padding:10px 8px;height:auto;top:auto;bottom:0;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+body:not(.desk) #gest .key{display:none}
+#gest .key div{display:flex;align-items:center;gap:6px;font:900 13px/1.2 Nunito,sans-serif;color:#fff;white-space:nowrap}
+#gest kbd{display:inline-grid;place-items:center;min-width:28px;height:26px;padding:0 7px;border-radius:6px;background:#fff7e2;color:#2b2416;font:800 13px Nunito,sans-serif;box-shadow:0 3px 0 #b9a77a}
+#gest kbd.sp{min-width:70px;animation:kp 2.2s infinite}
+@keyframes kp{0%,10%{transform:translateY(0);box-shadow:0 3px 0 #b9a77a}15%,70%{transform:translateY(2px);box-shadow:0 1px 0 #b9a77a;background:#ffcf3f}75%,100%{transform:translateY(0);box-shadow:0 3px 0 #b9a77a}}
 #snag{position:fixed;z-index:6;width:76px;height:76px;border-radius:50%;border:3px solid #fff7e2;background:#c9542e;color:#fff;font:900 15px Nunito,sans-serif;padding:0;cursor:pointer;display:none;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.3);touch-action:manipulation}
 #snag.on{display:grid}
 #snag svg{width:46px;height:30px;display:block;margin:0 auto}
@@ -86,6 +102,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
 #sneakMsg{font-weight:900;min-height:1.4em}
 #sneakMsg.warn{color:#c8402f}
 #sneakPlay{touch-action:none}
+@media (max-height:520px){.card{padding:14px 18px 14px}.card p{margin:6px 0}.emblem{display:none}.card button,.card a.btn{min-height:52px;font-size:21px}}
 </style>
 </head>
 <body>
@@ -99,7 +116,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
   <div id="hudL"><div id="score">0</div><div id="info"><div>Over <b id="ov">0.0</b>/4 <span id="wk"></span></div><div id="gran">Granny: calm</div></div></div>
   <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
 </div>
-<button id="bat" type="button" aria-label="Bat: hold to wind up, let go to swing"><span>BAT<small class="t">hold, let go</small><small class="k">hold Space</small></span></button>
+<button id="bat" type="button" aria-label="Bat" tabindex="-1"><span>BAT</span></button>
+<div id="gest" aria-hidden="true"><div class="tch"><b class="a">flick up to swing ↑</b><i></i><b class="b">↓ pull back</b></div><div class="key"><div><kbd class="sp">Space</kbd>hold to lift</div><div><kbd>←</kbd><kbd>→</kbd>aim</div><div>let go to swing</div></div></div>
 <button id="snag" type="button" aria-label="Throw a sausage"><svg viewBox="0 0 46 30" aria-hidden="true"><path d="M8 20c-5-1-6-8 0-9 10-2 20-2 30 0 6 1 5 8 0 9-10 2-20 2-30 0z" fill="#8a3a1c"/><path d="M10 14c8-1.5 18-1.5 26 0" stroke="#d9774a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M14 19l3-3M22 19l3-3M30 19l3-3" stroke="#5a2410" stroke-width="1.6" stroke-linecap="round"/></svg><b id="snagN">0</b></button>
 <div class="veil show" id="title"><div class="card">
   <svg class="emblem" viewBox="0 0 140 110" aria-hidden="true">
@@ -110,7 +128,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
     <g transform="rotate(-38 60 80)"><rect x="54" y="40" width="14" height="52" rx="5" fill="#e9c98f" stroke="#a07a3c" stroke-width="2"/><rect x="57" y="88" width="8" height="20" rx="3" fill="#2f6b2a"/></g>
   </svg>
   <h1>OVER AND OUT</h1>
-  <p>Backyard cricket, Christmas Eve. <b>Hold</b> to wind up, <b>let go</b> when the marker on the <b>timing bar</b> hits the middle notch. Early pulls it <b>left</b>, late slices it <b>right</b>. Runs tick up until someone fields it, and along the ground into the fence is <b>four</b>.</p>
+  <p>Backyard cricket, Christmas Eve. <b>Pull back</b> to lift the bat (further = harder), then <b>flick</b> toward a gap to swing, just as the ball <b>reaches the bat</b> (the ring round the ball closes in). The ball's <b>line</b> matters: one to your right is easy to hit right and hard to drag left, and the other way round. The fan under the batter shows what each ball allows. Runs tick up until someone fields it, and along the ground into the fence is <b>four</b>.</p>
   <p>But hit it <b>over the fence on the full</b> and it's <b>over and out</b>. Don't hit it near Granny. Biscuit the dog will pinch the ball if he can.</p>
   <div class="cast"><span><b>Pip</b>: slow rollers</span><span><b>Uncle Kev</b>: sips, then spins</span><span><b>Cousin Jett</b>: far too fast</span></div>
   <p class="ctl" id="ctlText"></p>
@@ -156,6 +174,9 @@ const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoi
 const YW = 24, FENCE_H = 1.8, GR = 9.8;
 const CX = 12, CONTACT_Y = 24.9, CREASE_Y = 25.6, STUMP_Y = 27.0, FAR_Y = 13.0, DECK_Y = 28.4;
 const RUN_T = 1.7, HOLD_MIN = .05, HOLD_FULL = 1.0, RED = .92;
+// aiming (as Over and Out 3D): the widest shot (degrees), the easy cone for a ball down the middle (+-CONE0) and its short side for a ball well wide (CONE1),
+// how much an against-the-line aim counts (STRETCH0 + STRETCH1 * how wide), how errors add (ERR_P), the clean-hit limit and the timing nudge
+const AIM_MAX = 78, CONE0 = 26, CONE1 = 8, STRETCH0 = .9, STRETCH1 = .8, ERR_P = 1.4, CLEAN = .3, NUDGE = 10, JIT = 2.5;
 const OVERS = 4, BPO = 6, WKTS = 3, NBALLS = OVERS * BPO;
 const PEOPLE = {
   // fielding personalities: Pip is keen and chases the ball itself; Kev ambles, reacts late, safe hands; Jett is quick, then overruns it or shows off
@@ -275,7 +296,7 @@ class Match {
     this.T = 0; this.ev = [];
     this.runs = 0; this.wkts = 0; this.ballNo = 0; this.over = 0; this.inOver = 0;
     this.snags = 0; this.sneakLeft = 1; this.skiddy = false; this.nextSkiddy = false;
-    this.bat = { hold: false, hs: 0, swingT: -9, recover: 0, duck: 0, p: 0, runT: 0, flinchT: -9, lastQ: null };
+    this.bat = { hold: false, hs: 0, pull: null, aim: 0, swingT: -9, recover: 0, duck: 0, p: 0, runT: 0, flinchT: -9, lastQ: null };
     this.ball = null; this.del = null; this.mag = null; this.magLast = -9; this.res = null; this.endReason = null;
     const dh = this.yard.dogHome;
     this.dog = { x: dh.x, y: dh.y, hx: dh.x, hy: dh.y, st: 'sleep', t: 0, face: 1, vx: 0, vy: 0, bolt: 0, wx: 0, wy: 0, run: 0 };
@@ -361,7 +382,7 @@ class Match {
     const straight = this.rng() < B.straight;
     const xst = straight ? CX + R(-.1, .1) : CX + (this.rng() < .5 ? -1 : 1) * R(.55, .95);
     const x0 = CX + R(-.35, .35);
-    const del = { bid, B, kind: B.kind, x0, y0: B.y0, z0: B.z0, straight, xst, Wmax: B.W, Won: .36 * B.W };
+    const del = { bid, B, kind: B.kind, x0, y0: B.y0, z0: B.z0, straight, xst, Wmax: B.W };
     // speed profile: cruise, then ease down over the last few metres so a late swing still has as much room as an early one
     const prof = [], D = B.kind === 'roll' ? 2 : 3, ys = CONTACT_Y - D; let ss = 0, yy = B.y0;
     const add = (v0, a, yEnd) => { prof.push({ s0: ss, y0: yy, v0, a }); ss += Math.abs(a) < 1e-9 ? (yEnd - yy) / v0 : (Math.sqrt(Math.max(.01, v0 * v0 + 2 * a * (yEnd - yy))) - v0) / a; yy = yEnd; };
@@ -381,8 +402,10 @@ class Match {
     }
     del.tFl = ss; prof.push({ s0: ss, y0: CONTACT_Y, v0: del.vEnd, a: 0 }); del.prof = prof;
     del.lateMax = Math.min(del.Wmax, (STUMP_Y - CONTACT_Y) / del.vEnd * .95);
-    del.Wl = del.Won * del.lateMax / del.Wmax;
-    this.del = del; del.red = this.redFor();
+    this.del = del;
+    // its line as it reaches the bat (after any turn or wobble): -1 well to your left .. +1 well to your right
+    del.xc = this.delPos(del.tFl).x; del.line = clamp((del.xc - CX) / .8, -1, 1);
+    del.red = this.redFor();
     this.del = del; this.ball = null; this.res = null;
     const bw = this.person(bid);
     for (const p of this.ppl) { p.st = p.id === bid ? 'bowl' : 'field'; p.tried = false; p.stun = 0; p.overran = false; }
@@ -416,31 +439,51 @@ class Match {
     const b = this.bat;
     if (b.hold || b.recover > 0 || b.duck > 0) return;
     if (!['pre', 'run', 'bowl'].includes(this.phase)) return;
-    b.hold = true; b.hs = this.T;
+    b.hold = true; b.hs = this.T; b.pull = null;
     if (this.first) this.emit('firstHold');
   }
-  release() {
+  // a drag sets the power directly (0..1); a held key winds it up with time instead
+  setPull(p) { const b = this.bat; if (b.hold) b.pull = clamp(p, 0, 1); }
+  // let go without swinging: a harmless leave
+  leave() {
+    if (this.phase === 'sneak') { this.sneak.hold = false; return; }
+    const b = this.bat; if (!b.hold) return; b.hold = false; b.pull = null; this.emit('leave');
+  }
+  // swing: aim = the shot direction in degrees (- left, + right), from the flick or the arrow keys
+  release(aim = 0) {
     if (this.phase === 'sneak') { this.sneak.hold = false; return; }
     const b = this.bat; if (!b.hold) return;
-    b.hold = false; b.p = powerOf(this.T - b.hs, this.fullT()); b.swingT = this.T;
+    b.p = this.power(); b.hold = false; b.pull = null; b.swingT = this.T; b.shotTh = null; b.aim = aim = clamp(aim, -AIM_MAX, AIM_MAX);
     if (this.phase !== 'bowl') { b.recover = .4; this.emit('whiff', { why: this.phase === 'pass' ? 'late' : 'early' }); return; }
     const del = this.del, e = this.T - del.tA;
     if (e < -del.Wmax) { b.recover = .42; this.stats.misses++; this.emit('whiff', { why: 'early', e }); return; }
     if (e > del.lateMax) return;
-    this.hit(e);
+    const S = this.shotErr(e, aim);
+    if (S.err > 1) { b.recover = .42; this.stats.misses++; this.emit('whiff', { why: S.ea > S.et ? 'wrong' : e < 0 ? 'early' : 'late', e, aim }); return; }
+    this.hit(e, aim);
   }
   fullT() { return this.del ? Math.max(1.25, this.del.tFl + .45) : 1.25; }
-  power() { const b = this.bat; return b.hold ? powerOf(this.T - b.hs, this.fullT()) : 0; }
-  // where a shot goes: e = release time minus arrival, p = power, jit = small random wobble (degrees)
-  launch(e, p, jit) {
-    const del = this.del;
-    // the angle follows the release smoothly along the timing bar: gentle through the green, then out to square
-    const W = e < 0 ? del.Wmax : del.lateMax, Wo = e < 0 ? del.Won : del.Wl, ae = Math.abs(e);
-    let k = 0, mag;
-    if (ae <= Wo) mag = 12 * ae / Wo; else { k = clamp((ae - Wo) / Math.max(.001, W - Wo), 0, 1); mag = 12 + 66 * k; }
-    const q = ae <= Wo ? 'on' : e < 0 ? 'early' : 'late';
-    let th = (e < 0 ? -1 : 1) * mag + jit;
-    const edge = k > .85, f = 1 - .35 * k - (k > .85 ? (k - .85) / .15 * .25 : 0);
+  power() { const b = this.bat; return b.hold ? (b.pull != null ? b.pull : powerOf(this.T - b.hs, this.fullT())) : 0; }
+  // the shots this ball allows easily: a cone of directions that swings toward the side the ball is on
+  cone() { const s = this.del.line, a = Math.abs(s); return [s >= 0 ? lerp(-CONE0, -CONE1, a) : lerp(-CONE0, -AIM_MAX, a), s <= 0 ? lerp(CONE0, CONE1, a) : lerp(CONE0, AIM_MAX, a)]; }
+  // how far off a swing is: et = timing (0 sweet .. 1 edge of the window), ea = how far the aim is outside the easy cone
+  // (scaled up the further the ball is to one side), err = both together (several small errors add up). err > 1 misses.
+  shotErr(e, aim) {
+    const del = this.del, [lo, hi] = this.cone();
+    const et = e < 0 ? -e / del.Wmax : e / del.lateMax;
+    const out = aim > hi ? (aim - hi) / Math.max(12, AIM_MAX - hi) : aim < lo ? (lo - aim) / Math.max(12, AIM_MAX + lo) : 0;
+    const ea = out * (STRETCH0 + STRETCH1 * Math.abs(del.line));
+    return { et, ea, err: Math.pow(et ** ERR_P + ea ** ERR_P, 1 / ERR_P), lo, hi };
+  }
+  // where a shot goes: e = release time minus arrival, p = power, jit = small random wobble (degrees), aim = the flick's direction
+  launch(e, p, jit, aim = 0) {
+    const del = this.del; aim = clamp(aim, -AIM_MAX, AIM_MAX);
+    // direction: mostly where you aimed; timing nudges it (early a bit left, late a bit right) and a mistimed
+    // shot against the line gets dragged back toward the side the ball is on. Quality k: 0 clean .. 1 nearly missed.
+    const S = this.shotErr(e, aim), k = clamp((S.err - CLEAN) / (1 - CLEAN), 0, 1);
+    const q = k <= 0 ? 'on' : e < 0 ? 'early' : 'late';
+    const th = clamp(lerp(aim, clamp(aim, S.lo, S.hi), Math.min(1, k * .7)) + Math.sign(e) * Math.min(1, S.et) * NUDGE + jit, -86, 86);
+    const edge = k > .8, f = 1 - .35 * k - (k > .8 ? (k - .8) / .2 * .25 : 0) - .25 * Math.min(1, S.ea);
     const spd = (7 + 19 * p) * f, vz = (.8 + 9.2 * p ** 6) * (1 - .3 * k);
     const pos = this.delPos(del.tFl + clamp(e, -del.Wmax, del.lateMax)), a = th * DEG;
     return { q, k, edge, th, x: pos.x, y: Math.min(pos.y, CREASE_Y - .1), z: clamp(pos.z, .25, .8), vx: Math.sin(a) * spd, vy: -Math.cos(a) * spd, vz };
@@ -452,21 +495,25 @@ class Match {
     const tl = (L.vz + Math.sqrt(L.vz * L.vz + 2 * GR * L.z)) / GR;
     return tf < tl && L.z + L.vz * tf - GR / 2 * tf * tf > this.fh;
   }
-  // lowest power that could clear the fence on the full, anywhere in this ball's hitting window: the danger line for the meter
+  // lowest power that could clear the fence on the full, anywhere in this ball's hitting window and any aim that connects: the danger line for the meter
   redFor() {
     const del = this.del; let lo = 1.01;
-    for (let e = -del.Wmax; e <= del.lateMax + 1e-9; e += .003) for (const j of [-2.5, 0, 2.5]) {
-      if (!this.clears(this.launch(e, 1, j))) continue;
-      let a = 0, b = 1; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (this.clears(this.launch(e, m, j))) b = m; else a = m; }
-      lo = Math.min(lo, b);
+    for (let e = -del.Wmax; e <= del.lateMax + 1e-9; e += .004) for (let aim = -AIM_MAX; aim <= AIM_MAX; aim += 2) {
+      if (this.shotErr(e, aim).err > 1) continue;
+      for (const j of [-JIT, 0, JIT]) {
+        const top = Math.min(1, lo); if (!this.clears(this.launch(e, top, j, aim))) continue; // can't beat the lowest so far
+        let a = 0, b = top; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (this.clears(this.launch(e, m, j, aim))) b = m; else a = m; }
+        lo = Math.min(lo, b);
+      }
     }
     return lo >= 1.01 ? 1.01 : Math.max(.3, lo - .015);
   }
   redAt() { return this.del && this.del.red != null ? this.del.red : 1.01; }
-  hit(e) {
+  hit(e, aim = 0) {
     const del = this.del, b = this.bat, p = b.p;
-    const L = this.launch(e, p, this.R(-2.5, 2.5)), q = L.q, edge = L.edge, th = L.th;
-    const pos = { x: L.x, y: L.y, z: L.z }, a = th * DEG, spd = Math.hypot(L.vx, L.vy), vz = L.vz;
+    const L = this.launch(e, p, this.R(-JIT, JIT), aim), q = L.q, edge = L.edge, th = L.th;
+    const pos = { x: L.x, y: L.y, z: L.z }, vz = L.vz;
+    b.shotTh = th;
     this.ball = { x: pos.x, y: pos.y, z: pos.z, vx: L.vx, vy: L.vy, vz, touched: false, held: null, ht: 0, t0: this.T, pred: null, dirty: true, struck: false, band: false, snag: false, tree: false, hoist: false, inTramp: false, spin: 0, roof: false, lastFence: 0 };
     this.phase = 'live'; b.runT = 0; b.lastQ = q; this.runsDone = 0;
     this.stats.hits++; this.stats[q]++;
@@ -502,7 +549,7 @@ class Match {
       if (m.st === 'warn' && this.T >= m.swoopAt - .55) { m.st = 'swoop'; this.emit('swoop'); }
       if (m.st === 'swoop' && this.T >= m.swoopAt) {
         m.st = 'away'; m.t = this.T; b.duck = .3;
-        if (b.hold) { b.hold = false; b.flinchT = this.T; this.stats.flinch++; this.emit('flinch'); } else this.emit('duck');
+        if (b.hold) { b.hold = false; b.pull = null; b.flinchT = this.T; this.stats.flinch++; this.emit('flinch'); } else this.emit('duck');
       }
       if ((m.st === 'away' && this.T > m.t + 1.2) || (m.st === 'snag' && this.T > m.t + 2.5)) m.st = 'gone';
     }
@@ -797,11 +844,28 @@ class Match {
     else dbl = false;
     this.runs += runs;
     b.hold = false;
+    if (kind === 'four' && b.shotTh != null && !data.splash) this.plugGap(b.shotTh);
     this.res = Object.assign({ kind, runs, dbl }, data);
     this.phase = 'dead'; this.pt = kind === 'overout' || kind === 'granny' || kind === 'letoff' ? 1.6 : kind === 'four' || kind === 'caught' || kind === 'bowled' ? 1.15 : .8;
     if (this.dog.st === 'chase' || this.dog.st === 'wake') this.dog.st = 'pant';
     if (this.dog.st === 'bolt') this.dropDog();
     this.emit('result', this.res);
+  }
+  // after a four, the fielder nearest that line walks over to plug the gap (aiming lets you find a gap; it won't stay open)
+  plugGap(th) {
+    th = clamp(th, -62, 62);
+    const bid = this.del && this.del.bid, solid = blockersOf(this.yard), g = this.gran, angOf = p => Math.atan2(p.sx - CX, CONTACT_Y - p.sy) / DEG;
+    const cand = this.ppl.filter(p => p.id !== bid).sort((a, b) => Math.abs(angOf(a) - th) - Math.abs(angOf(b) - th));
+    const p = cand[0]; if (!p || Math.abs(angOf(p) - th) < 5) return;
+    for (let i = 0; i < 40; i++) {
+      const a = (th + this.R(-4, 4)) * DEG, d = this.R(12, 16.5), x = CX + Math.sin(a) * d, y = CONTACT_Y - Math.cos(a) * d;
+      if (x < 1.2 || x > YW - 1.2 || y < 1.5) continue;
+      if (x > 10.4 && x < 13.6 && y > 12) continue;
+      if (solid.some(b => hyp(b.x - x, b.y - y) < b.r + .7)) continue;
+      if (behindTall(this.yard.obs, x, y) || hyp(g.cx - x, g.cy - y) < 3.6 || hyp(this.dog.hx - x, this.dog.hy - y) < 1.5) continue;
+      if (this.ppl.some(q => q !== p && hyp(q.sx - x, q.sy - y) < 3)) continue;
+      p.sx = x; p.sy = y; this.emit('plug', { id: p.id }); return;
+    }
   }
   afterBall() {
     const k = this.res.kind;
@@ -922,19 +986,76 @@ let desk = null;
 function setDesk(on) {
   if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
   $('ctlText').innerHTML = on
-    ? '<b>Hold Space</b> (or the mouse button) to wind up, <b>let go</b> to swing. A <b>glow round the screen</b> grows as you hold; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
-    : '<b>Hold anywhere</b> (or the big <b>BAT</b> button) to wind up, <b>let go</b> to swing. A <b>glow round the screen</b> grows as you hold; if it turns <b>red</b> it can clear the fence.';
+    ? '<b>Hold Space</b> to lift the bat, <b>← →</b> to aim, <b>let go</b> to swing (or drag the mouse back and flick it forward). A <b>glow round the screen</b> grows with power; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
+    : '<b>Drag back</b> anywhere to lift the bat, <b>flick forward</b> to swing: the ball goes the way you flick. Let go without a flick to leave it. A <b>glow round the screen</b> grows with power; if it turns <b>red</b> it can clear the fence.';
 }
 setDesk(!isTouch);
 let holdSrc = null;
+// aim in degrees (- left .. + right, as the ball goes across the yard): from the flick (touch, mouse) or the arrow keys. Shown by the aim fan.
+const inAim = { aim: 0, ball: -1, keyL: false, keyR: false, src: '' };
 function inPress(src) { audioOn(); if (!scene || !scene.m || !scene.started || scene.paused) return; if (holdSrc) return; holdSrc = src; scene.advance(); scene.m.press(); }
-function inRelease(src) { if (holdSrc !== src) return; holdSrc = null; if (!scene || !scene.m || scene.paused) return; scene.advance(); scene.m.release(); }
+function inRelease(src, aim) { if (holdSrc !== src) return; holdSrc = null; if (!scene || !scene.m || scene.paused) return; scene.advance(); scene.m.release(aim == null ? inAim.aim : aim); }
+function inLeave(src) { if (holdSrc !== src) return; holdSrc = null; if (!scene || !scene.m || scene.paused) return; scene.advance(); scene.m.leave(); }
+// the arrow keys turn the aim while held; a new ball starts straight
+function inputFrame(dt) {
+  const m = scene.m; if (!m) return;
+  if (m.ballNo !== inAim.ball && !holdSrc) { inAim.ball = m.ballNo; inAim.aim = 0; inAim.src = ''; }
+  const k = (inAim.keyR ? 1 : 0) - (inAim.keyL ? 1 : 0); if (k) { inAim.aim = clamp(inAim.aim + k * 110 * dt, -AIM_MAX, AIM_MAX); inAim.src = 'key'; }
+}
+/* touch and mouse: drag back (down the screen) to lift the bat (how far = power), flick forward to swing. The yard is seen from
+   above, so the ball goes the way the flick goes on screen: the flick is turned into a yard direction by undoing the view's tilt.
+   Lifting the finger without a flick is a leave. Touches that start in the bottom strip are ignored (the iPad's home swipe). */
+const GS = { id: null, x0: 0, y0: 0, pts: [], swung: false };
+const minDim = () => Math.min(innerWidth, innerHeight);
+const PULL_FULL = () => clamp(minDim() * .26, 90, 230);
+const pullOf = q => Math.max(0, q.y - GS.y0) + .3 * Math.abs(q.x - GS.x0);
+const scrAim = (dx, up) => clamp(Math.atan2(dx, Math.max(1, up) / TILT) / DEG, -AIM_MAX, AIM_MAX); // screen move (right, up) -> yard angle
+// the furthest back the finger has been in the last `win` ms (a finger held still sends no moves, so the last sample from before
+// the window counts too: that's where it was when the window began; so do the last few samples, in case moves arrive slowly)
+function pullPeak(t, win) {
+  const n = GS.pts.length; let pk = GS.pts[n - 1], pv = -1;
+  for (let i = 0; i < n; i++) { const q = GS.pts[i], nx = GS.pts[i + 1]; if (t - q.t <= win || !nx || t - nx.t <= win || i >= n - 4) { const v = pullOf(q); if (v > pv) { pv = v; pk = q; } } }
+  return { pk, pv: Math.max(0, pv) };
+}
+function gSwing(pk, x, y) { GS.swung = true; inRelease('p' + GS.id, scrAim(x - pk.x, pk.y - y)); }
+function gMove(x, y) {
+  const t = performance.now(); GS.pts.push({ t, x, y }); while (GS.pts.length > 2 && t - GS.pts[1].t > 450) GS.pts.shift();
+  const m = scene && scene.m, src = 'p' + GS.id; if (!m || GS.swung || holdSrc !== src || scene.paused) return;
+  if (m.phase === 'sneak') return;
+  if (!m.bat.hold) { // knocked out of it (the magpie): pick the bat up again from here
+    if (m.bat.duck <= 0 && m.bat.recover <= 0 && ['pre', 'run', 'bowl'].includes(m.phase)) { m.press(); GS.x0 = x; GS.y0 = y; GS.pts = [{ t, x, y }]; }
+    return;
+  }
+  // power: the furthest back in the last quarter second, so the flick itself doesn't drain it
+  const { pk, pv } = pullPeak(t, 260); m.setPull(pv / PULL_FULL());
+  const dx = x - GS.x0, dy = y - GS.y0;
+  if (dy > 10 && Math.hypot(dx, dy) > 16) { inAim.aim = scrAim(-dx, dy); inAim.src = 'pull'; } // like a catapult: pull down-left to aim up-right
+  if (pk.y - y > Math.max(36, minDim() * .08)) gSwing(pk, x, y); // a decisive flick swings straight away
+}
+function gEnd(x, y, cancel) {
+  if (GS.id == null) return;
+  const src = 'p' + GS.id, m = scene && scene.m;
+  if (!GS.swung && m && m.phase === 'sneak') { GS.id = null; inRelease(src); return; }
+  if (!GS.swung) {
+    if (!cancel && x != null) { const t = performance.now(); GS.pts.push({ t, x, y }); const { pk } = pullPeak(t, 300); if (pk.y - y > Math.max(14, minDim() * .03)) gSwing(pk, x, y); }
+    if (!GS.swung) inLeave(src);
+  }
+  if (holdSrc === src) holdSrc = null;
+  GS.id = null; GS.pts = [];
+}
+function bottomGap() { const cs = getComputedStyle($('safe')); return Math.max(40, (parseFloat(cs.paddingBottom) || 0) + 24); }
 const tz = $('touch');
-tz.addEventListener('pointerdown', e => { e.preventDefault(); setDesk(e.pointerType === 'mouse'); try { tz.setPointerCapture(e.pointerId); } catch (_) {} inPress('p' + e.pointerId); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => inRelease('p' + e.pointerId)));
-const bat = $('bat');
-bat.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setDesk(e.pointerType === 'mouse'); try { bat.setPointerCapture(e.pointerId); } catch (_) {} inPress('p' + e.pointerId); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => bat.addEventListener(n, e => inRelease('p' + e.pointerId)));
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); setDesk(e.pointerType === 'mouse');
+  if (GS.id != null) return;
+  if (e.pointerType !== 'mouse' && e.clientY > innerHeight - bottomGap()) return;
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+  GS.id = e.pointerId; GS.x0 = e.clientX; GS.y0 = e.clientY; GS.pts = [{ t: performance.now(), x: e.clientX, y: e.clientY }]; GS.swung = false;
+  inPress('p' + e.pointerId);
+});
+tz.addEventListener('pointermove', e => { if (e.pointerId !== GS.id) return; const cs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of (cs.length ? cs : [e])) gMove(c.clientX, c.clientY); });
+tz.addEventListener('pointerup', e => { if (e.pointerId === GS.id) gEnd(e.clientX, e.clientY, false); });
+['pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => { if (e.pointerId === GS.id) gEnd(null, null, true); }));
 const sp = $('sneak');
 sp.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (!scene || !scene.m || scene.m.phase !== 'sneak') return; e.preventDefault(); try { sp.setPointerCapture(e.pointerId); } catch (_) {} inPress('p' + e.pointerId); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => sp.addEventListener(n, e => inRelease('p' + e.pointerId)));
@@ -949,13 +1070,17 @@ addEventListener('keydown', e => {
     if (!e.repeat && !(document.activeElement && document.activeElement.tagName === 'BUTTON') && scene && (!scene.started || scene.m.phase === 'end')) startGame();
     return;
   }
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); setDesk(true); inAim[e.code === 'ArrowLeft' ? 'keyL' : 'keyR'] = true; return; }
   if (e.code === 'Enter' && scene && (!scene.started || (scene.m && scene.m.phase === 'end')) && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); startGame(); }
   if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); setDesk(true); togglePause(); }
   else if (e.code === 'KeyM') setMute(!muted);
   else if (e.code === 'KeyS' && !e.repeat) { setDesk(true); snagBtn(); }
 });
-addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); inRelease('key'); } });
-addEventListener('blur', () => { if (holdSrc) inRelease(holdSrc); });
+addEventListener('keyup', e => {
+  if (e.code === 'Space') { e.preventDefault(); inRelease('key', inAim.aim); }
+  if (e.code === 'ArrowLeft') inAim.keyL = false; if (e.code === 'ArrowRight') inAim.keyR = false;
+});
+addEventListener('blur', () => { inAim.keyL = inAim.keyR = false; if (GS.id != null) gEnd(null, null, true); else if (holdSrc) inLeave(holdSrc); });
 addEventListener('touchstart', () => setDesk(false), { passive: true });
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
 document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.veil')) e.preventDefault(); }, { passive: false });
@@ -993,7 +1118,7 @@ class Yard extends Phaser.Scene {
     cam.setZoom(this.U); cam.setOrigin(0, 0); cam.setScroll(0, 0);
     const s = this.insets(), top = 60 + s.t, L = 8 + s.l, Rr = this.VW - 8 - s.r, Bt = this.VH - 8 - s.b, RES = 150;
     const cw = X1 - X0, chh = (YB - YT) * TILT + ZT * ZK;
-    const GB = 46; // room under the yard for the timing bar
+    const GB = 46; // room under the yard for the aim fan
     const sR = Math.min((Rr - L - RES) / cw, (Bt - top - GB) / chh), sB = Math.min((Rr - L) / cw, (Bt - top - RES - GB) / chh);
     this.resv = sR >= sB ? 'r' : 'b';
     const S = Math.max(6, Math.max(sR, sB)); this.S = S;
@@ -1001,21 +1126,26 @@ class Yard extends Phaser.Scene {
     const left = L + (areaW - cw * S) / 2, tp = top + (areaH - GB - chh * S) / 2;
     this.gArea = { l: L, r: L + areaW, bot: tp + chh * S + GB };
     this.ox = left - X0 * S; this.oy = tp + ZT * ZK * S - YT * TILT * S;
-    const b = $('bat'), sn = $('snag'); let bx, by, nx, ny;
-    if (this.resv === 'r') { bx = this.VW - s.r - 8 - RES / 2; by = Math.min(Bt - 76, this.P(0, CREASE_Y)[1]); nx = bx; ny = by - 124; }
-    else { bx = this.VW / 2; by = Bt - RES / 2 + 4; nx = bx - 128; ny = by; }
-    b.style.left = (bx - 66) + 'px'; b.style.top = (by - 66) + 'px'; sn.style.left = (nx - 38) + 'px'; sn.style.top = (ny - 38) + 'px';
+    // the sausage button sits in the side (or bottom) strip; the aim fan sits under the batter
+    const sn = $('snag'); let nx, ny;
+    if (this.resv === 'r') { nx = this.VW - s.r - 8 - RES / 2; ny = Math.min(Bt - 50, this.P(0, CREASE_Y)[1]); }
+    else { nx = this.VW - s.r - 8 - 48; ny = Bt - RES / 2 + 4; }
+    sn.style.left = (nx - 38) + 'px'; sn.style.top = (ny - 38) + 'px';
+    { const cx = this.P(CX, 0)[0], top = this.P(0, DECK_Y + .3)[1], cy = Math.min(this.gArea.bot + (this.resv === 'b' ? RES * .45 : 0), this.VH - s.b - 6);
+      const R = clamp(cy - top - 4, 40, 112); this.fan = { cx, cy, R };
+      const ge = $('gest'), gx = clamp(cx - R - 175, 8 + s.l, this.VW - 160); ge.style.left = gx + 'px'; ge.style.top = (cy - 152) + 'px'; }
     this.drawStatic();
   }
   P(x, y, z = 0) { return [this.ox + x * this.S, this.oy + (y * TILT - z * ZK) * this.S]; }
   /* ----- time ----- */
   advance() {
     const t = performance.now(), dt = this.lastNow ? Math.min(t - this.lastNow, 250) / 1000 : 0; this.lastNow = t;
-    if (this.paused || !this.started || !this.m) return;
+    if (this.paused || !this.started || !this.m || window.__freeze) return;
     const n = Math.ceil(dt / .02); for (let i = 0; i < n; i++) this.m.step(dt / n);
   }
   update() {
     const t0 = this.lastNow, was = this.paused;
+    if (this.started && !this.paused) inputFrame(t0 ? Math.min(performance.now() - t0, 250) / 1000 : .016);
     this.advance();
     const dt = t0 ? Math.min(performance.now() - t0, 250) / 1000 : .016;
     if (!was) this.rt += dt;
@@ -1052,15 +1182,17 @@ class Yard extends Phaser.Scene {
         case 'place': { this.drawStatic(); const tr = $('trans'), cols = { yard: '#2f6b2a', beach: '#c99a4a', park: '#3f7f3a', street: '#55606b' }; tr.style.setProperty('--tc', cols[e.key]); $('transT').textContent = `Over ${m.over + 1}: ${e.name}`; $('transS').textContent = 'Off we go! Same score, same Granny.'; tr.classList.remove('go'); void tr.offsetWidth; tr.classList.add('go'); sfx.start(); break; }
         case 'magWarn': if (m.place.bird === 'gull') sfx.squawk(); else sfx.warble(); this.say(m.place.bird === 'gull' ? 'Seagull! Wait for the swoop' : 'Magpie! Wait for the swoop', m.mag.px, m.mag.py, 2.8, '#ffffff', 21, 1.6); break;
         case 'swoop': sfx.swoop(); break;
-        case 'flinch': sfx.clack(); this.say('Flinch! Wind up again', bt[0], bt[1], 2.4, '#ff8a7a', 24, 1.2); break;
+        case 'flinch': sfx.clack(); this.say('Flinch! Pull back again', bt[0], bt[1], 2.4, '#ff8a7a', 24, 1.2); break;
         case 'duck': sfx.clack(); break;
         case 'runup': if (e.bid === 'kev') this.say('*slurp*', m.person('kev').x + .6, m.person('kev').y, 2.4, '#ffe9a8', 18, .8); break;
         case 'release': sfx.throw(); break;
         case 'pitch': sfx.tok(.8); { const p = m.delPos(m.T - m.del.tRel); this.burst(p.x, p.y, 0, 5, 0xc9b27a, 1.5, 1, 2.5, .5); } break;
-        case 'whiff': sfx.whoosh(); this.say(e.why === 'late' ? 'Too late!' : 'Too early!', bt[0], bt[1], 2.4, '#ffb3a8', 26, .9); break;
+        case 'whiff': sfx.whoosh(); this.say(e.why === 'late' ? 'Too late!' : e.why === 'wrong' ? 'Wrong side for that ball!' : 'Too early!', bt[0], bt[1], 2.4, '#ffb3a8', 26, .9); gestOff(); break;
+        case 'leave': break;
+        case 'plug': { const p = m.person(e.id); this.say(`${PEOPLE[e.id].name} plugs that gap`, p.sx, p.sy, 2.4, '#ffffff', 18, 1.6); break; }
         case 'hit': {
-          sfx.thock(e.p);
-          const lab = e.q === 'on' ? 'On time!' : e.q === 'early' ? '← Early' : 'Late →';
+          sfx.thock(e.p); gestOff();
+          const lab = e.q === 'on' ? 'Clean!' : e.q === 'early' ? 'A bit early' : 'A bit late';
           this.say(e.edge ? 'Edged!' : lab, bt[0], bt[1], 2.5, e.q === 'on' ? '#b6ff7a' : '#ffe25a', 30, 1.0);
           this.hint('', false);
           break;
@@ -1143,10 +1275,9 @@ class Yard extends Phaser.Scene {
       const gs = m.gran.strikes, ge = $('gran'); ge.textContent = 'Granny: ' + ['calm', 'cross', 'FUMING'][Math.min(gs, 2)]; ge.className = ['', 'cross', 'fuming'][Math.min(gs, 2)];
       $('snagN').textContent = m.snags; $('snag').classList.toggle('on', m.snags > 0);
     }
-    const p = m.power(), b = $('bat');
-    const red = m.redAt(); if (p >= red && !this.wasRed) { this.redT = this.rt; sfx.redzone(); if (!this.redHinted) { this.redHinted = true; this.hint('Red glow: too big, it can clear the fence! Let go sooner, or hold on and your arms tire back to safe.', true); setTimeout(() => this.hint('', false), 2600); } }
+    const p = m.power();
+    const red = m.redAt(); if (p >= red && !this.wasRed) { this.redT = this.rt; sfx.redzone(); if (!this.redHinted) { this.redHinted = true; this.hint(desk ? 'Red glow: too big, it can clear the fence! Let go sooner, or keep holding Space and your arms tire back to safe.' : 'Red glow: too big, it can clear the fence! Ease your finger back up a little.', true); setTimeout(() => this.hint('', false), 2600); } }
     this.wasRed = p >= red;
-    if (Math.abs(p - (this.lastP || 0)) > .005 || m.bat.hold !== this.lastHold) { this.lastP = p; this.lastHold = m.bat.hold; b.classList.toggle('held', m.bat.hold); }
   }
   /* ----- static ground ----- */
   drawStatic() {
@@ -1276,32 +1407,45 @@ class Yard extends Phaser.Scene {
     for (const p of this.parts) { const [sx, sy] = P(p.x, p.y, p.z); this.fxg.fillStyle(p.col, clamp(p.life * 2, 0, 1)); this.fxg.fillCircle(sx, sy, p.size * S / 28); }
     this.drawGauges();
   }
-  /* big timing bar under the yard, and a power glow round the screen edge (top layer) */
+  /* the aim fan under the batter, the closing ring round the ball, the aim line, and a power glow round the screen edge (top layer) */
   drawGauges() {
-    const m = this.m, del = m.del, R = this.fxg, S = this.S, b = m.bat, A = this.gArea;
-    const labels = this.gLabels || (this.gLabels = ['LEFT', 'STRAIGHT', 'RIGHT'].map(t => this.add.text(0, 0, t, { fontFamily: 'Fredoka, Nunito, sans-serif', fontSize: '15px', fontStyle: '700', color: '#ffffff' }).setOrigin(.5).setDepth(4).setStroke('#1e2a16', 4)));
-    const show = this.started && del && A && !['end', 'sneak', 'sneakAsk'].includes(m.phase);
-    labels.forEach(t => t.setVisible(!!show));
+    const m = this.m, del = m.del, R = this.fxg, b = m.bat, F = this.fan;
+    const show = this.started && del && F && !['end', 'sneak', 'sneakAsk'].includes(m.phase);
     if (!show) return;
-    // ---- timing bar ----
-    const top = this.P(0, DECK_Y + .35)[1], cy = (top + A.bot) / 2, cx = this.P(CX, 0)[0];
-    const hw = Math.min(clamp(S * 24 * .47, 150, 420), cx - A.l - 14, A.r - cx - 14), bh = clamp((A.bot - top) * .42, 18, 34), SPAN = Math.max(del.Wmax, del.lateMax) * 1.12;
-    const ex = e => cx + clamp(e / SPAN, -1, 1) * hw;
-    if (b.hold) this.drawPowerBorder(cx - hw - 16, cy - bh / 2 - 12, hw * 2 + 32, bh + 24);
-    R.fillStyle(0x12200e, .82); R.fillRoundedRect(cx - hw - 14, cy - bh / 2 - 8, hw * 2 + 28, bh + 16, bh / 2 + 8);
-    R.fillStyle(0x56604c, 1); R.fillRoundedRect(cx - hw, cy - bh / 2, hw * 2, bh, 6);
-    R.fillStyle(0xff9a3c, 1); R.fillRect(ex(-del.Wmax), cy - bh / 2, ex(-del.Won) - ex(-del.Wmax), bh); R.fillRect(ex(del.Wl), cy - bh / 2, ex(del.lateMax) - ex(del.Wl), bh);
-    R.fillStyle(0x5fd83a, 1); R.fillRect(ex(-del.Won), cy - bh / 2, ex(del.Wl) - ex(-del.Won), bh);
-    R.fillStyle(0xffffff, 1); R.fillRect(cx - 2.5, cy - bh / 2 - 6, 5, bh + 12); R.fillTriangle(cx - 8, cy - bh / 2 - 10, cx + 8, cy - bh / 2 - 10, cx, cy - bh / 2 - 2); R.fillTriangle(cx - 8, cy + bh / 2 + 10, cx + 8, cy + bh / 2 + 10, cx, cy + bh / 2 + 2);
-    const ah = bh * .45; R.fillTriangle(cx - hw - 10, cy, cx - hw + 4, cy - ah, cx - hw + 4, cy + ah); R.fillTriangle(cx + hw + 10, cy, cx + hw - 4, cy - ah, cx + hw - 4, cy + ah);
-    const fs = Math.round(clamp(bh * .55, 11, 17)) + 'px';
-    labels[0].setPosition((ex(-del.Wmax) + ex(-del.Won)) / 2, cy).setFontSize(fs); labels[1].setPosition(cx, cy).setFontSize(fs).setVisible(ex(del.Wl) - ex(-del.Won) > 80); labels[2].setPosition((ex(del.Wl) + ex(del.lateMax)) / 2, cy).setFontSize(fs);
-    labels.forEach(t => t.setResolution(this.U).setAlpha(.9));
-    const frozen = b.swingT >= del.tRun && m.T - b.swingT < 1.0, e = frozen ? b.swingT - del.tA : m.T - del.tA, live = frozen || ['run', 'bowl'].includes(m.phase);
-    if (live) { const x = ex(e), a = e < -SPAN ? .5 : 1, mh = bh + 22, mw = clamp(bh * .55, 12, 18);
-      R.fillStyle(0x000000, .45 * a); R.fillRoundedRect(x - mw / 2 - 2, cy - mh / 2 - 2, mw + 4, mh + 4, 6);
-      R.fillStyle(frozen ? 0xffe23a : 0xffffff, a); R.fillRoundedRect(x - mw / 2, cy - mh / 2, mw, mh, 5);
-      R.fillStyle(0x12200e, a); R.fillRect(x - 1.5, cy - mh / 2 + 4, 3, mh - 8); }
+    const known = ['bowl', 'pass', 'live', 'dead'].includes(m.phase), recent = m.T - b.swingT < .9 && b.swingT > del.tRun - 2;
+    const aimNow = b.hold ? inAim.aim : b.aim || 0, showPtr = b.hold || recent;
+    // a world direction (degrees, 0 = up the yard) as a screen angle, so the fan points the way the ball will go on screen
+    const scr = a => Math.atan2(-Math.cos(a * DEG) * TILT, Math.sin(a * DEG));
+    // colour for an aim: green = with the ball's line (clean), amber = against it (weaker, tighter timing), red = a miss
+    const colFor = a => { if (!known) return [0xc8cdbe, .55]; const ea = m.shotErr(0, a).ea; return ea <= 0 ? [0x5fd83a, 1] : ea < 1 ? [(255 << 16) | (Math.round(190 - 80 * ea) << 8) | 60, 1] : [0xe8453c, 1]; };
+    if (b.hold) this.drawPowerBorder(F.cx - F.R - 12, F.cy - F.R - 12, F.R * 2 + 24, F.R + 18);
+    // ---- the fan ----
+    const { cx, cy, R: FR } = F, al = known || b.hold ? .95 : .6;
+    R.fillStyle(0x12200e, .72 * al); R.slice(cx, cy, FR + 8, scr(-AIM_MAX - 6), scr(AIM_MAX + 6), false); R.fillPath();
+    for (let a = -AIM_MAX; a < AIM_MAX; a += 3) { const [c, ca] = colFor(a + 1.5); R.fillStyle(c, ca * al); R.slice(cx, cy, FR, scr(a), scr(Math.min(AIM_MAX, a + 3.2)), false); R.fillPath(); }
+    R.fillStyle(0x12200e, .88 * al); R.fillCircle(cx, cy, FR * .34);
+    if (showPtr) {
+      const t = scr(aimNow), x1 = cx + Math.cos(t) * (FR + 12), y1 = cy + Math.sin(t) * (FR + 12);
+      R.lineStyle(5, 0xffffff, 1); R.lineBetween(cx, cy, x1, y1);
+      R.fillStyle(0xffffff, 1); R.fillTriangle(x1 + Math.cos(t) * 9, y1 + Math.sin(t) * 9, x1 + Math.cos(t + 2.4) * 12, y1 + Math.sin(t + 2.4) * 12, x1 + Math.cos(t - 2.4) * 12, y1 + Math.sin(t - 2.4) * 12);
+    }
+    // ---- the aim line in the yard while the bat is up (and just after the swing) ----
+    if (showPtr && m.phase !== 'live') {
+      const [c] = colFor(aimNow), th = aimNow * DEG, a0 = b.hold ? 1 : clamp(1 - (m.T - b.swingT) / .9, 0, 1);
+      R.lineStyle(Math.max(2, this.S * .09), c === 0xc8cdbe ? 0xffffff : c, .85 * a0);
+      for (let d = .8; d < 6.4; d += .7) { const [p1, q1] = this.P(CX + Math.sin(th) * d, CONTACT_Y - Math.cos(th) * d), [p2, q2] = this.P(CX + Math.sin(th) * (d + .4), CONTACT_Y - Math.cos(th) * (d + .4)); R.lineBetween(p1, q1, p2, q2); }
+    }
+    // ---- the timing ring: closes in on the ball and is the ball's size at the sweet moment (as it reaches the bat) ----
+    if (m.phase === 'bowl') {
+      const e = m.T - del.tA;
+      if (e >= -1.7 * del.Wmax) {
+        const p = m.delPos(m.T - del.tRel), [x, y] = this.P(p.x, p.y, p.z), rb = Math.max(3.5, this.S * .16), span = clamp(Math.min(this.VW, this.VH) * .11, 40, 90);
+        const u = clamp(-e / (1.5 * del.Wmax), 0, 1), r = rb + 3 + u * span, sweet = e < 0 ? -e < CLEAN * del.Wmax : e < CLEAN * del.lateMax;
+        const a1 = clamp(1.7 - u * 1.5, .35, 1);
+        if (!sweet) { R.lineStyle(2, 0x7dff4a, .35 * a1); R.strokeCircle(x, y, rb + 3 + CLEAN * span / 1.5); }
+        R.lineStyle(sweet ? 5 : 3, sweet ? 0x7dff4a : e > 0 ? 0xffb03a : 0xffffff, a1); R.strokeCircle(x, y, r);
+      }
+    }
   }
   drawPowerBorder(bx, by, bw, bh2) {
     const m = this.m, R = this.fxg, W = this.VW, H = this.VH, U0 = Math.min(W, H);
@@ -1410,17 +1554,32 @@ class Yard extends Phaser.Scene {
     const o = Object.assign({}, LOOKS.bat, { facing: running ? 'down' : 'up', cap: true, mv: running, run: b.runT * 9 });
     if (b.duck > 0) o.lift = -.18;
     const d = this.person(g, x, y, o);
-    // the bat: resting, winding up, or swinging through
-    const H = d.H, hx = d.sx + H * .18, hy = d.sy - H * .48, L = H * .72, ts = m.T - b.swingT;
-    let ang;
-    if (running) ang = 70 * DEG;
-    else if (b.hold) ang = (100 - 150 * m.power()) * DEG;
-    else if (ts < .22) ang = (-50 - 330 * clamp(ts / .16, 0, 1)) * DEG;
-    else ang = 100 * DEG;
-    const ex = hx + Math.cos(ang) * L, ey = hy + Math.sin(ang) * L;
-    g.lineStyle(H * .07, 0x2f6b2a, 1); g.lineBetween(hx, hy, hx + Math.cos(ang) * L * .25, hy + Math.sin(ang) * L * .25);
-    g.lineStyle(H * .13, 0xe9c98f, 1); g.lineBetween(hx + Math.cos(ang) * L * .25, hy + Math.sin(ang) * L * .25, ex, ey);
-    g.lineStyle(Math.max(1, H * .025), 0xa07a3c, 1); g.lineBetween(hx + Math.cos(ang) * L * .25, hy + Math.sin(ang) * L * .25, ex, ey);
+    // the bat, seen from above and behind (screen angles, 0 = right, 90 = down): resting by the feet; pulling back lifts the
+    // hands and takes the blade back toward the keeper; the swing comes forward through the ball (out to the right, where it
+    // passes), then on round toward the shot and up over the front shoulder. It always turns the same way, never back on itself.
+    const H = d.H, ts = m.T - b.swingT, ease = t => t * t * (3 - 2 * t);
+    const scrA = th => Math.min(-3, Math.atan2(-Math.cos(th * DEG) * TILT, Math.sin(th * DEG)) / DEG);
+    const back = (w, aim) => lerp(100, 35 - aim * .15, w);
+    let ang, lift = 0, len = 1, swinging = false;
+    if (running) ang = 70;
+    else if (b.hold) { const w = ease(Math.min(1, m.power() * 1.05)); ang = back(w, inAim.aim); lift = .14 * w; len = 1 - .22 * w; }
+    else if (ts >= 0 && ts < .62) {
+      swinging = true;
+      const w = Math.max(.55, ease(Math.min(1, (b.p || 0) * 1.05))), sh = scrA(b.shotTh != null ? b.shotTh : b.aim || 0);
+      const K = [[0, back(w, b.aim || 0), .14 * w, 1 - .22 * w], [.07, 5, 0, 1], [.14, sh, .04, 1], [.3, sh - 40, .12, .85], [.42, sh - 40, .12, .85], [.62, -260, 0, 1]];
+      let i = 0; while (i < K.length - 2 && ts > K[i + 1][0]) i++;
+      const k0 = K[i], k1 = K[i + 1], u = ease(clamp((ts - k0[0]) / (k1[0] - k0[0]), 0, 1));
+      ang = lerp(k0[1], k1[1], u); lift = lerp(k0[2], k1[2], u); len = lerp(k0[3], k1[3], u);
+    } else ang = 100;
+    // ease back to rest after a leave or a flinch (the swing itself is keyed exactly)
+    if (!swinging && !b.hold && !running && this.batA != null && Math.abs(this.batA - ang) > .5) ang = lerp(this.batA, ang, 1 - Math.exp(-14 * (this.fdt || .016)));
+    this.batA = swinging && ts > .55 ? ang + 360 * Math.round((100 - ang) / 360) : ang;
+    const hx = d.sx + H * (.18 + .05 * lift / .14), hy = d.sy - H * (.48 + lift), L = H * .72 * len, ra = ang * DEG;
+    const ex = hx + Math.cos(ra) * L, ey = hy + Math.sin(ra) * L;
+    g.lineStyle(H * .07, 0x2f6b2a, 1); g.lineBetween(hx, hy, hx + Math.cos(ra) * L * .25, hy + Math.sin(ra) * L * .25);
+    g.lineStyle(H * .13, 0xe9c98f, 1); g.lineBetween(hx + Math.cos(ra) * L * .25, hy + Math.sin(ra) * L * .25, ex, ey);
+    g.lineStyle(Math.max(1, H * .025), 0xa07a3c, 1); g.lineBetween(hx + Math.cos(ra) * L * .25, hy + Math.sin(ra) * L * .25, ex, ey);
+    if (lift > .02) { g.lineStyle(H * .085, LOOKS.bat.skin, 1); g.lineBetween(d.sx + H * .18, d.sy - H * .66, hx, hy); }
     g.fillStyle(LOOKS.bat.skin, 1); g.fillCircle(hx, hy, H * .055);
   }
   // the wicket is a wheelie bin; the bowled check is unchanged (a straight ball), the bin just covers it
@@ -1650,17 +1809,22 @@ class Yard extends Phaser.Scene {
 }
 
 /* ================= UI ================= */
+// the first-ball prompt: pull back and flick (touch) or the keys (desktop), until your first swing
+function gestOn() { $('gest').classList.add('on'); }
+function gestOff() { $('gest').classList.remove('on'); }
 function startGame() {
   window.GameScores && GameScores.start('over-and-out');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   ['title', 'over', 'pause', 'sneak'].forEach(id => $(id).classList.remove('show')); document.body.classList.add('playing');
-  holdSrc = null;
+  holdSrc = null; GS.id = null; inAim.keyL = inAim.keyR = false;
   scene.newMatch((Math.random() * 2 ** 32) >>> 0); scene.started = true; scene.paused = false; scene.lastNow = performance.now(); scene.hudKey = null;
   sfx.start();
-  scene.hint(desk ? 'Hold Space to wind up. Let go when the marker hits the middle notch.' : 'Hold BAT (or anywhere) to wind up. Let go when the marker hits the middle notch.', true);
+  scene.hint(desk ? 'Hold Space to lift the bat, ← → to aim, let go as the ball reaches the bat.' : 'Pull back to lift the bat, then flick toward a gap as the ball reaches the bat.', true);
+  gestOn();
 }
 function gameOver() {
-  const m = scene.m; document.body.classList.remove('playing'); $('sneak').classList.remove('show'); scene.hint('', false); holdSrc = null;
+  gestOff();
+  const m = scene.m; document.body.classList.remove('playing'); $('sneak').classList.remove('show'); scene.hint('', false); holdSrc = null; GS.id = null;
   const nb = m.runs > best; if (nb) { best = m.runs; store.set('best', best); }
   window.GameScores && GameScores.submit('over-and-out', m.runs);
   const T = { stumps: ['Stumps!', 'You batted out all four overs.'], allout: ['All out!', 'Out three times: bowled or caught.'], overout: ['Over and out!', m.stats.sneak === 'caught' ? 'Over the fence, and Brutus caught you sneaking.' : 'You hit it over the fence on the full.'], granny: ["Right, that's enough!", 'Granny has confiscated the ball.'] }[m.endReason] || ['Stumps!', ''];
@@ -1676,7 +1840,7 @@ function gameOver() {
 function togglePause(f) {
   if (!scene || !scene.started || !scene.m || scene.m.phase === 'end') return;
   const p = f === undefined ? !scene.paused : f; if (p === scene.paused) return;
-  if (p) { scene.advance(); if (holdSrc) { const h = holdSrc; holdSrc = null; scene.m.bat.hold = false; if (scene.m.sneak) scene.m.sneak.hold = false; } }
+  if (p) { scene.advance(); GS.id = null; inAim.keyL = inAim.keyR = false; if (holdSrc) { holdSrc = null; scene.m.bat.hold = false; scene.m.bat.pull = null; if (scene.m.sneak) scene.m.sneak.hold = false; } }
   scene.paused = p; $('pause').classList.toggle('show', p);
   if (!p) scene.lastNow = performance.now();
   if (ac) { if (p) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
@@ -1686,7 +1850,7 @@ function showSneak() {
   $('snBtns').style.display = ''; $('sneakPlay').style.display = 'none'; $('kid').setAttribute('transform', 'translate(30 0)'); $('sBall').style.display = '';
   setEye('sleep'); $('sneak').classList.add('show');
 }
-function sneakUI() { $('snBtns').style.display = 'none'; $('sneakPlay').style.display = ''; $('snT').textContent = 'Sneak next door'; $('snP').innerHTML = desk ? '<b>Hold Space</b> to creep. Let go the moment Brutus stirs!' : '<b>Hold anywhere</b> to creep. Let go the moment Brutus stirs!'; }
+function sneakUI() { $('snBtns').style.display = 'none'; $('sneakPlay').style.display = ''; $('snT').textContent = 'Sneak next door'; $('snP').innerHTML = desk ? '<b>Hold Space</b> to creep. Let go the moment Brutus stirs!' : '<b>Hold anywhere</b> on this card to creep. Let go the moment Brutus stirs!'; }
 function setEye(st) { $('eyeOpen').style.display = st === 'look' ? '' : 'none'; $('eyeShut').style.display = st === 'look' ? 'none' : ''; $('zzz').style.display = st === 'sleep' ? '' : 'none'; $('ear').setAttribute('transform', st === 'stir' ? 'rotate(-18 280 62)' : ''); }
 function sneakFrame() {
   const s = scene.m.sneak; if (!s) return;
@@ -1711,16 +1875,12 @@ window.gameHome = { inRun: () => !!scene && scene.started && !!scene.m && scene.
 
 /* ================= test hooks: fixed-step bots and a yard checker ================= */
 const gauss = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+// skills: timing spread (s) and bias (eMu, fraction of the early window), aim spray (degrees), power, and how they pick a gap
 const BOTS = {
-  sloppy: { kid: true, sig: .11, aim: null, magWait: .3, leaveWide: 0, snag: false, react: .5 },
-  decent: { sig: .045, pMu: .6, pSig: .1, aim: 'rough', arc: 40, magWait: .9, leaveWide: .3, snag: true, react: .25 },
-  perfect: { sig: 0, pMu: .55, pSig: 0, aim: 'best', magWait: 1, leaveWide: 0, snag: true, react: .05 }
+  sloppy: { kid: true, sig: .11, eMu: -.15, aim: null, aimSig: 28, magWait: .3, leaveWide: 0, snag: false, react: .5 },
+  decent: { sig: .045, eMu: -.1, pMu: .6, pSig: .1, aim: 'rough', aimSig: 8, arc: 40, magWait: .9, leaveWide: .3, snag: true, react: .25 },
+  perfect: { sig: 0, eMu: 0, pMu: .55, pSig: 0, aim: 'best', aimSig: 0, magWait: 1, leaveWide: 0, snag: true, react: .05 }
 };
-function thToE(th, d) {
-  const a = Math.abs(th), late = th > 0, W = late ? d.lateMax : d.Wmax, Wo = late ? d.Wl : d.Won;
-  const ae = a <= 12 ? a / 12 * Wo : Wo + clamp((a - 12) / 66, 0, 1) * (W - Wo);
-  return late ? ae : -ae;
-}
 function bestLane(m, rough, rng, arc = 60) {
   let best = -1e9, bth = 0;
   const solid = m.yard.obs.filter(o => !OBS[o.k].soft), g = m.gran;
@@ -1738,6 +1898,7 @@ function bestLane(m, rough, rng, arc = 60) {
       if (dp < reach) sc -= 25 + (reach - dp) * 12;
     }
     const dg = m.dog; if (dg.st === 'sleep') { const d = segDist(dg.x, dg.y, CX, CONTACT_Y, ex, ey); if (d < 4) sc += 4; }
+    sc -= m.shotErr(0, a).ea * 45; // playing against the line is a risk
     if (rough) sc += (rng() - .5) * 30;
     if (sc > best) { best = sc; bth = a; }
   }
@@ -1745,13 +1906,15 @@ function bestLane(m, rough, rng, arc = 60) {
 }
 function botPlan(m, B, rng) {
   const del = m.del;
+  // aim: kids flick roughly up the middle; the others pick a gap, then flick with a little spray
   const th = B.aim ? bestLane(m, B.aim === 'rough', rng, B.arc || 60) : 0;
-  const e = thToE(th, del) + gauss(rng) * B.sig;
+  const aim = clamp(th + gauss(rng) * B.aimSig, -AIM_MAX, AIM_MAX);
+  const e = (B.eMu || 0) * del.Wmax + gauss(rng) * B.sig;
   const rel = del.tA + e; let pressT;
   if (B.kid) { pressT = rng() < .25 ? del.tRel - rng() * .8 : del.tRel + .2 + gauss(rng) * .12; if (pressT > rel - .12) pressT = rel - .12; }
   else { const p = Math.max(0, B.pMu + gauss(rng) * B.pSig), F = m.fullT(); pressT = rel - (HOLD_MIN + Math.min(p, 1) * F + Math.max(0, p - 1) * F); }
   if (m.mag && rng() < B.magWait) { const ts = m.mag.swoopAt; if (pressT < ts + .05 && rel > ts) pressT = ts + .32; }
-  return { pressT, rel, swing: !(rng() < B.leaveWide && !del.straight), pressed: false, released: false, th };
+  return { pressT, rel, swing: !(rng() < B.leaveWide && !del.straight), pressed: false, released: false, th, aim };
 }
 function runBot(skill, seed) {
   const B = BOTS[skill], m = new Match(seed, { quiet: true }), rng = mulberry32(seed ^ 0x9e3779b9), dt = 1 / 120;
@@ -1770,7 +1933,7 @@ function runBot(skill, seed) {
     if (plan && planFor === m.ballNo && plan.swing && ['pre', 'run', 'bowl'].includes(m.phase)) {
       if (!plan.pressed && m.T >= plan.pressT) { m.press(); if (m.bat.hold) plan.pressed = true; }
       else if (plan.pressed && !plan.released && !m.bat.hold) { plan.pressed = false; plan.pressT = m.T + .31; }
-      if (plan.pressed && !plan.released && m.T >= plan.rel) { m.release(); plan.released = true; }
+      if (plan.pressed && !plan.released && m.T >= plan.rel) { m.release(plan.aim); plan.released = true; }
     }
     const ov = m.over; m.step(dt); if (m.over !== ov) perOver.push(m.runs);
   }
@@ -1796,7 +1959,7 @@ function verifyYards(n, seed0 = 1) {
   out.granny = { granChecks, granGapFail };
   return out;
 }
-window.__oao = { PLACES, PLACE_KEYS, Match, runBot, verifyYards, gapScan, blockersOf, BOTS, thToE, CX, CONTACT_Y, DEG, get scene() { return scene; } };
+window.__oao = { PLACES, PLACE_KEYS, Match, runBot, verifyYards, gapScan, blockersOf, genYard, mulberry32, BOTS, AIM_MAX, CX, CONTACT_Y, DEG, get scene() { return scene; } };
 
 /* ================= boot ================= */
 function boot() {
