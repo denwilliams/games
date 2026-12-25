@@ -71,8 +71,14 @@ body.ingame #top{display:flex}
 #pause button{display:block;margin:12px auto;min-width:220px;min-height:52px;border-radius:26px;border:2px solid var(--pk);background:rgba(255,63,164,.18);color:#fff;font:700 18px 'Chakra Petch',sans-serif;letter-spacing:.05em}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* Play together (phones as controllers) */
-#mpBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:6;display:none;min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--cy);background:rgba(10,5,23,.72);color:#dffcff;font:400 16px Bungee,'Chakra Petch',sans-serif;letter-spacing:.04em;box-shadow:0 0 16px rgba(62,240,255,.35)}
-body.title #mpBtn{display:block}
+#tBtns{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:6;display:none;flex-direction:row-reverse;align-items:center;gap:10px}
+body.title #tBtns{display:flex}
+#tBtns button{min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--cy);background:rgba(10,5,23,.72);color:#dffcff;font:400 16px Bungee,'Chakra Petch',sans-serif;letter-spacing:.04em;box-shadow:0 0 16px rgba(62,240,255,.35);white-space:nowrap}
+#tBtns #joinBtn{border-color:var(--pk);color:#ffe3f4;box-shadow:0 0 16px rgba(255,63,164,.35)}
+#tBtns button:disabled{opacity:.6}
+/* short or narrow screens: stack the two, so they stay clear of the title words */
+@media (max-height:500px){#tBtns{flex-direction:column;align-items:flex-end;gap:8px}#tBtns button{min-height:44px;padding:0 16px;font-size:14px}}
+@media (max-width:600px) and (min-height:501px){#tBtns{gap:8px}#tBtns button{min-height:44px;padding:0 11px;font-size:13px;letter-spacing:.02em}}
 body.watch #ctl{display:none!important}
 #lobby{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(10,5,23,.9);overflow:auto;padding:12px;touch-action:pan-y}
 #lobby.show{display:grid}
@@ -101,7 +107,17 @@ body.watch #ctl{display:none!important}
 #lbStart:disabled{background:transparent;color:#a898c8;border-color:#6a5a8a}
 .lbn{font-size:13px;color:#a898c8;margin:6px 0;line-height:1.35}
 .lbn.err{color:#ff8a9a;font-size:15px}
-#lbEnd{min-height:44px;border-radius:22px;border:2px solid #6a5a8a;background:transparent;color:#c9b8ff;font:700 14px 'Chakra Petch',sans-serif;padding:0 16px}
+#lbEnd,#lbJoin{min-height:44px;border-radius:22px;border:2px solid #6a5a8a;background:transparent;color:#c9b8ff;font:700 14px 'Chakra Petch',sans-serif;padding:0 16px}
+#lbJoin{border-color:var(--pk);color:#ffe3f4}
+/* "leave this room and join another?" */
+#jc{position:absolute;inset:0;z-index:30;display:none;place-items:center;background:rgba(10,5,23,.86);padding:12px}
+#jc.show{display:grid}
+#jc .lb{width:min(460px,100%);text-align:center}
+#jc .lb h2{margin:0 0 10px}
+#jc p{margin:0 0 16px;font:700 17px/1.4 'Chakra Petch',sans-serif;color:#e9dcff}
+#jc .jcr{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#jc .jcr button{min-height:52px;min-width:170px;border-radius:26px;border:2px solid var(--pk);background:rgba(255,63,164,.18);color:#fff;font:700 17px 'Chakra Petch',sans-serif;letter-spacing:.04em;padding:0 18px}
+#jc #jcNo{border-color:var(--cy);background:transparent}
 </style>
 </head>
 <body>
@@ -117,7 +133,7 @@ body.watch #ctl{display:none!important}
   </div>
   <div id="top"><button id="bMute" aria-label="Sound on or off">♪</button><button id="bPause" aria-label="Pause">II</button></div>
   <div id="pause"><div><h2>PAUSED</h2><button id="pResume">Resume</button><button id="pSelect">Pick fighter</button><button id="pGames">All games</button></div></div>
-  <button id="mpBtn" aria-label="Play together, with phones as controllers">PLAY TOGETHER</button>
+  <div id="tBtns"><button id="mpBtn" aria-label="Play together, with phones as controllers">PLAY TOGETHER</button><button id="joinBtn" aria-label="Join a game on another screen: type its 4-letter code">JOIN GAME</button></div>
   <div id="lobby" role="dialog" aria-label="Play together"><div class="lb">
     <button id="lbX" aria-label="Close">×</button>
     <h2>PLAY TOGETHER</h2>
@@ -131,9 +147,14 @@ body.watch #ctl{display:none!important}
         <button id="lbStart">START</button>
         <p class="lbn" id="lbMsg"></p>
         <p class="lbn">Up to 3 players, one idol each. Phones on the same wifi link straight to this screen and show the game picture too; if they can't, their buttons go through the internet instead (a little slower). A knocked-out player gets back up when a teammate stands next to them.</p>
-        <button id="lbEnd">End session</button>
+        <div class="lbrow"><button id="lbEnd">End session</button><button id="lbJoin" aria-label="Join a game on another screen instead: type its 4-letter code">Join another game</button></div>
       </div>
     </div>
+  </div></div>
+  <div id="jc" role="alertdialog" aria-modal="true" aria-labelledby="jcT" aria-describedby="jcP"><div class="lb">
+    <h2 id="jcT">JOIN ANOTHER GAME?</h2>
+    <p id="jcP">Friends are connected to this game. Leave it and join another?</p>
+    <div class="jcr"><button id="jcNo">Stay here</button><button id="jcYes">Leave and join</button></div>
   </div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"></script>
@@ -1127,9 +1148,11 @@ class Title extends Phaser.Scene{
     this.input.on('pointerdown',(p,objs)=>{if(!objs||!objs.length)this.go(this.sel)});
     const k=this.input.keyboard,mv=d=>{this.sel=clamp(this.sel+d,0,S.lvl-1)};
     k.on('keydown-LEFT',()=>mv(-1));k.on('keydown-A',()=>mv(-1));k.on('keydown-RIGHT',()=>mv(1));k.on('keydown-D',()=>mv(1));k.on('keydown-UP',()=>mv(-4));k.on('keydown-W',()=>mv(-4));k.on('keydown-DOWN',()=>mv(4));k.on('keydown-S',()=>mv(4));
-    k.on('keydown-ENTER',()=>this.go(this.sel));k.on('keydown-SPACE',()=>this.go(this.sel));
+    // Enter/Space on a focused page button (PLAY TOGETHER, JOIN GAME…) is that button's, not "play"
+    const kgo=()=>{const a=document.activeElement;if(a&&a.tagName==='BUTTON')return;this.go(this.sel)};
+    k.on('keydown-ENTER',kgo);k.on('keydown-SPACE',kgo);
     window.__title=this}
-  go(i){if(this.started||lobbyOpen())return;this.started=true;auInit();S.level=i;sfx('pick');this.scene.start('select')}
+  go(i){if(this.started||lobbyOpen()||jcOpen()||JOIN.leaving)return;this.started=true;auInit();S.level=i;sfx('pick');this.scene.start('select')}
   update(time){const t=time/1000;
     this.chips.forEach((c,i)=>{const on=i===this.sel,g=c.bg;g.clear();g.fillStyle(0x140a2c,c.open?.94:.7);g.fillRoundedRect(c.cx-104,c.cy-38,208,76,14);
       const col=c.open?[0xff3fa4,0x3ef0ff,0xffc83d,0x9dff3a,0xff7a3a,0x5ad1ff,0xb46bff][i]:0x3a2a5a;g.lineStyle(on?4:2,col,on?1:.5);g.strokeRoundedRect(c.cx-104,c.cy-38,208,76,14);
@@ -1938,6 +1961,31 @@ $('mpBtn').addEventListener('click',()=>{auInit();lobbyShow()});
 $('lbX').addEventListener('click',lobbyHide);
 $('lbEnd').addEventListener('click',()=>{netEnd();lobbyHide()});
 $('lbStart').addEventListener('click',lobbyStart);
+// JOIN GAME: leave for the phone-controller page in this same tab (it asks for the code), so an
+// installed home-screen app stays in its own window. A room this screen hosts is ended first,
+// the same way as "End session", so the room and any phones are told; with phones on, ask first.
+const JOIN={leaving:false,back:null};
+const jcOpen=()=>$('jc').classList.contains('show');
+const phonesOn=()=>[...NET.peers.values()].filter(pe=>!pe.left&&(netLive(pe)||pe.ws)).length;
+function joinOther(){if(JOIN.leaving)return;if(NET.code&&phonesOn()){jcShow();return}joinGo()}
+function jcShow(){const a=document.activeElement;JOIN.back=a&&a.matches&&a.matches(':focus-visible')?a:null;$('jc').classList.add('show');$('jcNo').focus()}
+// keyboard users go back to the button they came from; after a tap or click, Enter plays again
+function jcHide(){$('jc').classList.remove('show');const b=JOIN.back;JOIN.back=null;if(b&&document.contains(b))b.focus();else document.activeElement&&document.activeElement.blur()}
+function joinGo(){if(JOIN.leaving)return;JOIN.leaving=true;$('jc').classList.remove('show');JOIN.back=null;
+  const hosting=!!NET.code;$('joinBtn').disabled=$('lbJoin').disabled=true;$('joinBtn').textContent='LEAVING…';
+  if(hosting){lobbyHide();netEnd()}
+  // netEnd tells the phones, then closes the room socket 400 ms later; leave once that has gone
+  setTimeout(()=>location.assign('/kpop-vs-demons/pad/'),hosting?700:0)}
+$('joinBtn').addEventListener('click',joinOther);
+$('lbJoin').addEventListener('click',joinOther);
+$('jcNo').addEventListener('click',jcHide);
+$('jcYes').addEventListener('click',joinGo);
+// while the question is up, keys stay with it (not the level picker or the lobby behind)
+addEventListener('keydown',e=>{if(!jcOpen())return;e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();jcHide()}
+  else if(e.key==='Tab'){e.preventDefault();($('jc').contains(document.activeElement)&&document.activeElement===$('jcNo')?$('jcYes'):$('jcNo')).focus()}},true);
+// coming back with the browser's Back button may restore this page as it was
+addEventListener('pageshow',e=>{if(e.persisted&&JOIN.leaving){JOIN.leaving=false;$('joinBtn').disabled=$('lbJoin').disabled=false;$('joinBtn').textContent='JOIN GAME'}});
 $('lbPrev').addEventListener('click',()=>{S.level=Math.max(0,S.level-1);lobbyRender()});
 $('lbNext').addEventListener('click',()=>{S.level=Math.min(S.lvl-1,S.level+1);lobbyRender()});
 document.addEventListener('keydown',e=>{if(!lobbyOpen())return;if(e.key==='Escape')lobbyHide();else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')lobbyStart()});
