@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Games">
 <script src="/home.js" defer></script>
 <script src="/scores.js" defer></script>
-<meta name="description" content="Backyard cricket in 3D, seen through the batter's eyes on a warm Christmas Eve afternoon. Hold to wind up and let go as the ball arrives: early pulls it left, late slices it right. Dodge the dog, the magpie and Granny's tea, and never hit it over the fence on the full: that's over and out.">
+<meta name="description" content="Backyard cricket in 3D, seen through the batter's eyes on a warm Christmas Eve afternoon. Pull back to lift the bat and flick to swing as the ball arrives, aiming for the gaps. Dodge the dog, the magpie and Granny's tea, and never hit it over the fence on the full: that's over and out.">
 <meta name="theme-color" content="#2f6b2a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,6 +42,14 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .btns{display:flex;gap:8px;pointer-events:auto}
 .btns button{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(24,48,20,.62);color:#fff;font:900 18px system-ui,sans-serif;padding:0;cursor:pointer;display:grid;place-items:center}
 body:not(.playing) #hud,body:not(.playing) #bat,body:not(.playing) #snag,body:not(.playing) #fx,body:not(.playing) #labels{display:none}
+#gest{position:fixed;left:max(90px,22%);bottom:calc(var(--gb,130px) + env(safe-area-inset-bottom));transform:translateX(-50%);width:150px;height:170px;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
+#gest.on{opacity:1}
+body.desk #gest{display:none}
+#gest i{position:absolute;left:57px;top:26px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 0 6px rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.3);animation:gfl 2.2s infinite ease-in-out}
+#gest b{position:absolute;left:0;right:0;text-align:center;font:900 14px Nunito,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#gest b.a{top:0}#gest b.b{bottom:0}
+@keyframes gfl{0%{transform:translate(0,0);opacity:0}8%{opacity:1}45%,55%{transform:translate(0,78px);opacity:1}70%{transform:translate(16px,-14px);opacity:1}80%,100%{transform:translate(16px,-14px);opacity:0}}
+#bat{display:none!important}
 #bat{position:fixed;z-index:6;width:var(--bs,124px);height:var(--bs,124px);border-radius:50%;border:4px solid #fff7e2;padding:0;cursor:pointer;touch-action:none;display:grid;place-items:center;background:#4a3418;box-shadow:0 5px 16px rgba(0,0,0,.35);opacity:.92}
 #bat span{position:relative;width:86%;height:86%;border-radius:50%;background:radial-gradient(circle at 50% 35%,#7a5a2e,#4a3418);display:grid;place-items:center;align-content:center;font:700 24px Fredoka,Nunito,sans-serif;color:#fff7e2;letter-spacing:.06em;line-height:1}
 #bat span small{display:block;font:800 11px Nunito,sans-serif;letter-spacing:.02em;opacity:.85;margin-top:3px}
@@ -103,11 +111,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
 <div id="trans"><b id="transT"></b><small id="transS"></small></div>
 <div id="banner"><b id="bnT"></b><small id="bnS"></small></div>
 <div id="hint"></div>
+<div id="gest" aria-hidden="true"><b class="a">flick up to swing ↑</b><i></i><b class="b">↓ pull back</b></div>
 <div id="hud">
   <div id="hudL"><div id="score">0</div><div id="info"><div>Over <b id="ov">0.0</b>/4 <span id="wk"></span></div><div id="gran">Granny: calm</div></div></div>
   <div class="btns"><button id="bMute" type="button" aria-label="Sound on or off">♪</button><button id="bPause" type="button" aria-label="Pause">II</button></div>
 </div>
-<button id="bat" type="button" aria-label="Bat: hold to wind up, let go to swing"><span>BAT<small class="t">hold, let go</small><small class="k">hold Space</small></span></button>
+<button id="bat" type="button" aria-label="Bat"><span>BAT<small class="t">hold, let go</small><small class="k">hold Space</small></span></button>
 <button id="snag" type="button" aria-label="Throw a sausage"><svg viewBox="0 0 46 30" aria-hidden="true"><path d="M8 20c-5-1-6-8 0-9 10-2 20-2 30 0 6 1 5 8 0 9-10 2-20 2-30 0z" fill="#8a3a1c"/><path d="M10 14c8-1.5 18-1.5 26 0" stroke="#d9774a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M14 19l3-3M22 19l3-3M30 19l3-3" stroke="#5a2410" stroke-width="1.6" stroke-linecap="round"/></svg><b id="snagN">0</b></button>
 <div class="veil show" id="title"><div class="card">
   <svg class="emblem" viewBox="0 0 140 110" aria-hidden="true">
@@ -118,7 +127,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2f6b2a;outline-offset:3p
     <g transform="rotate(-38 60 80)"><rect x="54" y="40" width="14" height="52" rx="5" fill="#e9c98f" stroke="#a07a3c" stroke-width="2"/><rect x="57" y="88" width="8" height="20" rx="3" fill="#2f6b2a"/></g>
   </svg>
   <h1>OVER AND OUT<small>3D</small></h1>
-  <p>Backyard cricket, Christmas Eve, through your own eyes. <b>Hold</b> to wind up, <b>let go</b> when the marker on the <b>timing bar</b> hits the middle notch. Early pulls it <b>left</b>, late slices it <b>right</b>. Runs tick up until someone fields it, and along the ground into the fence is <b>four</b>.</p>
+  <p>Backyard cricket, Christmas Eve, through your own eyes. <b>Pull back</b> to lift the bat (further = harder), then <b>flick</b> toward a gap to swing, just as the ball <b>reaches the bat</b> (the ring round the ball closes in). The ball's <b>line</b> matters: one to your right is easy to hit right and hard to drag left, and the other way round; down the middle goes mostly straight. The fan at the bottom shows what each ball allows. Runs tick up until someone fields it, and along the ground into the fence is <b>four</b>.</p>
   <p>But hit it <b>over the fence on the full</b> and it's <b>over and out</b>. The little map shows Granny's ring and the open gaps. Biscuit the dog will pinch the ball if he can.</p>
   <div class="cast"><span><b>Pip</b>: slow rollers</span><span><b>Uncle Kev</b>: sips, then spins</span><span><b>Cousin Jett</b>: far too fast</span></div>
   <p class="ctl" id="ctlText"></p>
@@ -168,6 +177,9 @@ const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoi
 const YW = 24, FENCE_H = 1.8, GR = 9.8;
 const CX = 12, CONTACT_Y = 24.9, CREASE_Y = 25.6, STUMP_Y = 27.0, FAR_Y = 13.0, DECK_Y = 28.4;
 const RUN_T = 1.7, HOLD_MIN = .05, HOLD_FULL = 1.0, RED = .92;
+// aiming: the widest shot (degrees), the easy cone for a ball down the middle (+-CONE0) and its short side for a ball well wide (CONE1),
+// how much an against-the-line aim counts (STRETCH0 + STRETCH1 * how wide), how errors add (ERR_P), the clean-hit limit and the timing nudge
+const AIM_MAX = 78, CONE0 = 26, CONE1 = 8, STRETCH0 = .9, STRETCH1 = .8, ERR_P = 1.4, CLEAN = .3, NUDGE = 10;
 const OVERS = 4, BPO = 6, WKTS = 3, NBALLS = OVERS * BPO;
 const PEOPLE = {
   // fielding personalities: Pip is keen and chases the ball itself; Kev ambles, reacts late, safe hands; Jett is quick, then overruns it or shows off
@@ -287,7 +299,7 @@ class Match {
     this.T = 0; this.ev = [];
     this.runs = 0; this.wkts = 0; this.ballNo = 0; this.over = 0; this.inOver = 0;
     this.snags = 0; this.sneakLeft = 1; this.skiddy = false; this.nextSkiddy = false;
-    this.bat = { hold: false, hs: 0, swingT: -9, recover: 0, duck: 0, p: 0, runT: 0, flinchT: -9, lastQ: null };
+    this.bat = { hold: false, hs: 0, pull: null, aim: 0, swingT: -9, recover: 0, duck: 0, p: 0, runT: 0, flinchT: -9, lastQ: null };
     this.ball = null; this.del = null; this.mag = null; this.magLast = -9; this.res = null; this.endReason = null;
     const dh = this.yard.dogHome;
     this.dog = { x: dh.x, y: dh.y, hx: dh.x, hy: dh.y, st: 'sleep', t: 0, face: 1, vx: 0, vy: 0, bolt: 0, wx: 0, wy: 0, run: 0 };
@@ -373,7 +385,7 @@ class Match {
     const straight = this.rng() < B.straight;
     const xst = straight ? CX + R(-.1, .1) : CX + (this.rng() < .5 ? -1 : 1) * R(.55, .95);
     const x0 = CX + R(-.35, .35);
-    const del = { bid, B, kind: B.kind, x0, y0: B.y0, z0: B.z0, straight, xst, Wmax: B.W, Won: .36 * B.W };
+    const del = { bid, B, kind: B.kind, x0, y0: B.y0, z0: B.z0, straight, xst, Wmax: B.W };
     // speed profile: cruise, then ease down over the last few metres so a late swing still has as much room as an early one
     const prof = [], D = B.kind === 'roll' ? 2 : 3, ys = CONTACT_Y - D; let ss = 0, yy = B.y0;
     const add = (v0, a, yEnd) => { prof.push({ s0: ss, y0: yy, v0, a }); ss += Math.abs(a) < 1e-9 ? (yEnd - yy) / v0 : (Math.sqrt(Math.max(.01, v0 * v0 + 2 * a * (yEnd - yy))) - v0) / a; yy = yEnd; };
@@ -392,9 +404,13 @@ class Match {
       del.u1 = (GR / 2 * del.sp * del.sp - B.z0) / del.sp; del.u2 = (del.za + GR / 2 * del.sa * del.sa) / del.sa;
     }
     del.tFl = ss; prof.push({ s0: ss, y0: CONTACT_Y, v0: del.vEnd, a: 0 }); del.prof = prof;
-    del.lateMax = Math.min(del.Wmax, (STUMP_Y - CONTACT_Y) / del.vEnd * .95);
-    del.Wl = del.Won * del.lateMax / del.Wmax;
-    this.del = del; del.red = this.redFor();
+    // the hitting window sits in front of you: the sweet moment is as the ball reaches the bat (e = 0, a metre in front of your eyes),
+    // early runs back up the pitch, late is only the next 40 cm, so a late hit is never a ball that's gone past you
+    del.lateMax = Math.min(.4 * del.Wmax, .4 / del.vEnd);
+    this.del = del;
+    // its line as it reaches the bat (after any turn or wobble): -1 well to your left .. +1 well to your right
+    del.xc = this.delPos(del.tFl).x; del.line = clamp((del.xc - CX) / .8, -1, 1);
+    del.red = this.redFor();
     this.del = del; this.ball = null; this.res = null;
     const bw = this.person(bid);
     for (const p of this.ppl) { p.st = p.id === bid ? 'bowl' : 'field'; p.tried = false; p.stun = 0; p.overran = false; }
@@ -428,31 +444,51 @@ class Match {
     const b = this.bat;
     if (b.hold || b.recover > 0 || b.duck > 0) return;
     if (!['pre', 'run', 'bowl'].includes(this.phase)) return;
-    b.hold = true; b.hs = this.T;
+    b.hold = true; b.hs = this.T; b.pull = null;
     if (this.first) this.emit('firstHold');
   }
-  release() {
+  // a drag sets the power directly (0..1); a held key winds it up with time instead
+  setPull(p) { const b = this.bat; if (b.hold) b.pull = clamp(p, 0, 1); }
+  // let go without swinging: a harmless leave
+  leave() {
+    if (this.phase === 'sneak') { this.sneak.hold = false; return; }
+    const b = this.bat; if (!b.hold) return; b.hold = false; b.pull = null; this.emit('leave');
+  }
+  // swing: aim = the shot direction in degrees (- left, + right), from the flick or the arrow keys
+  release(aim = 0) {
     if (this.phase === 'sneak') { this.sneak.hold = false; return; }
     const b = this.bat; if (!b.hold) return;
-    b.hold = false; b.p = powerOf(this.T - b.hs, this.fullT()); b.swingT = this.T;
+    b.p = this.power(); b.hold = false; b.pull = null; b.swingT = this.T; b.hitAt = null; b.aim = aim = clamp(aim, -AIM_MAX, AIM_MAX);
     if (this.phase !== 'bowl') { b.recover = .4; this.emit('whiff', { why: this.phase === 'pass' ? 'late' : 'early' }); return; }
     const del = this.del, e = this.T - del.tA;
     if (e < -del.Wmax) { b.recover = .42; this.stats.misses++; this.emit('whiff', { why: 'early', e }); return; }
     if (e > del.lateMax) return;
-    this.hit(e);
+    const S = this.shotErr(e, aim);
+    if (S.err > 1) { b.recover = .42; this.stats.misses++; this.emit('whiff', { why: S.ea > S.et ? 'wrong' : e < 0 ? 'early' : 'late', e, aim }); return; }
+    this.hit(e, aim);
   }
   fullT() { return this.del ? Math.max(1.25, this.del.tFl + .45) : 1.25; }
-  power() { const b = this.bat; return b.hold ? powerOf(this.T - b.hs, this.fullT()) : 0; }
+  power() { const b = this.bat; return b.hold ? (b.pull != null ? b.pull : powerOf(this.T - b.hs, this.fullT())) : 0; }
+  // the shots this ball allows easily: a cone of directions that swings toward the side the ball is on
+  cone() { const s = this.del.line, a = Math.abs(s); return [s >= 0 ? lerp(-CONE0, -CONE1, a) : lerp(-CONE0, -AIM_MAX, a), s <= 0 ? lerp(CONE0, CONE1, a) : lerp(CONE0, AIM_MAX, a)]; }
+  // how far off a swing is: et = timing (0 sweet .. 1 edge of the window), ea = how far the aim is outside the easy cone
+  // (scaled up the further the ball is to one side), err = both together (several small errors add up). err > 1 misses.
+  shotErr(e, aim) {
+    const del = this.del, [lo, hi] = this.cone();
+    const et = e < 0 ? -e / del.Wmax : e / del.lateMax;
+    const out = aim > hi ? (aim - hi) / Math.max(12, AIM_MAX - hi) : aim < lo ? (lo - aim) / Math.max(12, AIM_MAX + lo) : 0;
+    const ea = out * (STRETCH0 + STRETCH1 * Math.abs(del.line));
+    return { et, ea, err: Math.pow(et ** ERR_P + ea ** ERR_P, 1 / ERR_P), lo, hi };
+  }
   // where a shot goes: e = release time minus arrival, p = power, jit = small random wobble (degrees)
-  launch(e, p, jit) {
-    const del = this.del;
-    // the angle follows the release smoothly along the timing bar: gentle through the green, then out to square
-    const W = e < 0 ? del.Wmax : del.lateMax, Wo = e < 0 ? del.Won : del.Wl, ae = Math.abs(e);
-    let k = 0, mag;
-    if (ae <= Wo) mag = 12 * ae / Wo; else { k = clamp((ae - Wo) / Math.max(.001, W - Wo), 0, 1); mag = 12 + 66 * k; }
-    const q = ae <= Wo ? 'on' : e < 0 ? 'early' : 'late';
-    let th = (e < 0 ? -1 : 1) * mag + jit;
-    const edge = k > .85, f = 1 - .35 * k - (k > .85 ? (k - .85) / .15 * .25 : 0);
+  launch(e, p, jit, aim = 0) {
+    const del = this.del; aim = clamp(aim, -AIM_MAX, AIM_MAX);
+    // direction: mostly where you aimed; timing nudges it (early a bit left, late a bit right) and a mistimed
+    // shot against the line gets dragged back toward the side the ball is on. Quality k: 0 clean .. 1 nearly missed.
+    const S = this.shotErr(e, aim), k = clamp((S.err - CLEAN) / (1 - CLEAN), 0, 1);
+    const q = k <= 0 ? 'on' : e < 0 ? 'early' : 'late';
+    const th = clamp(lerp(aim, clamp(aim, S.lo, S.hi), Math.min(1, k * .7)) + Math.sign(e) * Math.min(1, S.et) * NUDGE + jit, -86, 86);
+    const edge = k > .8, f = 1 - .35 * k - (k > .8 ? (k - .8) / .2 * .25 : 0) - .25 * Math.min(1, S.ea);
     const spd = (7 + 19 * p) * f, vz = (.8 + 9.2 * p ** 6) * (1 - .3 * k);
     const pos = this.delPos(del.tFl + clamp(e, -del.Wmax, del.lateMax)), a = th * DEG;
     return { q, k, edge, th, x: pos.x, y: Math.min(pos.y, CREASE_Y - .1), z: clamp(pos.z, .25, .8), vx: Math.sin(a) * spd, vy: -Math.cos(a) * spd, vz };
@@ -467,18 +503,22 @@ class Match {
   // lowest power that could clear the fence on the full, anywhere in this ball's hitting window: the danger line for the meter
   redFor() {
     const del = this.del; let lo = 1.01;
-    for (let e = -del.Wmax; e <= del.lateMax + 1e-9; e += .003) for (const j of [-2.5, 0, 2.5]) {
-      if (!this.clears(this.launch(e, 1, j))) continue;
-      let a = 0, b = 1; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (this.clears(this.launch(e, m, j))) b = m; else a = m; }
-      lo = Math.min(lo, b);
+    for (let e = -del.Wmax; e <= del.lateMax + 1e-9; e += .004) for (let aim = -AIM_MAX; aim <= AIM_MAX; aim += 2) {
+      if (this.shotErr(e, aim).err > 1) continue;
+      for (const j of [-2.5, 0, 2.5]) {
+        const top = Math.min(1, lo); if (!this.clears(this.launch(e, top, j, aim))) continue; // can't beat the lowest so far
+        let a = 0, b = top; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (this.clears(this.launch(e, m, j, aim))) b = m; else a = m; }
+        lo = Math.min(lo, b);
+      }
     }
     return lo >= 1.01 ? 1.01 : Math.max(.3, lo - .015);
   }
   redAt() { return this.del && this.del.red != null ? this.del.red : 1.01; }
-  hit(e) {
+  hit(e, aim = 0) {
     const del = this.del, b = this.bat, p = b.p;
-    const L = this.launch(e, p, this.R(-2.5, 2.5)), q = L.q, edge = L.edge, th = L.th;
+    const L = this.launch(e, p, this.R(-2.5, 2.5), aim), q = L.q, edge = L.edge, th = L.th;
     const pos = { x: L.x, y: L.y, z: L.z }, a = th * DEG, spd = Math.hypot(L.vx, L.vy), vz = L.vz;
+    b.hitAt = pos;
     this.ball = { x: pos.x, y: pos.y, z: pos.z, vx: L.vx, vy: L.vy, vz, touched: false, held: null, ht: 0, t0: this.T, pred: null, dirty: true, struck: false, band: false, snag: false, tree: false, hoist: false, inTramp: false, spin: 0, roof: false, lastFence: 0 };
     this.phase = 'live'; b.runT = 0; b.lastQ = q; this.runsDone = 0;
     this.stats.hits++; this.stats[q]++;
@@ -1554,7 +1594,7 @@ const ringMatR = new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: tru
 const ringMatY = ringMatR.clone(); ringMatY.color.set(0xffe25a); ringMatY.opacity = .7;
 const ringMatF = new THREE.MeshBasicMaterial({ color: 0xe8453c, transparent: true, opacity: .1, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const granRing = new THREE.Group(); { const a = new THREE.Mesh(dashRing(22, .9, 1, .6), ringMatR), b = new THREE.Mesh(dashRing(28, .97, 1.0, .55), ringMatY), f = new THREE.Mesh(G.circ, ringMatF); a.rotation.x = b.rotation.x = f.rotation.x = -Math.PI / 2; granRing.add(a, b, f); granRing.userData = { a, b, f }; a.renderOrder = b.renderOrder = f.renderOrder = 1; } world.add(granRing);
-const vb = makeViewBat(); camera.add(vb.piv);
+const vb = makeViewBat();
 
 /* ================= the game object (keeps the 2D game's interface) ================= */
 const BTL = [CX - .25, CREASE_Y - 3.4]; // where words about your shot float, in front of your eyes
@@ -1601,15 +1641,15 @@ function drain() {
       case 'place': { const tr = $('trans'), cols = { yard: '#2f6b2a', beach: '#c99a4a', park: '#3f7f3a', street: '#55606b' }; tr.style.setProperty('--tc', cols[e.key]); $('transT').textContent = `Over ${m.over + 1}: ${e.name}`; $('transS').textContent = 'Off we go! Same score, same Granny.'; tr.classList.remove('go'); void tr.offsetWidth; tr.classList.add('go'); sfx.start(); scene.pendingPlace = true; setTimeout(() => { if (scene.pendingPlace) scene.buildPlace(); }, 420); break; }
       case 'magWarn': if (m.place.bird === 'gull') sfx.squawk(); else sfx.warble(); scene.say(m.place.bird === 'gull' ? 'Seagull! Wait for the swoop' : 'Magpie! Wait for the swoop', m.mag.px, m.mag.py, m.fh + .8, '#ffffff', 21, 1.6); break;
       case 'swoop': sfx.swoop(); break;
-      case 'flinch': sfx.clack(); scene.say('Flinch! Wind up again', BTL[0], BTL[1], 1.9, '#ff8a7a', 24, 1.2); break;
+      case 'flinch': sfx.clack(); scene.say('Flinch! Pull back again', BTL[0], BTL[1], 1.9, '#ff8a7a', 24, 1.2); break;
       case 'duck': sfx.clack(); break;
       case 'runup': if (e.bid === 'kev') scene.say('*slurp*', m.person('kev').x + .6, m.person('kev').y, 2.2, '#ffe9a8', 18, .8); break;
       case 'release': sfx.throw(); break;
       case 'pitch': sfx.tok(.8); { const p = m.delPos(m.T - m.del.tRel); fx.burst(p.x, p.y, .02, 7, m.placeKey === 'beach' ? 0xe0c890 : 0xc9b27a, 1.2, 1, 2.5, .5); bounceMark(p.x, p.y, 0, true); } break;
-      case 'whiff': sfx.whoosh(); scene.say(e.why === 'late' ? 'Too late!' : 'Too early!', BTL[0], BTL[1], 1.9, '#ffb3a8', 26, .9); break;
+      case 'whiff': sfx.whoosh(); scene.say(e.why === 'late' ? 'Too late!' : e.why === 'wrong' ? 'Wrong side for that ball!' : 'Too early!', BTL[0], BTL[1], 1.9, '#ffb3a8', 26, .9); gestOff(); break;
       case 'hit': {
         sfx.thock(e.p);
-        const lab = e.q === 'on' ? 'On time!' : e.q === 'early' ? '← Early' : 'Late →';
+        const lab = e.q === 'on' ? 'Clean!' : e.q === 'early' ? 'A bit early' : 'A bit late'; gestOff();
         scene.say(e.edge ? 'Edged!' : lab, BTL[0], BTL[1], 2.0, e.q === 'on' ? '#b6ff7a' : '#ffe25a', 30, 1.0);
         scene.hint('', false); scene.cam.hitT = scene.rt;
         { const b = m.ball; fx.burst(b.x, b.y, b.z, 6, 0xfff3d0, 1.5, 1, 2, .3, 2); }
@@ -1693,7 +1733,7 @@ function hud() {
     $('snagN').textContent = m.snags; $('snag').classList.toggle('on', m.snags > 0);
   }
   const p = m.power(), red = m.redAt();
-  if (p >= red && !scene.wasRed) { scene.redT = scene.rt; sfx.redzone(); if (!scene.redHinted) { scene.redHinted = true; scene.hint('Red border: too big, it can clear the fence! Let go sooner, or hold on and your arms tire back to safe.', true); setTimeout(() => scene.hint('', false), 2600); } }
+  if (p >= red && !scene.wasRed) { scene.redT = scene.rt; sfx.redzone(); if (!scene.redHinted) { scene.redHinted = true; scene.hint(desk ? 'Red border: too big, it can clear the fence! Drag back less, or keep holding Space and your arms tire back to safe.' : 'Red border: too big, it can clear the fence! Ease your finger back up a little.', true); setTimeout(() => scene.hint('', false), 2600); } }
   scene.wasRed = p >= red;
   if (m.bat.hold !== scene.lastHold) { scene.lastHold = m.bat.hold; $('bat').classList.toggle('held', m.bat.hold); }
 }
@@ -1733,6 +1773,33 @@ function bowlPose(id, r, m, P) {
   P.twist = (k < .5 ? .5 : lerp(.5, -.6, ease((k - .5) / .5)));
   if (id === 'jett') { const j = k > .1 && k < .55 ? Math.sin((k - .1) / .45 * Math.PI) : 0; P.lift = (P.lift || 0) + j * .38; if (j > 0) P.legs = [-.9 * j, 1.4 * j, .3 * j, 1.0 * j]; }
   if (id === 'kev') { r.hand[1].rotation.z = Math.sin(k * 9) * .8; }
+}
+/* the batter from outside: the same stroke as the first-person bat, both hands on the handle (two-bone arms reach for it) */
+const bat3 = new GB().add(G.cyl, 0x2f6b2a, 0, -.06, 0, .016, .22, .016).add(G.box, 0xe9c98f, 0, -.46, 0, .1, .55, .035).add(G.box, 0xe8453c, 0, -.3, -.019, .08, .04, .004).mesh(MAT, true, false);
+rigs.bat.root.add(bat3);
+const _ik = { t: new THREE.Vector3(), h: new THREE.Vector3(), e: new THREE.Vector3(), p: new THREE.Vector3(), a: new THREE.Vector3(), c: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), g: new THREE.Vector3() };
+function armIK(r, i, wt) {
+  const sg = r.sh[i], l = .17 * r.h, { t, h, e, p, a, c, q } = _ik;
+  t.copy(wt); r.torso.worldToLocal(t); t.sub(sg.position);
+  const d = clamp(t.length(), .05, 2 * l * .999), beta = 2 * Math.acos(d / (2 * l));
+  r.el[i].rotation.set(-beta, 0, 0);
+  h.set(0, -l - l * Math.cos(beta), l * Math.sin(beta)).normalize(); a.copy(t).normalize();
+  sg.quaternion.setFromUnitVectors(h, a);
+  // roll round the shoulder-to-hand line so the elbow points down and out
+  e.set(0, -1, 0).applyQuaternion(sg.quaternion); p.set(i === 0 ? .8 : -.8, -1, -.3);
+  e.addScaledVector(a, -e.dot(a)); p.addScaledVector(a, -p.dot(a));
+  if (e.lengthSq() > 1e-6 && p.lengthSq() > 1e-6) { e.normalize(); p.normalize(); q.setFromAxisAngle(a, Math.atan2(a.dot(c.crossVectors(e, p)), e.dot(p))); sg.quaternion.premultiply(q); }
+}
+function batterGrip(r, m, dt) {
+  const { w, g } = _ik; r.root.updateMatrixWorld(true);
+  r.head.getWorldPosition(w); w.y += .14; // eye
+  const { tgt, k } = strokePose(m, { x: w.x + CX, y: w.z + ZO, h: w.y });
+  r.st = r.st ? lerpPose(r.st, tgt, 1 - Math.exp(-k * dt)) : tgt; const P = r.st;
+  g.set(w.x + P.p[0] * .85, w.y + P.p[1] * .9, w.z + P.p[2] * .85);
+  armIK(r, 0, g); r.root.updateMatrixWorld(true); r.hand[0].getWorldPosition(g); // the top (left) hand, where it actually got to
+  poseQuat(P, bat3.quaternion); bat3.quaternion.premultiply(_q.copy(r.root.quaternion).invert());
+  w.copy(g); r.root.worldToLocal(w); bat3.position.copy(w);
+  g.addScaledVector(_ik.t.set(...P.d).normalize(), .11); armIK(r, 1, g); // bottom hand just below it
 }
 function updatePeople(dt) {
   const m = scene.m, rt = scene.rt, bl = m.ball, live = m.phase === 'live' && bl;
@@ -1792,8 +1859,10 @@ function updatePeople(dt) {
     if (m.phase === 'live' || (m.phase === 'dead' && m.res && m.res.kind === 'fielded')) { const t = b.runT, n = Math.floor(t / RUN_T), u = (t % RUN_T) / RUN_T, a = CREASE_Y, z = FAR_Y + 1.2; x = CX - .95; y = n % 2 === 0 ? lerp(a, z, u) : lerp(z, a, u); dir = n % 2 === 0 ? -1 : 1; running = b.runT > .15; }
     track(r, x, y, dt);
     if (running) { runPose(r.dist / (1.35 * r.h) * TAU, 1, P); P.arms[3] = -.9; P.arms[5] = -.6; }
-    else { P.crouch = .3; P.lean = .3; const ts = m.T - b.swingT; let sw = -.3; if (b.hold) sw = lerp(-.3, 2.3, ease(Math.min(1, m.power() * 1.05))); else if (ts < .4) sw = lerp(2.3, -2.1, ease(Math.min(1, ts / .18))); /* + lifts the bat back toward the bin, - follows through toward the bowler */ P.arms = [-.9, -.3, -.4, sw, .3, -.4]; P.ay1 = b.hold ? .6 : 0; P.twist = b.hold ? .5 : ts < .4 ? lerp(.5, -.7, ease(ts / .2)) : 0; if (b.duck > 0) { P.crouch = .9; P.lean = .7; } }
+    else { P.crouch = .25; P.lean = .18; const ts = m.T - b.swingT, w = ease(Math.min(1, m.power() * 1.05)); P.twist = b.hold ? -.35 * w : ts >= 0 && ts < .55 ? lerp(-.35, .45, ease(ts / .27)) : 0; P.nod = .25; if (b.duck > 0) { P.crouch = .9; P.lean = .7; } }
     pose(r, P); place(r, x, y, 0, running ? (dir < 0 ? Math.PI : 0) : Math.PI, dt, 14);
+    batBat.visible = running; bat3.visible = !running;
+    if (!running) batterGrip(r, m, dt);
   }
   // Biscuit
   { const d = m.dog, r = dog; track(r, d.x, d.y, dt);
@@ -1854,8 +1923,18 @@ function camTargets(dt) {
   const m = scene.m, c = scene.cam, rt = scene.rt;
   if (!scene.started || !m) { const a = rt * .07; camT.pos.copy(P3(12 + Math.sin(a) * 17, 15 + Math.cos(a) * 17, 7.5)); camT.look.copy(P3(12, 14, .5)); return 1.5; }
   const eye = EYE(), duck = m.bat.duck > 0 ? .28 : 0; eye.y -= duck;
-  const fpvLook = P3(CX - .1, 13.2, .55);
-  if (m.del && (m.phase === 'bowl' || m.phase === 'pass')) { const p = m.delPos(m.T - m.del.tRel); fpvLook.x += (p.x - CX) * .3; }
+  const fpvLook = P3(CX - .1, 13.6, .3); let kLook = 4.2; watch = 0;
+  // watch the ball onto the bat: the head drops to follow it in, so the sweet moment (ball at the bat) is on screen
+  if (m.del && (m.phase === 'bowl' || m.phase === 'pass')) {
+    const d = m.del, p = m.delPos(m.T - d.tRel), ahead = (CREASE_Y + .3) - p.y, back = m.phase === 'pass' ? clamp(1 - (m.T - d.tA - d.lateMax) / .7, 0, 1) : 1;
+    const w = clamp((8 - ahead) / 5.5, 0, 1) * back;
+    fpvLook.x += (p.x - CX) * .3;
+    // tip the head about two-thirds of the way down toward the ball, and widen the view a touch, so the ball stays in the lower
+    // part of the screen right onto the bat while the yard's far side is still just in view
+    const bx = p.x - (CX - .42), by = Math.max(.6, ahead), bz = p.z - eye.y, pitch = Math.atan2(-bz, by) * .68, yaw = Math.atan2(bx, by) * .6;
+    _v.set(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(6).add(eye);
+    fpvLook.lerp(_v, w); kLook = 11; watch = w;
+  }
   const res = m.res, ballOn = m.ball && (m.phase === 'live' || ((m.phase === 'dead' || m.phase === 'sneakAsk') && res && res.kind !== 'bowled' && res.kind !== 'dot'));
   if (m.phase === 'dead' && res && res.kind === 'bowled') { camT.pos.copy(P3(CX + 1.7, STUMP_Y - 3.3, 1.55)); camT.look.copy(P3(CX, STUMP_Y + .3, .7)); return 6; }
   if (ballOn && rt - c.hitT < 8) {
@@ -1874,8 +1953,9 @@ function camTargets(dt) {
   // first person, with a gentle overview at the start of each over
   camT.pos.copy(eye); camT.look.copy(fpvLook);
   if (m.phase === 'pre' && m.inOver === 0) { const b = ease((m.pt - .25) / 1.3); if (b > 0) { camT.pos.lerp(P3(CX, CREASE_Y + 6.5, 10.5), b); camT.look.lerp(P3(CX, 11.5, 0), b); } return 5; }
-  return 4.2;
+  return kLook;
 }
+let watch = 0, watchS = 0;
 function updateCamera(dt) {
   const c = scene.cam, k = camTargets(dt), f = 1 - Math.exp(-k * dt), fl = 1 - Math.exp(-Math.max(k, 3) * 1.6 * dt);
   c.pos.lerp(camT.pos, f); c.look.lerp(camT.look, fl);
@@ -1884,39 +1964,73 @@ function updateCamera(dt) {
   if (c.snap) { camera.quaternion.copy(_q); c.snap = false; } else camera.quaternion.slerp(_q, fl);
   if (window.__camOv) { const o = window.__camOv; camera.position.copy(P3(...o.pos)); camera.lookAt(P3(...o.look)); }
   const eyeD = scene.started && scene.m ? c.pos.distanceTo(EYE()) : 9; fpvAmt = clamp(1 - (eyeD - .15) / .5, 0, 1);
+  watchS = lerp(watchS, watch * fpvAmt, 1 - Math.exp(-8 * dt)); const fov = LAY.fov + 9 * watchS;
+  if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); fx.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(_v2).y / (2 * Math.tan(camera.fov * DEG / 2)); }
   rigs.bat.head.getWorldPosition(_v); rigs.bat.root.visible = camera.position.distanceTo(_v) > 1.1;
   vb.piv.visible = !window.__camOv && fpvAmt > .5 && scene.started && !!scene.m && scene.m.phase !== 'end';
   sky.position.copy(camera.position);
 }
-/* the first-person bat: rest, wind-up with power, the swing and follow-through */
-// Each pose: p = where the hands are, d = the direction from the hands to the blade's tip (camera space: x right, y up, -z toward the bowler).
-// A real swing turns the blade one way round: tip up and back over the right shoulder, down the right side,
-// through the ball with the face to the bowler, then forward and up. Poses go through waypoints (out to the right side, where you can
-// still see the blade) so the tip never takes the short way over the top, which made it chop like an axe.
+/* the batter's stroke: one model for the first-person bat and the batter seen from outside.
+   Poses are in "body space": metres from the eye, x to your right, y up, -z toward the bowler (body space is lined up with the
+   world, so it doesn't tilt when your head drops to watch the ball onto the bat).
+   p = top hand on the handle, d = from the hands down to the toe, f = the way the face (sticker side) points.
+   A real stroke: stand with the bat down by the back foot; pull back = hands rise to the right hip and the toe goes back and up
+   toward the keeper (backlift); the swing brings the blade down close to the body, along the line of the shot, face to the ball;
+   then a high finish in front and over the front shoulder. Shots to the side turn the swing's plane that way and finish lower. */
 const VP = {
-  rest: { p: [.18, -.2, -.6], d: [-.3, -.62, -.72] },
-  lift: { p: [.3, -.2, -.62], d: [.85, -.45, -.2] },     // backlift starting: blade swings out to the right, toward the slips
-  wind: { p: [.3, -.17, -.8], d: [.35, .9, .12] },      // full backlift: blade up and a little behind, over the right shoulder
-  down: { p: [.25, -.24, -.62], d: [.75, -.62, .1] },    // coming down the right side, tip low and behind the hands
-  hit: { p: [.06, -.17, -.64], d: [-.05, -.6, -.8] },    // contact: blade down and out in front, face to the bowler
-  thru: { p: [-.3, -.08, -.52], d: [-.62, .68, -.4] }    // follow-through: forward and up over the left shoulder
+  rest: { p: [.14, -.52, -.36], d: [.02, -.85, -.52], f: [0, -.4, -1] },   // stance: bat grounded by the back foot, face to the bowler (low, out of the ball's way)
+  lift: { p: [.26, -.25, -.52], d: [.14, -.62, .77], f: [.3, -.7, -.6] },  // backlift starting: hands rise, the toe swings back under you
+  wind: { p: [.3, -.1, -.46], d: [.22, .7, .68], f: [.95, -.05, -.25] },   // full backlift: blade up and back toward the keeper, face open
+  hit: { p: [.3, -.42, -.6], d: [.08, -.8, -.6], f: [0, -.12, -1] },      // contact (overwritten per shot): blade down to the ball, face to it
+  thru: { p: [-.1, .02, -.46], d: [-.42, .75, .5], f: [-.2, .5, -.84] }     // high finish in front, blade up over the front (left) shoulder
 };
-const lerpPose = (a, b, t) => ({ p: a.p.map((v, i) => lerp(v, b.p[i], t)), d: a.d.map((v, i) => lerp(v, b.d[i], t)) });
+const lerpPose = (a, b, t) => ({ p: a.p.map((v, i) => lerp(v, b.p[i], t)), d: a.d.map((v, i) => lerp(v, b.d[i], t)), f: (a.f || [0, 0, -1]).map((v, i) => lerp(v, (b.f || [0, 0, -1])[i], t)) });
 const pathPose = (keys, u) => { const n = keys.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)); return lerpPose(keys[i], keys[i + 1], x - i); };
-let vbCur = lerpPose(VP.rest, VP.rest, 0);
-const DOWN = new THREE.Vector3(0, -1, 0);
-function viewBatTarget(m) {
-  const b = m.bat, ts = m.T - b.swingT;
-  if (b.hold) return { tgt: pathPose([VP.rest, VP.lift, VP.wind], ease(Math.min(1, m.power() * 1.05))), k: 18 };
-  if (ts < .2) return { tgt: pathPose([VP.wind, VP.down, VP.hit, VP.thru, VP.thru], ts / .2), k: 60 };
-  if (ts < .55) return { tgt: VP.thru, k: 20 };
-  return { tgt: VP.rest, k: 7 };
+// keys at given times (s), eased within each step
+const timedPose = (keys, times, t) => { let i = 0; while (i < times.length - 2 && t > times[i + 1]) i++; return lerpPose(keys[i], keys[i + 1], ease((t - times[i]) / (times[i + 1] - times[i]))); };
+const yawV = (v, a) => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)];
+const yawPose = (P, a) => ({ p: yawV(P.p, a * .5), d: yawV(P.d, a), f: yawV(P.f, a) });
+const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// the stroke for a shot at aim (degrees) meeting the ball at C (body space)
+function strokeKeys(aim, C, from) {
+  const a = aim * DEG, sa = Math.sin(a), ca = Math.cos(a), yw = -a * .6;
+  const dh = nrm([.06 + .35 * sa, -.8, -.5]), p = [clamp(C[0] - .64 * dh[0], -.25, .55), clamp(C[1] - .64 * dh[1], -.62, -.18), clamp(C[2] - .64 * dh[2], -.8, -.32)];
+  const hit = { p, d: nrm([C[0] - p[0], C[1] - p[1], C[2] - p[2]]), f: [sa, -.12, -ca] };
+  const down = { p: [lerp(from.p[0], p[0], .5) + .04, lerp(from.p[1], p[1], .6), lerp(from.p[2], p[2], .5) + .1], d: yawV([.12, -.3, .95], yw * .5), f: lerpPose(from, hit, .5).f };
+  const follow = yawPose({ p: [lerp(p[0], VP.thru.p[0], .4), -.28, -.58], d: [-.1, .45, -.88], f: [0, .9, .45] }, yw);
+  const thru = yawPose({ p: [VP.thru.p[0], VP.thru.p[1] - .2 * Math.abs(sa), VP.thru.p[2]], d: [VP.thru.d[0], VP.thru.d[1] - .45 * Math.abs(sa), VP.thru.d[2]], f: VP.thru.f }, yw);
+  return [from, down, hit, follow, thru];
 }
-function applyViewBat(pose) { vb.piv.position.set(...pose.p); _v.set(...pose.d).normalize(); vb.piv.quaternion.setFromUnitVectors(DOWN, _v); vb.bat.rotation.y = -.5; }
+const SWING_T = [0, .045, .09, .16, .3];
+// where the bat should be now. eye = the eye's spot in game coordinates {x, y, h}
+function strokePose(m, eye) {
+  const b = m.bat, ts = m.T - b.swingT;
+  if (b.hold) { const w = ease(Math.min(1, m.power() * 1.05)); return { tgt: yawPose(pathPose([VP.rest, VP.lift, VP.wind], w), -inAim.aim * DEG * .3 * w), k: 18 }; }
+  if (ts >= 0 && ts < .55) {
+    const w = ease(Math.min(1, (b.p || 0) * 1.05)), from = yawPose(pathPose([VP.rest, VP.lift, VP.wind], Math.max(.55, w)), -(b.aim || 0) * DEG * .3);
+    // meet the ball where it was hit, or where it would have reached the bat
+    let c = b.hitAt; if (!c && m.del) { const q = m.delPos(m.del.tFl); c = { x: q.x, y: q.y, z: Math.max(.25, q.z) }; }
+    const C = c ? [c.x - eye.x, clamp(c.z, .2, .9) - eye.h, Math.max(-1.25, c.y - eye.y)] : [.3, -1, -1];
+    return { tgt: timedPose(strokeKeys(b.aim || 0, C, from), SWING_T, Math.min(ts, SWING_T[4])), k: 90 };
+  }
+  return { tgt: VP.rest, k: 6 };
+}
+const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _bm = new THREE.Matrix4();
+// turn a pose's d and f into an orientation: the bat runs along local -y from the hands, its face is local -z
+function poseQuat(P, q) {
+  _by.set(-P.d[0], -P.d[1], -P.d[2]).normalize();
+  const f = P.f || [0, 0, -1]; _bz.set(f[0], f[1], f[2]); _bz.addScaledVector(_by, -_bz.dot(_by)); if (_bz.lengthSq() < 1e-6) _bz.set(0, 0, -1).addScaledVector(_by, -_by.z);
+  _bz.normalize().negate(); _bx.crossVectors(_by, _bz);
+  return q.setFromRotationMatrix(_bm.makeBasis(_bx, _by, _bz));
+}
+const vbBody = new THREE.Group(); world.add(vbBody); vbBody.add(vb.piv); // the first-person bat lives at the eye, lined up with the yard
+function applyViewBat(P) { vb.piv.position.set(...P.p); poseQuat(P, vb.piv.quaternion); vb.bat.rotation.set(0, 0, 0); }
+let vbCur = lerpPose(VP.rest, VP.rest, 0);
+const FPV_EYE = { x: CX - .42, y: CREASE_Y + .3, h: 1.42 };
 function updateViewBat(dt) {
+  const m = scene.m; vbBody.position.copy(EYE()); if (m && m.bat.duck > 0) vbBody.position.y -= .28;
   if (window.__vbOv) { applyViewBat(window.__vbOv); return; }
-  const m = scene.m; if (!m) return; let { tgt, k } = viewBatTarget(m);
-  if (m.bat.duck > 0) tgt = { p: [tgt.p[0], tgt.p[1] - .1, tgt.p[2]], d: tgt.d };
+  if (!m) return; let { tgt, k } = strokePose(m, FPV_EYE);
   vbCur = lerpPose(vbCur, tgt, 1 - Math.exp(-k * dt));
   applyViewBat(vbCur);
 }
@@ -1943,7 +2057,7 @@ function updateLabels(dt) {
   }
 }
 
-/* ================= overlay: power border, timing bar, minimap ================= */
+/* ================= overlay: power border, aim fan, timing ring, minimap ================= */
 const fxc = $('fx'), fctx = fxc.getContext('2d');
 let LAY = null, fxDpr = 1;
 function insets() { const cs = getComputedStyle($('safe')), si = k => parseFloat(cs['padding' + k]) || 0; return { t: si('Top'), b: si('Bottom'), l: si('Left'), r: si('Right') }; }
@@ -1960,7 +2074,8 @@ function layout() {
   const mh = clamp(Math.min(W, H) * .27, 104, 200), mw = mh * 25.8 / 30.2;
   document.body.style.setProperty('--mapw', Math.round(mw) + 'px');
   scene.rendered = false;
-  LAY = { W, H, s, bh, barCy, hw, cx: W / 2, map: { x: W - s.r - 10 - mw, y: s.t + 8 + 48 + 10, w: mw, h: mh } };
+  document.body.style.setProperty('--gb', Math.round(H - barCy + 20) + 'px');
+  LAY = { W, H, s, bh, barCy, hw, cx: W / 2, fov: camera.fov, map: { x: W - s.r - 10 - mw, y: s.t + 8 + 48 + 10, w: mw, h: mh } };
 }
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 function drawOverlay() {
@@ -1968,7 +2083,7 @@ function drawOverlay() {
   if (!scene.started || !m || ['end', 'sneak', 'sneakAsk'].includes(m.phase)) return;
   const del = m.del, b = m.bat;
   if (b.hold) drawPowerBorder(g);
-  if (del) drawTiming(g, del, b);
+  if (del) { drawCue(g, del, b); drawAim(g, del, b); }
   drawMap(g);
 }
 function drawPowerBorder(g) {
@@ -1981,23 +2096,42 @@ function drawPowerBorder(g) {
   if (solid > .5) { g.fillStyle = `rgba(${col},${aS})`; g.fillRect(0, 0, W, solid); g.fillRect(0, H - solid, W, solid); g.fillRect(0, solid, solid, H - 2 * solid); g.fillRect(W - solid, solid, solid, H - 2 * solid); }
   const N = 6; for (let k = 0; k < N; k++) { const a0 = solid + k * soft / N, a1 = solid + (k + 1) * soft / N; g.fillStyle = `rgba(${col},${aS * Math.pow(1 - (k + .5) / N, 1.4)})`; g.fillRect(a0, a0, W - 2 * a0, a1 - a0); g.fillRect(a0, H - a1, W - 2 * a0, a1 - a0); g.fillRect(a0, a1, a1 - a0, H - 2 * a1); g.fillRect(W - a1, a1, a1 - a0, H - 2 * a1); }
 }
-function drawTiming(g, del, b) {
-  const m = scene.m, { cx, barCy: cy, hw, bh } = LAY, SPAN = Math.max(del.Wmax, del.lateMax) * 1.12, ex = e => cx + clamp(e / SPAN, -1, 1) * hw;
-  g.fillStyle = 'rgba(18,32,14,.82)'; rr(g, cx - hw - 14, cy - bh / 2 - 8, hw * 2 + 28, bh + 16, bh / 2 + 8); g.fill();
-  g.fillStyle = '#56604c'; rr(g, cx - hw, cy - bh / 2, hw * 2, bh, 6); g.fill();
-  g.fillStyle = '#ff9a3c'; g.fillRect(ex(-del.Wmax), cy - bh / 2, ex(-del.Won) - ex(-del.Wmax), bh); g.fillRect(ex(del.Wl), cy - bh / 2, ex(del.lateMax) - ex(del.Wl), bh);
-  g.fillStyle = '#5fd83a'; g.fillRect(ex(-del.Won), cy - bh / 2, ex(del.Wl) - ex(-del.Won), bh);
-  g.fillStyle = '#fff'; g.fillRect(cx - 2.5, cy - bh / 2 - 6, 5, bh + 12);
-  const tri = (a, b2, c, d, e, f) => { g.beginPath(); g.moveTo(a, b2); g.lineTo(c, d); g.lineTo(e, f); g.closePath(); g.fill(); };
-  tri(cx - 8, cy - bh / 2 - 10, cx + 8, cy - bh / 2 - 10, cx, cy - bh / 2 - 2); tri(cx - 8, cy + bh / 2 + 10, cx + 8, cy + bh / 2 + 10, cx, cy + bh / 2 + 2);
-  const ah = bh * .45; tri(cx - hw - 10, cy, cx - hw + 4, cy - ah, cx - hw + 4, cy + ah); tri(cx + hw + 10, cy, cx + hw - 4, cy - ah, cx + hw - 4, cy + ah);
-  g.font = `700 ${Math.round(clamp(bh * .58, 11, 17))}px Fredoka, Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(30,42,22,.9)'; g.fillStyle = 'rgba(255,255,255,.95)';
-  const lab = (t, x) => { g.strokeText(t, x, cy + 1); g.fillText(t, x, cy + 1); };
-  lab('LEFT', (ex(-del.Wmax) + ex(-del.Won)) / 2); if (ex(del.Wl) - ex(-del.Won) > 80) lab('STRAIGHT', cx); lab('RIGHT', (ex(del.Wl) + ex(del.lateMax)) / 2);
-  const frozen = b.swingT >= del.tRun && m.T - b.swingT < 1.0, e = frozen ? b.swingT - del.tA : m.T - del.tA, live = frozen || ['run', 'bowl'].includes(m.phase);
-  if (live) { const x = ex(e), a = e < -SPAN ? .5 : 1, mh = bh + 22, mw = clamp(bh * .55, 12, 18);
-    g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.45)'; rr(g, x - mw / 2 - 2, cy - mh / 2 - 2, mw + 4, mh + 4, 6); g.fill();
-    g.fillStyle = frozen ? '#ffe23a' : '#fff'; rr(g, x - mw / 2, cy - mh / 2, mw, mh, 5); g.fill(); g.fillStyle = '#12200e'; g.fillRect(x - 1.5, cy - mh / 2 + 4, 3, mh - 8); g.globalAlpha = 1; }
+// the aim fan (bottom middle): which directions this ball allows. Green = with the line, amber = against it (weaker, tighter timing),
+// red = too far against it (a miss). Before the ball is bowled it's grey. The pointer shows your aim while you pull back.
+function drawAim(g, del, b) {
+  const m = scene.m, { cx, barCy, bh, W, H } = LAY, R = clamp(Math.min(W, H) * .13, 50, 96), cy = barCy + bh / 2 - 2;
+  const known = ['bowl', 'pass', 'live', 'dead'].includes(m.phase), recent = m.T - b.swingT < .9 && b.swingT > del.tRun - 2;
+  const showPtr = b.hold || recent, aim = b.hold ? inAim.aim : b.aim || 0;
+  g.save(); g.globalAlpha = known || b.hold ? .95 : .55;
+  g.fillStyle = 'rgba(18,32,14,.7)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R + 8, -Math.PI / 2 - (AIM_MAX + 6) * DEG, -Math.PI / 2 + (AIM_MAX + 6) * DEG); g.closePath(); g.fill();
+  for (let a = -AIM_MAX; a < AIM_MAX; a += 3) {
+    let col = 'rgba(200,205,190,.55)';
+    if (known) { const ea = m.shotErr(0, a + 1.5).ea; col = ea <= 0 ? '#5fd83a' : ea < 1 ? `rgb(255,${Math.round(190 - 80 * ea)},60)` : '#e8453c'; }
+    g.fillStyle = col; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, -Math.PI / 2 + a * DEG, -Math.PI / 2 + (a + 3.2) * DEG); g.closePath(); g.fill();
+  }
+  g.fillStyle = 'rgba(18,32,14,.85)'; g.beginPath(); g.arc(cx, cy, R * .34, 0, TAU); g.fill();
+  if (showPtr) {
+    const t = -Math.PI / 2 + aim * DEG, x1 = cx + Math.cos(t) * (R + 14), y1 = cy + Math.sin(t) * (R + 14);
+    g.strokeStyle = '#fff'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x1, y1); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x1 + Math.cos(t) * 8, y1 + Math.sin(t) * 8); g.lineTo(x1 + Math.cos(t + 2.4) * 12, y1 + Math.sin(t + 2.4) * 12); g.lineTo(x1 + Math.cos(t - 2.4) * 12, y1 + Math.sin(t - 2.4) * 12); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+// the timing cue: a ring round the ball that closes in and is the ball's size at the sweet moment (as it reaches the bat)
+const _cv = new THREE.Vector3(), _cv2 = new THREE.Vector3();
+function drawCue(g, del, b) {
+  const m = scene.m; if (m.phase !== 'bowl' || fpvAmt < .5) return;
+  const e = m.T - del.tA; if (e < -1.7 * del.Wmax) return;
+  _cv.copy(ball.position).project(camera); if (_cv.z > 1 || Math.abs(_cv.x) > 1.2 || Math.abs(_cv.y) > 1.2) return;
+  _cv2.copy(ball.position); _cv2.y += .085; _cv2.project(camera);
+  const { W, H } = LAY, x = (_cv.x + 1) / 2 * W, y = (1 - _cv.y) / 2 * H, rb = Math.max(3, Math.abs(_cv2.y - _cv.y) / 2 * H);
+  const u = clamp(-e / (1.5 * del.Wmax), 0, 1), r = rb + 3 + u * clamp(Math.min(W, H) * .14, 50, 110);
+  const sweet = e < 0 ? -e < CLEAN * del.Wmax : e < CLEAN * del.lateMax;
+  g.save(); g.globalAlpha = clamp((1.7 - u * 1.5) , .35, 1);
+  g.lineWidth = sweet ? 5 : 3; g.strokeStyle = sweet ? '#7dff4a' : e > 0 ? '#ffb03a' : '#ffffff';
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
+  if (!sweet) { g.globalAlpha = .35; g.lineWidth = 2; g.strokeStyle = '#7dff4a'; g.beginPath(); g.arc(x, y, rb + 3 + CLEAN * clamp(Math.min(W, H) * .14, 50, 110) / 1.5, 0, TAU); g.stroke(); }
+  g.restore();
 }
 /* overhead minimap: the yard from above (bowler at the top), Granny's ring and the open gaps */
 function openLanes(m) {
@@ -2036,6 +2170,7 @@ function drawMap(g) {
   for (const p of m.ppl) dot(p.x, p.y, PERSON_COL[p.id], 4);
   dot(CX, STUMP_Y, '#2f8a3a', 2.6); dot(CX - .7, CREASE_Y, '#ffffff', 3.6);
   if (m.mag && m.mag.st !== 'gone') dot(m.mag.px, m.mag.py, m.place.bird === 'gull' ? '#fff' : '#111', 3, '#fff');
+  { const b = m.bat; if (b.hold || (m.T - b.swingT < .9 && m.phase !== 'live')) { const th = (b.hold ? inAim.aim : b.aim || 0) * DEG, Lr = Math.min(rayLen(th), 16); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(CX), Y(CONTACT_Y)); g.lineTo(X(CX + Math.sin(th) * Lr), Y(CONTACT_Y - Math.cos(th) * Lr)); g.stroke(); g.setLineDash([]); } }
   const bl = m.ball; if (bl && m.phase === 'live') dot(bl.x, bl.y, '#ff2a1a', 3.2, '#fff');
   g.restore();
 }
@@ -2054,7 +2189,7 @@ function frame() {
   if (m && scene.started) { drain(); hud(); if (m.phase === 'sneak') sneakFrame(); } else if (m) m.ev = [];
   const d = Math.min(dt, .05);
   if (m && scene.pl && !scene.pendingPlace) { updatePeople(d); updateBall(d); updatePlace(d); }
-  fx.step(d); updateMarks(d); updateCamera(d); updateViewBat(d); updateLabels(d);
+  inputFrame(d); fx.step(d); updateMarks(d); updateCamera(d); updateViewBat(d); updateLabels(d);
   renderer.render(world, camera); scene.rendered = was;
   drawOverlay();
   frames++;
@@ -2075,19 +2210,73 @@ let desk = null;
 function setDesk(on) {
   if (desk === on) return; desk = on; document.body.classList.toggle('desk', on);
   $('ctlText').innerHTML = on
-    ? '<b>Hold Space</b> (or the mouse button) to wind up, <b>let go</b> to swing. A <b>glow round the screen</b> grows as you hold; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
-    : '<b>Hold anywhere</b> (or the big <b>BAT</b> button) to wind up, <b>let go</b> to swing. A <b>glow round the screen</b> grows as you hold; if it turns <b>red</b> it can clear the fence.';
+    ? '<b>Hold Space</b> to lift the bat, <b>← →</b> to aim, <b>let go</b> to swing (or drag the mouse back and flick it forward). A <b>glow round the screen</b> grows with power; if it turns <b>red</b> it can clear the fence. <b>S</b> throws a sausage, <b>P</b> pauses, <b>M</b> mutes.'
+    : '<b>Drag back</b> anywhere to lift the bat, <b>flick forward</b> to swing: the flick\'s angle aims the shot. Let go without a flick to leave it. A <b>glow round the screen</b> grows with power; if it turns <b>red</b> it can clear the fence.';
 }
 setDesk(!isTouch);
 let holdSrc = null;
+// aim in degrees (- left .. + right): from the flick (touch, mouse) or the arrow keys. Shown by the aim fan while you hold.
+const inAim = { aim: 0, ball: -1, keyL: false, keyR: false, src: '' };
 function inPress(src) { audioOn(); if (!scene || !scene.m || !scene.started || scene.paused) return; if (holdSrc) return; holdSrc = src; scene.advance(); scene.m.press(); }
-function inRelease(src) { if (holdSrc !== src) return; holdSrc = null; if (!scene || !scene.m || scene.paused) return; scene.advance(); scene.m.release(); }
+function inRelease(src, aim) { if (holdSrc !== src) return; holdSrc = null; if (!scene || !scene.m || scene.paused) return; scene.advance(); scene.m.release(aim == null ? inAim.aim : aim); }
+function inLeave(src) { if (holdSrc !== src) return; holdSrc = null; if (!scene || !scene.m || scene.paused) return; scene.advance(); scene.m.leave(); }
+// the arrow keys turn the aim while held; a new ball starts straight
+function inputFrame(dt) {
+  const m = scene.m; if (!m) return;
+  if (m.ballNo !== inAim.ball && !holdSrc) { inAim.ball = m.ballNo; inAim.aim = 0; inAim.src = ''; }
+  const k = (inAim.keyR ? 1 : 0) - (inAim.keyL ? 1 : 0); if (k) { inAim.aim = clamp(inAim.aim + k * 110 * dt, -AIM_MAX, AIM_MAX); inAim.src = 'key'; }
+}
+/* touch and mouse: drag back to lift the bat (how far = power), flick forward to swing (the flick's angle = the shot's direction).
+   Lifting the finger without a flick is a leave. Gestures that start in the bottom strip are ignored (the iPad's home swipe). */
+const GS = { id: null, x0: 0, y0: 0, pts: [], swung: false };
+const minDim = () => Math.min(innerWidth, innerHeight);
+const PULL_FULL = () => clamp(minDim() * .26, 90, 230);
+const pullOf = q => Math.max(0, q.y - GS.y0) + .3 * Math.abs(q.x - GS.x0);
+// the furthest back the finger has been in the last `win` ms (a finger held still sends no moves, so the last sample from before
+// the window counts too: that's where it was when the window began; so do the last few samples, in case moves arrive slowly)
+function pullPeak(t, win) {
+  const n = GS.pts.length; let pk = GS.pts[n - 1], pv = -1;
+  for (let i = 0; i < n; i++) { const q = GS.pts[i], nx = GS.pts[i + 1]; if (t - q.t <= win || !nx || t - nx.t <= win || i >= n - 4) { const v = pullOf(q); if (v > pv) { pv = v; pk = q; } } }
+  return { pk, pv: Math.max(0, pv) };
+}
+function gSwing(pk, x, y) { GS.swung = true; inRelease('p' + GS.id, clamp(Math.atan2(x - pk.x, Math.max(1, pk.y - y)) / DEG, -AIM_MAX, AIM_MAX)); }
+function gMove(x, y) {
+  const t = performance.now(); GS.pts.push({ t, x, y }); while (GS.pts.length > 2 && t - GS.pts[1].t > 450) GS.pts.shift();
+  const m = scene.m, src = 'p' + GS.id; if (!m || GS.swung || holdSrc !== src || scene.paused) return;
+  if (m.phase === 'sneak') return;
+  if (!m.bat.hold) { // knocked out of it (the magpie): pick the bat up again from here
+    if (m.bat.duck <= 0 && m.bat.recover <= 0 && ['pre', 'run', 'bowl'].includes(m.phase)) { m.press(); GS.x0 = x; GS.y0 = y; GS.pts = [{ t, x, y }]; }
+    return;
+  }
+  // power: the furthest back in the last quarter second, so the flick itself doesn't drain it
+  const { pk, pv } = pullPeak(t, 260); m.setPull(pv / PULL_FULL());
+  const dx = x - GS.x0, dy = y - GS.y0;
+  if (dy > 10 && Math.hypot(dx, dy) > 16) { inAim.aim = clamp(Math.atan2(-dx, dy) / DEG, -AIM_MAX, AIM_MAX); inAim.src = 'pull'; } // like a catapult: pull down-left to aim right
+  if (pk.y - y > Math.max(36, minDim() * .08)) gSwing(pk, x, y); // a decisive flick swings straight away
+}
+function gEnd(x, y, cancel) {
+  if (GS.id == null) return;
+  const src = 'p' + GS.id, m = scene.m;
+  if (!GS.swung && m && m.phase === 'sneak') { GS.id = null; inRelease(src); return; }
+  if (!GS.swung) {
+    if (!cancel && x != null) { const t = performance.now(); GS.pts.push({ t, x, y }); const { pk } = pullPeak(t, 300); if (pk.y - y > Math.max(14, minDim() * .03)) gSwing(pk, x, y); }
+    if (!GS.swung) inLeave(src);
+  }
+  if (holdSrc === src) holdSrc = null;
+  GS.id = null; GS.pts = [];
+}
 const tz = $('touch');
-tz.addEventListener('pointerdown', e => { e.preventDefault(); setDesk(e.pointerType === 'mouse'); try { tz.setPointerCapture(e.pointerId); } catch (_) {} inPress('p' + e.pointerId); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => inRelease('p' + e.pointerId)));
-const batB = $('bat');
-batB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setDesk(e.pointerType === 'mouse'); try { batB.setPointerCapture(e.pointerId); } catch (_) {} inPress('p' + e.pointerId); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => batB.addEventListener(n, e => inRelease('p' + e.pointerId)));
+tz.addEventListener('pointerdown', e => {
+  e.preventDefault(); setDesk(e.pointerType === 'mouse');
+  if (GS.id != null) return;
+  if (e.pointerType !== 'mouse' && e.clientY > innerHeight - Math.max(40, insets().b + 24)) return;
+  try { tz.setPointerCapture(e.pointerId); } catch (_) {}
+  GS.id = e.pointerId; GS.x0 = e.clientX; GS.y0 = e.clientY; GS.pts = [{ t: performance.now(), x: e.clientX, y: e.clientY }]; GS.swung = false;
+  inPress('p' + e.pointerId);
+});
+tz.addEventListener('pointermove', e => { if (e.pointerId !== GS.id) return; const cs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of (cs.length ? cs : [e])) gMove(c.clientX, c.clientY); });
+tz.addEventListener('pointerup', e => { if (e.pointerId === GS.id) gEnd(e.clientX, e.clientY, false); });
+['pointercancel', 'lostpointercapture'].forEach(n => tz.addEventListener(n, e => { if (e.pointerId === GS.id) gEnd(null, null, true); }));
 const spv = $('sneak');
 spv.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (!scene.m || scene.m.phase !== 'sneak') return; e.preventDefault(); try { spv.setPointerCapture(e.pointerId); } catch (_) {} inPress('p' + e.pointerId); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => spv.addEventListener(n, e => inRelease('p' + e.pointerId)));
@@ -2102,18 +2291,25 @@ addEventListener('keydown', e => {
     if (!e.repeat && !(document.activeElement && document.activeElement.tagName === 'BUTTON') && (!scene.started || scene.m.phase === 'end')) startGame();
     return;
   }
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); setDesk(true); inAim[e.code === 'ArrowLeft' ? 'keyL' : 'keyR'] = true; return; }
   if (e.code === 'Enter' && (!scene.started || (scene.m && scene.m.phase === 'end')) && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); startGame(); }
   if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); setDesk(true); togglePause(); }
   else if (e.code === 'KeyM') setMute(!muted);
   else if (e.code === 'KeyS' && !e.repeat) { setDesk(true); snagBtn(); }
 });
-addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); inRelease('key'); } });
-addEventListener('blur', () => { if (holdSrc) inRelease(holdSrc); });
+addEventListener('keyup', e => {
+  if (e.code === 'Space') { e.preventDefault(); inRelease('key', inAim.aim); }
+  if (e.code === 'ArrowLeft') inAim.keyL = false; if (e.code === 'ArrowRight') inAim.keyR = false;
+});
+addEventListener('blur', () => { inAim.keyL = inAim.keyR = false; if (GS.id != null) gEnd(null, null, true); else if (holdSrc) inLeave(holdSrc); });
 addEventListener('touchstart', () => setDesk(false), { passive: true });
 ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
 document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.veil')) e.preventDefault(); }, { passive: false });
 
 /* ================= UI ================= */
+// the first-ball prompt: a finger pulling back and flicking (touch only), until your first swing
+function gestOn() { $('gest').classList.add('on'); }
+function gestOff() { $('gest').classList.remove('on'); }
 function startGame() {
   window.GameScores && GameScores.start('over-and-out-3d');
   audioOn(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
@@ -2121,9 +2317,11 @@ function startGame() {
   holdSrc = null;
   scene.newMatch((Math.random() * 2 ** 32) >>> 0); scene.started = true; scene.paused = false; scene.lastNow = performance.now(); scene.hudKey = null;
   sfx.start(); layout();
-  scene.hint(desk ? 'Hold Space to wind up. Let go when the marker hits the middle notch.' : 'Hold BAT (or anywhere) to wind up. Let go when the marker hits the middle notch.', true);
+  scene.hint(desk ? 'Hold Space to lift the bat, ← → to aim, let go as the ball reaches the bat.' : 'Pull back to lift the bat, then flick toward a gap as the ball reaches the bat.', true);
+  gestOn();
 }
 function gameOver() {
+  gestOff();
   const m = scene.m; document.body.classList.remove('playing'); $('sneak').classList.remove('show'); scene.hint('', false); holdSrc = null;
   const nb = m.runs > best; if (nb) { best = m.runs; store.set('best', best); }
   window.GameScores && GameScores.submit('over-and-out-3d', m.runs);
@@ -2177,15 +2375,10 @@ window.gameHome = { inRun: () => scene.started && !!scene.m && scene.m.phase !==
 /* ================= test hooks: fixed-step bots and a yard checker ================= */
 const gauss = r => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
 const BOTS = {
-  sloppy: { kid: true, sig: .11, aim: null, magWait: .3, leaveWide: 0, snag: false, react: .5 },
-  decent: { sig: .045, pMu: .6, pSig: .1, aim: 'rough', arc: 40, magWait: .9, leaveWide: .3, snag: true, react: .25 },
-  perfect: { sig: 0, pMu: .55, pSig: 0, aim: 'best', magWait: 1, leaveWide: 0, snag: true, react: .05 }
+  sloppy: { kid: true, sig: .11, eMu: -.15, aim: null, aimSig: 28, magWait: .3, leaveWide: 0, snag: false, react: .5 },
+  decent: { sig: .045, eMu: -.1, pMu: .6, pSig: .1, aim: 'rough', aimSig: 8, arc: 40, magWait: .9, leaveWide: .3, snag: true, react: .25 },
+  perfect: { sig: 0, eMu: 0, pMu: .55, pSig: 0, aim: 'best', aimSig: 0, magWait: 1, leaveWide: 0, snag: true, react: .05 }
 };
-function thToE(th, d) {
-  const a = Math.abs(th), late = th > 0, W = late ? d.lateMax : d.Wmax, Wo = late ? d.Wl : d.Won;
-  const ae = a <= 12 ? a / 12 * Wo : Wo + clamp((a - 12) / 66, 0, 1) * (W - Wo);
-  return late ? ae : -ae;
-}
 function bestLane(m, rough, rng, arc = 60) {
   let best = -1e9, bth = 0;
   const solid = m.yard.obs.filter(o => !OBS[o.k].soft), g = m.gran;
@@ -2203,6 +2396,7 @@ function bestLane(m, rough, rng, arc = 60) {
       if (dp < reach) sc -= 25 + (reach - dp) * 12;
     }
     const dg = m.dog; if (dg.st === 'sleep') { const d = segDist(dg.x, dg.y, CX, CONTACT_Y, ex, ey); if (d < 4) sc += 4; }
+    sc -= m.shotErr(0, a).ea * 45; // playing against the line is a risk
     if (rough) sc += (rng() - .5) * 30;
     if (sc > best) { best = sc; bth = a; }
   }
@@ -2210,13 +2404,15 @@ function bestLane(m, rough, rng, arc = 60) {
 }
 function botPlan(m, B, rng) {
   const del = m.del;
+  // aim: kids flick roughly up the middle; the others pick a gap, then flick with a little spray
   const th = B.aim ? bestLane(m, B.aim === 'rough', rng, B.arc || 60) : 0;
-  const e = thToE(th, del) + gauss(rng) * B.sig;
+  const aim = clamp(th + gauss(rng) * B.aimSig, -AIM_MAX, AIM_MAX);
+  const e = (B.eMu || 0) * del.Wmax + gauss(rng) * B.sig;
   const rel = del.tA + e; let pressT;
   if (B.kid) { pressT = rng() < .25 ? del.tRel - rng() * .8 : del.tRel + .2 + gauss(rng) * .12; if (pressT > rel - .12) pressT = rel - .12; }
   else { const p = Math.max(0, B.pMu + gauss(rng) * B.pSig), F = m.fullT(); pressT = rel - (HOLD_MIN + Math.min(p, 1) * F + Math.max(0, p - 1) * F); }
   if (m.mag && rng() < B.magWait) { const ts = m.mag.swoopAt; if (pressT < ts + .05 && rel > ts) pressT = ts + .32; }
-  return { pressT, rel, swing: !(rng() < B.leaveWide && !del.straight), pressed: false, released: false, th };
+  return { pressT, rel, swing: !(rng() < B.leaveWide && !del.straight), pressed: false, released: false, th, aim };
 }
 function runBot(skill, seed) {
   const B = BOTS[skill], m = new Match(seed, { quiet: true }), rng = mulberry32(seed ^ 0x9e3779b9), dt = 1 / 120;
@@ -2235,7 +2431,7 @@ function runBot(skill, seed) {
     if (plan && planFor === m.ballNo && plan.swing && ['pre', 'run', 'bowl'].includes(m.phase)) {
       if (!plan.pressed && m.T >= plan.pressT) { m.press(); if (m.bat.hold) plan.pressed = true; }
       else if (plan.pressed && !plan.released && !m.bat.hold) { plan.pressed = false; plan.pressT = m.T + .31; }
-      if (plan.pressed && !plan.released && m.T >= plan.rel) { m.release(); plan.released = true; }
+      if (plan.pressed && !plan.released && m.T >= plan.rel) { m.release(plan.aim); plan.released = true; }
     }
     const ov = m.over; m.step(dt); if (m.over !== ov) perOver.push(m.runs);
   }
@@ -2262,7 +2458,7 @@ function verifyYards(n, seed0 = 1) {
   return out;
 }
 /*TEST-END*/
-window.__oao = { PLACES, PLACE_KEYS, Match, genYard, mulberry32, runBot, verifyYards, gapScan, blockersOf, BOTS, thToE, CX, CONTACT_Y, DEG, scene, renderer, camera, world, setQuality, layout, rigs, fx, VP, pathPose, applyViewBat, vb,
+window.__oao = { PLACES, PLACE_KEYS, Match, genYard, mulberry32, runBot, verifyYards, gapScan, blockersOf, BOTS, CX, CONTACT_Y, DEG, scene, renderer, camera, world, setQuality, layout, rigs, fx, VP, pathPose, applyViewBat, vb,
   get qual() { return qual; },
   info() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, points: r.points, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; } };
 
