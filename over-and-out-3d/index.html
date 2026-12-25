@@ -458,7 +458,7 @@ class Match {
   release(aim = 0) {
     if (this.phase === 'sneak') { this.sneak.hold = false; return; }
     const b = this.bat; if (!b.hold) return;
-    b.p = this.power(); b.hold = false; b.pull = null; b.swingT = this.T; b.hitAt = null; b.aim = aim = clamp(aim, -AIM_MAX, AIM_MAX);
+    b.p = this.power(); b.hold = false; b.pull = null; b.swingT = this.T; b.hitAt = null; b.shotTh = null; b.aim = aim = clamp(aim, -AIM_MAX, AIM_MAX);
     if (this.phase !== 'bowl') { b.recover = .4; this.emit('whiff', { why: this.phase === 'pass' ? 'late' : 'early' }); return; }
     const del = this.del, e = this.T - del.tA;
     if (e < -del.Wmax) { b.recover = .42; this.stats.misses++; this.emit('whiff', { why: 'early', e }); return; }
@@ -518,7 +518,7 @@ class Match {
     const del = this.del, b = this.bat, p = b.p;
     const L = this.launch(e, p, this.R(-2.5, 2.5), aim), q = L.q, edge = L.edge, th = L.th;
     const pos = { x: L.x, y: L.y, z: L.z }, a = th * DEG, spd = Math.hypot(L.vx, L.vy), vz = L.vz;
-    b.hitAt = pos;
+    b.hitAt = pos; b.shotTh = th;
     this.ball = { x: pos.x, y: pos.y, z: pos.z, vx: L.vx, vy: L.vy, vz, touched: false, held: null, ht: 0, t0: this.T, pred: null, dirty: true, struck: false, band: false, snag: false, tree: false, hoist: false, inTramp: false, spin: 0, roof: false, lastFence: 0 };
     this.phase = 'live'; b.runT = 0; b.lastQ = q; this.runsDone = 0;
     this.stats.hits++; this.stats[q]++;
@@ -838,6 +838,22 @@ class Match {
   }
 
   /* ----- ball results ----- */
+  // after a four, the fielder nearest that line walks over to plug the gap (aiming lets you find a gap; it won't stay open)
+  plugGap(th) {
+    th = clamp(th, -62, 62);
+    const bid = this.del && this.del.bid, solid = blockersOf(this.yard), g = this.gran, angOf = p => Math.atan2(p.sx - CX, CONTACT_Y - p.sy) / DEG;
+    const cand = this.ppl.filter(p => p.id !== bid).sort((a, b) => Math.abs(angOf(a) - th) - Math.abs(angOf(b) - th));
+    const p = cand[0]; if (!p || Math.abs(angOf(p) - th) < 5) return;
+    for (let i = 0; i < 40; i++) {
+      const a = (th + this.R(-4, 4)) * DEG, d = this.R(12, 16.5), x = CX + Math.sin(a) * d, y = CONTACT_Y - Math.cos(a) * d;
+      if (x < 1.2 || x > YW - 1.2 || y < 1.5) continue;
+      if (x > 10.4 && x < 13.6 && y > 12) continue;
+      if (solid.some(b => hyp(b.x - x, b.y - y) < b.r + .7)) continue;
+      if (behindTall(this.yard.obs, x, y) || hyp(g.cx - x, g.cy - y) < 3.6 || hyp(this.dog.hx - x, this.dog.hy - y) < 1.5) continue;
+      if (this.ppl.some(q => q !== p && hyp(q.sx - x, q.sy - y) < 3)) continue;
+      p.sx = x; p.sy = y; this.emit('plug', { id: p.id }); return;
+    }
+  }
   endBall(kind, data = {}) {
     const bl = this.ball, b = this.bat;
     let runs = 0, dbl = false;
@@ -848,6 +864,7 @@ class Match {
     if (dbl && runs > 0) { runs *= 2; this.stats.doubles++; }
     else dbl = false;
     this.runs += runs;
+    if (kind === 'four' && b.shotTh != null && !data.splash) this.plugGap(b.shotTh);
     b.hold = false;
     this.res = Object.assign({ kind, runs, dbl }, data);
     this.phase = 'dead'; this.pt = kind === 'overout' || kind === 'granny' || kind === 'letoff' ? 1.6 : kind === 'four' || kind === 'caught' || kind === 'bowled' ? 1.15 : .8;
@@ -1904,6 +1921,7 @@ function drain() {
       case 'place': { const tr = $('trans'), cols = { yard: '#2f6b2a', beach: '#c99a4a', park: '#3f7f3a', street: '#55606b' }; tr.style.setProperty('--tc', cols[e.key]); $('transT').textContent = `Over ${m.over + 1}: ${e.name}`; $('transS').textContent = 'Off we go! Same score, same Granny.'; tr.classList.remove('go'); void tr.offsetWidth; tr.classList.add('go'); sfx.start(); scene.pendingPlace = true; setTimeout(() => { if (scene.pendingPlace) scene.buildPlace(); }, 420); break; }
       case 'magWarn': if (m.place.bird === 'gull') sfx.squawk(); else sfx.warble(); scene.say(m.place.bird === 'gull' ? 'Seagull! Wait for the swoop' : 'Magpie! Wait for the swoop', m.mag.px, m.mag.py, m.fh + .8, '#ffffff', 21, 1.6); break;
       case 'swoop': sfx.swoop(); break;
+      case 'plug': { const pp = m.person(e.id); scene.say(`${PEOPLE[e.id].name} plugs that gap`, pp.sx, pp.sy, 2.4, '#ffffff', 20, 1.6); break; }
       case 'flinch': sfx.clack(); scene.say('Flinch! Pull back again', BTL[0], BTL[1], 1.9, '#ff8a7a', 24, 1.2); break;
       case 'duck': sfx.clack(); break;
       case 'runup': if (e.bid === 'kev') scene.say('*slurp*', m.person('kev').x + .6, m.person('kev').y, 2.2, '#ffe9a8', 18, .8); break;
